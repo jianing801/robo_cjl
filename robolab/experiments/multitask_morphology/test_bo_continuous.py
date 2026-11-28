@@ -337,19 +337,19 @@ def test_resume_new_manifest_requires_existing_matching_receipt(tmp_path,monkeyp
 def test_fresh_formal_ankle_quota_minimum_then_capped_ce_i():
     allowed = SCHEMA['ankles']
     policy = extension.ankle_quota_policy(50,100,allowed,imported=False)
-    assert policy['minimum_per_ankle']==5 and policy['maximum_per_ankle']==20
+    assert policy['minimum_per_ankle']==5 and policy['maximum_per_ankle']==15
     assert policy['coverage_trials']==25
     counts = dict.fromkeys(allowed,0)
     for ordinal in range(50):
         gate = extension.quota_gate(policy,allowed,counts,ordinal)
         assert gate['completed_counts']==counts
         assert gate['phase']==('minimum_coverage' if ordinal<25 else 'capped_improvement')
-        threshold = 5 if ordinal<25 else 20
+        threshold = 5 if ordinal<25 else 15
         assert gate['eligible_ankles']==[a for a in allowed if counts[a]<threshold]
         if ordinal==25:
             assert counts==dict.fromkeys(allowed,5)
         counts[gate['eligible_ankles'][0]]+=1  # simulate maximal acquisition tie preference
-    assert counts==dict(zip(allowed,[20,15,5,5,5]))
+    assert counts==dict(zip(allowed,[15,15,10,5,5]))
     assert sum(counts.values())==50
 
 
@@ -357,17 +357,17 @@ def test_ankle_quota_only_formal_fresh_and_feasible_subsets():
     assert extension.ankle_quota_policy(50,51,SCHEMA['ankles'],imported=False) is None
     assert extension.ankle_quota_policy(100,110,SCHEMA['ankles'],imported=True) is None
     assert extension.ankle_quota_policy(50,100,SCHEMA['ankles'],imported=True) is None
-    for n in (1,2):
+    for n in (1,2,3):
         with pytest.raises(ValueError,match='quota'):
             extension.ankle_quota_policy(50,100,SCHEMA['ankles'][:n],imported=False)
-    allowed=SCHEMA['ankles'][:3]
+    allowed=SCHEMA['ankles'][:4]
     policy=extension.ankle_quota_policy(50,100,allowed,imported=False)
-    assert policy['coverage_trials']==15
+    assert policy['coverage_trials']==20
     counts=dict.fromkeys(allowed,0)
     for ordinal in range(50):
         gate=extension.quota_gate(policy,allowed,counts,ordinal)
         counts[gate['eligible_ankles'][0]]+=1
-    assert counts==dict(zip(allowed,[20,20,10]))
+    assert counts==dict(zip(allowed,[15,15,15,5]))
 
 
 def test_frozen_quota_prefix_reconstructs_completed_counts_and_rejects_bad_pending(tmp_path):
@@ -466,7 +466,7 @@ def test_full_formal_quota_search_resumes_and_counts_only_committed_new_trials(t
     assert len(prepared)==51 # only one pending candidate prepares again
     budget=bo.read(out/'budget_0100.json')
     assert budget['trials']==100
-    assert budget['ankle_quota']['completed_counts']==dict(zip(allowed,[20,15,5,5,5]))
+    assert budget['ankle_quota']['completed_counts']==dict(zip(allowed,[15,15,10,5,5]))
     assert len([r for r in budget['candidates'][:50] if r['structure_key'][3]=='a0'])==50
     final_calls=(len(proposed),len(prepared),len(accepted))
     extension.search(bo,a,out,source,plan,actor,conditions,prepare=prepare)
@@ -487,3 +487,30 @@ def test_quota_prefix_rejects_gap_or_observation_without_proposal(tmp_path):
     bo.freeze(trial/'observation.json',proposal)
     with pytest.raises(ValueError,match='without its frozen proposal'):
         extension.verify_quota_prefix(bo,tmp_path,50,100,policy,allowed)
+def test_legacy_quota_amendment_preserves_frozen_prefix_and_caps_future(tmp_path):
+    allowed=SCHEMA['ankles']
+    new=extension.ankle_quota_policy(50,100,allowed,imported=False)
+    old=dict(new, maximum_per_ankle=20)
+    manifest=tmp_path/'manifest.json'
+    bo.freeze(manifest,dict(ankle_quota=old))
+    counts=dict.fromkeys(allowed,0)
+    for ordinal in range(33):
+        trial=tmp_path/f'trial_{50+ordinal:04d}'; trial.mkdir()
+        gate=extension.quota_gate(old,allowed,counts,ordinal)
+        p=dict(trial_number=51+ordinal,structure_key=[.4,.31,'k0',gate['eligible_ankles'][0]],
+               ankle_quota=gate,acquisition=dict(allowed_ankles=gate['eligible_ankles']))
+        bo.freeze(trial/'proposal.json',p)
+        bo.freeze(trial/'observation.json',p)
+        counts[p['structure_key'][3]]+=1
+    amendment=extension.quota_amendment(bo,tmp_path,50,100,old,new,allowed)
+    assert amendment['effective_after_proposals']==33
+    assert extension.verify_quota_prefix(bo,tmp_path,50,100,old,allowed,amendment)==counts
+    for ordinal in range(33,50):
+        gate=extension.quota_gate(new,allowed,counts,ordinal)
+        counts[gate['eligible_ankles'][0]]+=1
+    assert max(counts.values())==15
+    assert bo.read(manifest)['ankle_quota']==old
+    bad=tmp_path/'trial_0050/proposal.json'
+    bad.write_bytes(bad.read_bytes()+b'\n')
+    with pytest.raises(ValueError,match='quota'):
+        extension.quota_amendment(bo,tmp_path,50,100,old,new,allowed)

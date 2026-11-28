@@ -11,6 +11,13 @@ PRE_QUOTA_COORDINATOR_SHA256 = {
     '7753035c3154838158f70c8ac45bd66a1ce7e1edc5807af879b4d6f5bafeff27',
     '53ffe6fa8c65f150bf2a7f39c10a7b1824914706d60146320a94f89450e422be',
 }
+# Exact previous coordinators with the 20-candidate cap (four and five metrics).
+PRE_CAP15_COORDINATOR_SHA256 = {
+    'de66e3923d68be72ba2c02932914e4c142a47ed9f0d581aeadb69125d4236e16',
+    'fb2d8f8c3f957cd412615258d4978d5cc06ba804e57fb4c2deb2c68cccaaba12',
+    '5e13449e66ed627d343189edb1cc33f0a47882aea91b3a512dfbdd2cd2a5fd41',
+    '58c5044c035690e68f671837eb3293df65c5b8252838aff004241397c90fd4ed',
+}
 FIELDS = ('thigh_m', 'calf_m', 'knee_motor', 'ankle_motor')
 SUMMARY_KEYS = ('design_id', 'structure_key', 'evaluation', 'valid_pairs',
                 'joint_successes', 'complete_objectives', 'mean_objective')
@@ -63,7 +70,7 @@ def ankle_quota_policy(start, total, allowed, *, imported):
     """Only a fresh formal 50+50 BO run receives the fixed ankle quotas."""
     if imported or start != INITIAL_PANEL_SIZE or total != 100:
         return None
-    minimum, maximum, new_trials = 5, 20, total-start
+    minimum, maximum, new_trials = 5, 15, total-start
     coverage_trials = minimum*len(allowed)
     if not coverage_trials <= new_trials <= maximum*len(allowed):
         raise ValueError('Ankle quota cannot fit 50 new trials with these allowed motors')
@@ -95,7 +102,46 @@ def quota_gate(policy, allowed, counts, ordinal):
                 completed_counts=dict(counts), eligible_ankles=eligible)
 
 
-def verify_quota_prefix(bo, work, start, total, policy, allowed):
+def effective_quota(policy, amendment, ordinal):
+    if amendment is not None and ordinal >= amendment['effective_after_proposals']:
+        return amendment['updated_policy']
+    return policy
+
+
+def quota_amendment(bo, work, start, total, old, new, allowed):
+    # Keep the original manifest and every frozen proposal byte-for-byte.
+    if old != dict(new, maximum_per_ankle=20) or new['maximum_per_ankle'] != 15:
+        raise ValueError('Unsupported ankle quota amendment')
+    path = work/'ankle_quota_amendment.json'
+    def evidence(n):
+        if type(n) is not int or not 0 <= n <= total-start:
+            raise ValueError('Invalid ankle quota amendment prefix length')
+        proposals = []
+        counts = dict.fromkeys(allowed,0)
+        for ordinal in range(n):
+            request = work/f'trial_{start+ordinal:04d}'/'proposal.json'
+            proposal = bo.read(request)
+            counts[proposal['structure_key'][3]] += 1
+            proposals.append(bo.sha(request))
+        if max(counts.values()) > new['maximum_per_ankle']:
+            raise ValueError('Existing ankle quota proposals already exceed revised cap')
+        return dict(kind='ankle_quota_cap_amendment_v1',
+                    manifest_sha256=bo.sha(work/'manifest.json'),
+                    original_policy=old, updated_policy=new,
+                    effective_after_proposals=n, prefix_proposal_sha256=proposals)
+    if path.is_file():
+        saved = bo.read(path)
+        if saved != evidence(saved.get('effective_after_proposals')):
+            raise ValueError('Frozen ankle quota amendment differs')
+        return saved
+    verify_quota_prefix(bo,work,start,total,old,allowed)
+    n = sum((work/f'trial_{i:04d}'/'proposal.json').is_file() for i in range(start,total))
+    amended = evidence(n)
+    bo.freeze(path,amended)
+    return amended
+
+
+def verify_quota_prefix(bo, work, start, total, policy, allowed, amendment=None):
     """Read-only preflight: no gap or inconsistent frozen proposal may launch work."""
     counts = dict.fromkeys(allowed,0)
     ended = False
@@ -110,7 +156,7 @@ def verify_quota_prefix(bo, work, start, total, policy, allowed):
         if ended:
             raise ValueError('Ankle quota has a proposal after an unfinished trial')
         proposal = bo.read(request)
-        gate = quota_gate(policy,allowed,counts,i-start)
+        gate = quota_gate(effective_quota(policy,amendment,i-start),allowed,counts,i-start)
         if (proposal.get('trial_number') != i+1 or proposal.get('ankle_quota') != gate
                 or proposal.get('acquisition',{}).get('allowed_ankles') != gate['eligible_ankles']
                 or len(proposal.get('structure_key',[])) != 4
@@ -554,14 +600,26 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
                     acquisition='sobol_local_refined_global_incumbent_constrained_EI',
                     coordinator_sha256=bo.sha(Path(__file__)),
                     asset_builder_sha256=bo.sha(HERE/'bo_continuous_assets.py'))
+    amendment = None
+    frozen_quota = quota
+    cap_upgrade = (quota is not None and existing_manifest is not None
+                   and existing_manifest.get('coordinator_sha256') in PRE_CAP15_COORDINATOR_SHA256
+                   and existing_manifest.get('ankle_quota') == dict(quota, maximum_per_ankle=20))
+    if cap_upgrade:
+        frozen_quota = existing_manifest['ankle_quota']
+        manifest['coordinator_sha256'] = existing_manifest['coordinator_sha256']
     if quota is not None:
-        manifest['ankle_quota'] = quota
-        verify_quota_prefix(bo,work,start,a.trials,quota,allowed_ankles)
+        manifest['ankle_quota'] = frozen_quota
     if legacy_no_quota:
         # Accept only the exact old coordinator with every other manifest field
         # unchanged; never silently introduce quotas into a pre-quota run.
         manifest['coordinator_sha256'] = existing_manifest['coordinator_sha256']
     bo.freeze(manifest_path, manifest)
+    if cap_upgrade:
+        amendment = quota_amendment(bo,work,start,a.trials,frozen_quota,quota,allowed_ankles)
+        print('BO_ANKLE_CAP_AMENDED',amendment['effective_after_proposals'],15,flush=True)
+    if quota is not None:
+        verify_quota_prefix(bo,work,start,a.trials,frozen_quota,allowed_ankles,amendment)
     bo.resume_pause(work, a.resume_paused)
     counts = dict.fromkeys(allowed_ankles,0)
     seen = {tuple(r['structure_key']) for r in results}
@@ -571,7 +629,7 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         trial = work/f'trial_{i:04d}'
         trial.mkdir(exist_ok=True)
         request, observation = trial/'proposal.json', trial/'observation.json'
-        gate = quota_gate(quota,allowed_ankles,counts,i-start) if quota is not None else None
+        gate = quota_gate(effective_quota(frozen_quota,amendment,i-start),allowed_ankles,counts,i-start) if quota is not None else None
         eligible = gate['eligible_ankles'] if gate is not None else allowed_ankles
         existing_request = request.is_file()
         if existing_request:
@@ -640,5 +698,7 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
                 not quota['minimum_per_ankle'] <= n <= quota['maximum_per_ankle'] for n in counts.values())):
             raise ValueError('Completed BO ankle quota not satisfied')
         budget['ankle_quota'] = dict(policy=quota, completed_counts=counts)
+        if amendment is not None:
+            budget['ankle_quota']['amendment'] = amendment
     bo.freeze(output,budget)
     print('BO_CONTINUOUS_COMPLETE', output, flush=True)
