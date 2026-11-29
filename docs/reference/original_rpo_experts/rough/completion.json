@@ -1,0 +1,18 @@
+{
+  "completed_updates": 12000,
+  "single_session": true,
+  "initialization": "random_from_scratch",
+  "checkpoint": "/root/sj-tmp/bo-ppo100-round5-data/rpo_original_rough_from_scratch_20261128/result/models/model_11999.pt",
+  "checkpoint_sha256": "4e6e2239a23b1fbdfce80f50aed568406c92567a42ae009986c87e52ad399dd5",
+  "raw_reward_sha256": "30bad3223567cc2146d727bbd222c822ac7323c7d1fb2ff5fd5a01c07e813806",
+  "start_time": 1795850791.9014113,
+  "finish_time": 1795895358.397682,
+  "ppo_compute_seconds": 43888.40833902359,
+  "wall_seconds": 44566.49627161026,
+  "final_mean_reward": 34.67014215707779,
+  "last100_mean_reward": 34.87527494587898,
+  "worker_pid": 689550,
+  "native_commit": "abfa4a6522f9789904c52e30879516cfbef9c137",
+  "plan_sha256": "3a6393ee00187e15be0d92cf36a3aee27eed315964c8a8743275fd63baeb1544",
+  "design_id": "tr_792ca9f47877"
+}

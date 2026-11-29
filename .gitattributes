@@ -28,3 +28,7 @@ robolab/scripts/tools/full_body_torque.py text eol=lf
 
 # Byte-exact measured reference receipts; hashes refer to the original files.
 docs/reference/rpo_original_round5_ppo200/*.json -text
+
+# Byte-exact uninterrupted original Rough expert training evidence.
+docs/reference/original_rpo_experts/rough/** -text
+docs/reference/original_rpo_experts/rough/*.csv whitespace=cr-at-eol

@@ -1,0 +1,16 @@
+{
+  "completed_updates": 12000,
+  "checkpoint": "/root/sj-tmp/bo-ppo100-round5-data/rpo_original_rough_from_scratch_20261128/result/models/model_11999.pt",
+  "sha256": "4e6e2239a23b1fbdfce80f50aed568406c92567a42ae009986c87e52ad399dd5",
+  "stage": {
+    "index": 0,
+    "cycle": 0,
+    "group_in_cycle": 0,
+    "first_update": 0,
+    "end_update": 12000,
+    "design_ids": [
+      "tr_792ca9f47877"
+    ]
+  },
+  "timestamp": 1795895353.0251222
+}
