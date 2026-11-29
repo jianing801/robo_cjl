@@ -1,0 +1,12 @@
+{
+  ".gitattributes": "b2c949b097ea95b23b246f274d714e0e2d041acb3cfd98d3f4fd4a3e42f8539a",
+  "evaluation.json": "31db6c912fbf4e631b55aac3a7180f324d003ad81b24ce066d5a86fe6d7fc38c",
+  "mean_reward.csv": "4fa96bea434284f4c4d83e04383357973f5ccf9f72d8d58432d95e6c4fa61290",
+  "mean_reward.svg": "5973eea2b112cd1b9f6380655f559a865eff11b6c21ac26a41531597823e36f2",
+  "README.md": "52ea64815f0c813a1c60fe2d5c969441cde48d05dcc727a8fdfdb44cbf7db1bc",
+  "rough_terrain_curriculum.png": "c5f14d50c7411eff43417d65baaa4d25642048ab8447837d319d0e37eb46150d",
+  "terrain_curriculum.csv": "b9796f24a8fd3c021733da2ec9c487e401ed5634e3b5c4c2d972eda782a74575",
+  "training_completed.json": "8b099700d1b0caee5e257d1a245d8a3b1e11beae653bf25b7c24e1feeef10467",
+  "training_reward.csv": "25bd4aec81c4beab4a6d5175afc489a4a6174f88e4366540604351904e9d727b",
+  "training_session_seconds.txt": "52e78177ec3b1723f802236db2d7ec28ba1f512846a04ac40fd0908783a03bcf"
+}

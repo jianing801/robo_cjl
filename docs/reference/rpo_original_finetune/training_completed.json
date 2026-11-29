@@ -1,0 +1,21 @@
+{
+  "result": "CANDIDATE_FINETUNED",
+  "candidate": {
+    "structure_key": [
+      0.25,
+      0.3,
+      "DM-J10010L-2EC",
+      "DM-J4340P-2EC"
+    ],
+    "design_ids": {
+      "stairs": "tr_792ca9f47877",
+      "backpack": "tr_792ca9f47877",
+      "run": "tr_792ca9f47877"
+    }
+  },
+  "ppo_updates": 1000,
+  "manifest_sha256": "0a095698a7f3d75d83fb7797cae07844c1f4658bbd9848e64f5671a78b119193",
+  "student": "/root/sj-tmp/rpo_native_conditions_all_fixed_std1000_20261127/tuning/shared_actor_finetuned.pt",
+  "student_sha256": "d2675cfbb47749b4ade8083a664adf30009a7d0a7450aa8d44dbcc549ddeea4d",
+  "checkpoint_sha256": "5867624dafe9af125fc6c4c30e19c5c6d35081d18c2c68445298c011ba2ff50c"
+}
