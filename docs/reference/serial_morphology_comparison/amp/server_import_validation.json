@@ -1,0 +1,13 @@
+{
+  "archive_sha256": "bcef1c116e16d49e25540d1b602d9f089f4900d137507f06c744c4f338bd6c1c",
+  "files_verified": 18,
+  "model_sha256": "86169569b34b954a561ee7fc104a9761b2452f85efcd78f86aeb6bb5763683d6",
+  "completed_updates": 5000,
+  "structures": 2500,
+  "source_commit": "663a53b6ba829e36fa0c755ad00d89cb9f889d10",
+  "bank_sha256": "900457d84f52f56256f5fbcd66c510240148bca2c808bec9c76157e3789c317b",
+  "reference_library_sha256": "f9d53b9fae670a214bc8077c095da98932caad051ce974b415a76b06288e8cee",
+  "reward_logged": 3972,
+  "reward_missing": 1028,
+  "historical_server_run_preserved": true
+}

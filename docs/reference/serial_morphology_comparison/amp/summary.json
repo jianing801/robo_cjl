@@ -1,0 +1,18 @@
+{
+  "task": "amp",
+  "method": "serial_single_pass",
+  "num_envs": 4096,
+  "designs": 2500,
+  "completed_updates": 5000,
+  "elapsed": "64:35:54",
+  "seconds": 232554.3568532467,
+  "completed_at": "2026-11-29T11:58:07+08:00",
+  "reward_rows": 3972,
+  "missing_reward_rows": 1028,
+  "checkpoint": "models/model_4999.pt",
+  "checkpoint_sha256": "86169569b34b954a561ee7fc104a9761b2452f85efcd78f86aeb6bb5763683d6",
+  "source_runtime": "663a53b6ba829e36fa0c755ad00d89cb9f889d10",
+  "source_bank_sha256": "900457d84f52f56256f5fbcd66c510240148bca2c808bec9c76157e3789c317b",
+  "checkpoint_count": 1,
+  "requires_gait_evaluation": true
+}

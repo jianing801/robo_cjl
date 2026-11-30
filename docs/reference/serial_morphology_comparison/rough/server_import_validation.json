@@ -1,0 +1,23 @@
+{
+  "archive_sha256": "128450a8404768ba52f77f7560762cadd3474a770a8135e1c2c7e3039013eed3",
+  "source_files_verified": 134,
+  "final_checkpoint_sha256": "fcca6bea6adb08ced3312c739937809fbed16186cdedffe71691447790041a5f",
+  "checkpoint_identity_validated": true,
+  "source_bank_sha256": "a4f40f695e7fabc87361775372d2f9f59892487c21f7e7fe0c756c0148b7e321",
+  "server_bank_sha256": "deebd8f98c638959f1cc80b74d4b066bd86985727b2897a139ee7be6a4ef1540",
+  "bank_design_count": 2500,
+  "max_context_delta": 2.5581758933412857e-12,
+  "server_urdf_physical_validation": {
+    "checked": 2500,
+    "numerical_significant_digits": 9,
+    "physical_digest_mismatches": [],
+    "server_urdf_sha256_mismatch": []
+  },
+  "existing_usd_proof_sha256": "b4e84d1fef4c5bf93bb7f81c277f750b8bac44421682d11398e2b2221b0b9982",
+  "full_model_count": 113,
+  "final_checkpoint": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/serial_rough/models/model_11999.pt",
+  "server_bank": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/banks/rough/bank.json",
+  "existing_usd_cache": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/资产准备/rough/native_cache_portable",
+  "original_source_tables_unchanged": true,
+  "source_lease_original_preserved": true
+}

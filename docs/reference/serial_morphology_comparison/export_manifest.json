@@ -1,0 +1,16 @@
+{
+  "README.md": "d36dd6c434615fd96078573d852fe120b6911a0bd07c729547d087e0aa082e9d",
+  "amp/mean_reward.png": "6343084212770600ffbb2ff2d9fc22e4b6d8baef6488503e77c6e94c3e3f42a9",
+  "amp/raw_training.csv": "ad70fadc0d3e815c25ec75e9d29093b737d9ec17556696f272866536e0c2e249",
+  "amp/server_import_validation.json": "5d6fb7072f9fe3bfbe137a0ff6c8255028573be40db280fab33592cf257817ac",
+  "amp/summary.json": "10fe2d57014e8c2b973b4f0a550e2477331caef440c3011adde34791a7c1849f",
+  "backpack/checkpoint_index.csv": "fe5c1a06a899a57a48d0d7a236121475dd8c259972c181971889a0ed0965e297",
+  "backpack/mean_reward.png": "f7dde78bdf083fa48e9fd9a2177a8909cc6027ed9041488a33c101e8ef297b9a",
+  "backpack/raw_training.csv": "50db4b791b5f880a83be139301f52a354ec3454c25f12b1ac4370dff9f267480",
+  "backpack/retention_panel_100.csv": "ac20ccebabfd49db48135b0926ef2a719c051b7ce74a0a3017bbe85417503710",
+  "backpack/server_import_validation.json": "e02c2cec287252180de39a88ba4925f54214d93079ce113889870e2fb95539c2",
+  "backpack/summary.json": "0f481ca614c4a0841a9c4f6484d9dbf4f1fd728e95a864bf54d47850fcb2e4f8",
+  "rough/raw_training.csv": "2fb0fc26ee4a8ac76b95dd6c5bc2c8e3b01b0d347f608a8b38abdd330c973f50",
+  "rough/server_import_validation.json": "9d47e1c9c58fc88f7c4ac7656fdd1a4021bf8e908152aea28d6764f2ba0cf031",
+  "rough/summary.json": "6bb450a0de33474c3f33b4ed2057fe9cec3fa6f6ab4c5319c117c4c1541d9583"
+}
