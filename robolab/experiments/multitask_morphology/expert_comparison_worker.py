@@ -108,6 +108,18 @@ def joint_run(args,request,plan):
     return status
 
 
+def run_independent(module,argv):
+    # Isaac Lab's AppLauncher.add_app_launcher_args inspects sys.argv before
+    # the native parser consumes explicit argv. Expose the native CLI only.
+    previous=sys.argv
+    sys.argv=[str(module.__file__),*argv]
+    try:
+        try:next(module.prepare_rollout())
+        except StopIteration as result:return result.value
+        raise RuntimeError('Unexpected standalone rollout')
+    finally:sys.argv=previous
+
+
 def main():
     from isaaclab.app import AppLauncher
     p=argparse.ArgumentParser(description=__doc__)
@@ -121,9 +133,7 @@ def main():
         module=native_module(task,joint=False);argv=arguments(args,request,task,plan)
         kit=args.kit_args or ''
         if kit:argv += [f'--kit_args={kit}']
-        try:next(module.prepare_rollout(argv))
-        except StopIteration as result:return result.value
-        raise RuntimeError('Unexpected standalone rollout')
+        return run_independent(module,argv)
     return joint_run(args,request,plan)
 
 if __name__=='__main__':os._exit(main())

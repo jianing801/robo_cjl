@@ -34,6 +34,18 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(total,-1)
         self.assertFalse(active)
 
+    def test_independent_launcher_uses_native_argv(self):
+        import sys
+        from types import SimpleNamespace
+        from expert_comparison_worker import run_independent
+        before=sys.argv.copy()
+        def native():
+            self.assertEqual(sys.argv[1:],['--task','stairs'])
+            if False:yield None
+            return 0
+        self.assertEqual(run_independent(SimpleNamespace(__file__='native.py',prepare_rollout=native),['--task','stairs']),0)
+        self.assertEqual(sys.argv,before)
+
     def test_offgrid_native_pair_config(self):
         selected=[r['key'] for r in self.panel if r['split']=='out_of_bank'][:4]
         config=pair_config(selected,dict(configuration=dict(num_envs=4096,motor_seed=42,gp_extrapolation=True),context_schema='leg_motor_inertia_v1'))
