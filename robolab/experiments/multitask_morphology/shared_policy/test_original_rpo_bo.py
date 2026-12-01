@@ -135,8 +135,8 @@ def test_freezes_reference_ratios_from_verified_200_hz_measurements(original_rpo
     assert all(spec.get('scale') is None and spec['baseline'] > 0
                for task in scoring['metrics'].values() for spec in task.values())
     baseline = bo.objective(reference_report, scoring)
-    assert baseline['mean_objective'] == 1.
-    assert baseline['observations'][0]['task_objectives'] == dict.fromkeys(bo.TASKS, 1.)
+    assert baseline['mean_objective'] == pytest.approx(1.)
+    assert baseline['observations'][0]['task_objectives'] == pytest.approx(dict.fromkeys(bo.TASKS, 1.))
     assert scoring['metrics']['stairs']['cot']['baseline'] == pytest.approx(reference_report['pairs'][0]['tasks']['stairs']['observed']['absolute_mechanical_cot'])
     assert bo.objective(reports[0], scoring)['mean_objective'] == pytest.approx(.4*.65 + .3*.85 + .3*.95)
     failure = bo.objective(reports[-1], scoring)
@@ -154,9 +154,9 @@ def test_freezes_reference_ratios_from_verified_200_hz_measurements(original_rpo
     assert all(bo.sha(path) == digest for path, digest in old.items())
 
 
-FOUR_FIELDS = ('cot', 'forward_rmse_mps', 'roll_pitch_rms_rad_s', 'knee_ankle_max_rated_ratio')
-FOUR_WEIGHTS = dict(stairs=(.25, .25, .40, .10), backpack=(.40, .25, .20, .15),
-                    run=(.25, .40, .15, .20))
+FOUR_FIELDS = ('cot', 'forward_rmse_mps', 'roll_pitch_rms_rad_s', 'motor_total_price_cny')
+FOUR_WEIGHTS = dict(stairs=(.30, .20, .40, .10), backpack=(.40, .30, .20, .10),
+                    run=(.30, .40, .20, .10))
 
 
 def test_four_metric_profile_freezes_all_observed_ratios_without_touching_old_data(original_rpo_panel):
@@ -168,8 +168,8 @@ def test_four_metric_profile_freezes_all_observed_ratios_without_touching_old_da
     bo.freeze_original_rpo_scoring(panel, reference, fresh, metric_profile='four')
     scoring_path = fresh/'scoring.json'
     scoring = bo.read(scoring_path)
-    assert scoring['kind'] == 'rpo_three_task_bo_scoring_v2'
-    assert scoring['method'] == 'post_finetune_original_rpo_four_metrics'
+    assert scoring['kind'] == 'rpo_three_task_bo_scoring_v4'
+    assert scoring['method'] == 'post_finetune_original_rpo_four_price_metrics'
     assert scoring['cot_basis'] == bo.ABSOLUTE_COT_BASIS
     assert scoring['task_weights'] == dict(stairs=.4, backpack=.3, run=.3)
     source = reference_report['pairs'][0]['tasks']
@@ -181,26 +181,30 @@ def test_four_metric_profile_freezes_all_observed_ratios_without_touching_old_da
         costs = []
         for name, weight in zip(FOUR_FIELDS, FOUR_WEIGHTS[task], strict=True):
             raw_name = 'absolute_mechanical_cot' if name == 'cot' else name
-            baseline = source[task]['observed'][raw_name]
+            baseline = 5900 if name == 'motor_total_price_cny' else source[task]['observed'][raw_name]
+            raw = (bo.motor_total_price(reports[0]['candidate']['structure_key'], scoring['motor_prices_cny'])
+                   if name == 'motor_total_price_cny' else trial[task]['observed'][raw_name])
             assert scoring['metrics'][task][name] == dict(baseline=baseline, weight=weight)
-            costs.append(weight * trial[task]['observed'][raw_name] / baseline)
+            costs.append(weight * raw / baseline)
         expected_costs[task] = sum(costs)
     baseline = bo.objective(reference_report, scoring)
-    assert baseline['mean_objective'] == 1.
-    assert baseline['observations'][0]['task_objectives'] == dict.fromkeys(bo.TASKS, 1.)
+    assert baseline['mean_objective'] == pytest.approx(1.)
+    assert baseline['observations'][0]['task_objectives'] == pytest.approx(dict.fromkeys(bo.TASKS, 1.))
     scored = bo.objective(reports[0], scoring)
     assert scored['observations'][0]['task_objectives'] == pytest.approx(expected_costs)
     assert scored['mean_objective'] == pytest.approx(sum(scoring['task_weights'][task] * cost
                                                           for task, cost in expected_costs.items()))
     assert bo.objective(reports[-1], scoring)['observations'] == [
-        dict(seed=20261118, replica=0, feasible=False, objective=None)]
+        dict(seed=20261118, replica=0, feasible=False, objective=None,
+             motor_total_price_cny=bo.motor_total_price(reports[-1]['candidate']['structure_key'],
+                                                      scoring['motor_prices_cny']))]
     assert bo.read_search_benchmark(scoring_path, scoring, conditions)[0] == panel
     assert len(bo.read(fresh/'initial_observations.json')['candidates']) == 50
     assert bo.read_search_benchmark(output/'scoring.json', bo.read(output/'scoring.json'), conditions)[0] == panel
     assert all(bo.sha(path) == digest for path, digest in old.items())
 
 
-@pytest.mark.parametrize('missing', ['knee_ankle_max_rated_ratio', 'roll_pitch_rms_rad_s', 'forward_rmse_mps',
+@pytest.mark.parametrize('missing', ['roll_pitch_rms_rad_s', 'forward_rmse_mps',
                                     'absolute_mechanical_cot'])
 def test_four_metric_profile_rejects_missing_observed_inputs(original_rpo_panel, missing):
     panel, reference, output, _, _, reports, _ = original_rpo_panel
@@ -249,7 +253,7 @@ def test_freeze_scoring_cli_metric_profile_default_is_four(original_rpo_panel, p
         flags += ['--metric-profile', profile]
     bo.main(flags)
     scoring = bo.read(output/'scoring.json')
-    assert scoring['method'] == 'post_finetune_original_rpo_four_metrics'
+    assert scoring['method'] == 'post_finetune_original_rpo_four_price_metrics'
 
 
 def test_freeze_scoring_cli_retires_three_metric_formal_profile(original_rpo_panel):
@@ -273,7 +277,7 @@ def test_four_metric_custom_weights_are_frozen_and_independent_of_current_defaul
     original_weights = {task: dict(zip(FOUR_FIELDS, weights, strict=True))
                         for task, weights in FOUR_WEIGHTS.items()}
     custom = deepcopy(original_weights)
-    custom['stairs'].update(cot=.4, forward_rmse_mps=.1, roll_pitch_rms_rad_s=.3, knee_ankle_max_rated_ratio=.2)
+    custom['stairs'].update(cot=.4, forward_rmse_mps=.1, roll_pitch_rms_rad_s=.3, motor_total_price_cny=.2)
     bo.freeze(config, custom)
     bo.main(['freeze-scoring', '--measurements-root', str(panel), '--original-rpo-reference', str(reference),
              '--output', str(output), '--metric-profile', 'four', '--metric-weights', str(config)])
@@ -399,3 +403,61 @@ def test_five_metric_prices_are_frozen_and_continuous_protocol_accepts_them(orig
     changed['metrics']['run']['motor_total_price_cny']['weight'] = .1
     with pytest.raises(ValueError,match='weights'):
         bo.objective(reports[0],changed)
+
+
+def test_current_four_metric_replaces_torque_with_physical_price(original_rpo_panel):
+    panel, reference, output, conditions, _, reports, baseline = original_rpo_panel
+    bo.freeze_original_rpo_scoring(panel, reference, output)
+    scoring = bo.read(output/'scoring.json')
+    assert all('knee_ankle_max_rated_ratio' not in values for values in scoring['metrics'].values())
+    expensive = deepcopy(baseline)
+    expensive['candidate']['structure_key'] = [.4,.45,'DM-J10010-2EC','DM-J8009P-2EC-V1.1']
+    for row in expensive['pairs'][0]['tasks'].values():
+        row['observed'].pop('knee_ankle_max_rated_ratio')
+    result = bo.objective(expensive, scoring)
+    assert result['mean_objective'] == pytest.approx(.90 + .10*10800/5900)
+    assert result['observations'][0]['motor_total_price_cny'] == 10800
+    assert all(item['motor_total_price_cny'] == pytest.approx(10800/5900)
+               for item in result['observations'][0]['normalized'].values())
+    changed = deepcopy(scoring)
+    changed['metrics']['stairs']['motor_total_price_cny']['baseline'] = 6000
+    with pytest.raises(ValueError, match='price'):
+        bo.objective(expensive, changed)
+    invalid = deepcopy(expensive)
+    invalid['candidate']['structure_key'][3] = 'unknown'
+    with pytest.raises(ValueError, match='motor'):
+        bo.objective(invalid, scoring)
+    from bo_continuous import scoring_protocol
+    scoring_protocol(bo, scoring, conditions)
+
+
+def test_archived_four_torque_scoring_can_be_verified_but_not_frozen_as_new(original_rpo_panel):
+    panel, reference, output, conditions, benchmark, reports, baseline = original_rpo_panel
+    old_metrics = ('cot', 'forward_rmse_mps', 'roll_pitch_rms_rad_s', 'knee_ankle_max_rated_ratio')
+    old_weights = dict(stairs=(.25, .25, .40, .10), backpack=(.40, .25, .20, .15),
+                       run=(.25, .40, .15, .20))
+    config = {task:dict(zip(old_metrics, weights)) for task,weights in old_weights.items()}
+    source = bo.checked_original_rpo_reference(reference, benchmark, conditions)[1]
+    scoring = bo.original_rpo_scoring(baseline, source, benchmark, bo.measurement_panel_source(panel),
+                                       conditions, metric_profile='legacy_four', metric_weights=config)
+    assert scoring['kind'] == 'rpo_three_task_bo_scoring_v2'
+    assert scoring['method'] == 'post_finetune_original_rpo_four_metrics'
+    assert 'motor_prices_cny' not in scoring
+    from shared_bo_metrics import validate_four_metric_weights
+    with pytest.raises(ValueError):
+        validate_four_metric_weights(config)
+    assert bo.objective(baseline, scoring)['mean_objective'] == pytest.approx(1.)
+    output.mkdir()
+    path = output/'scoring.json'
+    bo.freeze(path, scoring)
+    records = bo.original_rpo_initial_scores(reports, benchmark['reports'], scoring, conditions)
+    observations = output/'initial_observations.json'
+    bo.freeze(observations, dict(scoring_sha256=bo.sha(path), reference_objective=1.0, candidates=records))
+    bo.freeze(output/'completed.json', dict(scoring_sha256=bo.sha(path), initial_observations_sha256=bo.sha(observations)))
+    assert bo.read_search_benchmark(path, scoring, conditions)[0] == panel
+    with pytest.raises(ValueError, match='Historical|historical|legacy|Legacy'):
+        bo.freeze_original_rpo_scoring(panel, reference, output.with_name('new'), metric_profile='legacy_four',
+                                       metric_weights=config)
+    from bo_continuous import scoring_protocol
+    with pytest.raises(ValueError):
+        scoring_protocol(bo, scoring, conditions)

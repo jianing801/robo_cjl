@@ -18,10 +18,13 @@ METRICS = {task: ('cot', 'forward_rmse_mps',
 # Keep the native v1 report and its three-metric payload unchanged. Every
 # required quantity already exists in `observed`, including metrics not used
 # by the former task-specific score.
-FOUR_METRICS = {task: ('cot', 'forward_rmse_mps', 'roll_pitch_rms_rad_s',
-                       'knee_ankle_max_rated_ratio') for task in TASKS}
+LEGACY_FOUR_METRICS = {task: ('cot', 'forward_rmse_mps', 'roll_pitch_rms_rad_s',
+                              'knee_ankle_max_rated_ratio') for task in TASKS}
 PRICE_METRIC = 'motor_total_price_cny'
-FIVE_METRICS = {task: (*names, PRICE_METRIC) for task, names in FOUR_METRICS.items()}
+# New formal four-metric profile: motor cost replaces motor loading in the
+# objective only; native torque measurements stay available for diagnostics.
+FOUR_METRICS = {task: (*names[:3], PRICE_METRIC) for task, names in LEGACY_FOUR_METRICS.items()}
+FIVE_METRICS = {task: (*names, PRICE_METRIC) for task, names in LEGACY_FOUR_METRICS.items()}
 ORIGINAL_PRICE_KEY = (.25, .30, 'DM-J10010L-2EC', 'DM-J4340P-2EC')
 MOTOR_PRICE_IDS = {
     'knee': {'RS04', 'DM-J10010L-2EC', 'DM-J10010-2EC', 'DM-J6248P-2EC', 'DM-J10422P-2EC'},
@@ -30,8 +33,10 @@ MOTOR_PRICE_IDS = {
 TRIAL_VERSION = 'rpo_three_task_mechanical_positive_v1'
 REPORT_VERSION = 'rpo_three_task_bo_evaluation_v1'
 SCORING_VERSION = 'rpo_three_task_bo_scoring_v1'
-FOUR_METRIC_SCORING_VERSION = 'rpo_three_task_bo_scoring_v2'
-FOUR_METRIC_SCORING_METHOD = 'post_finetune_original_rpo_four_metrics'
+LEGACY_FOUR_METRIC_SCORING_VERSION = 'rpo_three_task_bo_scoring_v2'
+LEGACY_FOUR_METRIC_SCORING_METHOD = 'post_finetune_original_rpo_four_metrics'
+FOUR_METRIC_SCORING_VERSION = 'rpo_three_task_bo_scoring_v4'
+FOUR_METRIC_SCORING_METHOD = 'post_finetune_original_rpo_four_price_metrics'
 FIVE_METRIC_SCORING_VERSION = 'rpo_three_task_bo_scoring_v3'
 FIVE_METRIC_SCORING_METHOD = 'post_finetune_original_rpo_five_metrics'
 DT = .02
@@ -50,12 +55,12 @@ def positive(value):
     return type(value) in (int, float) and math.isfinite(value) and value > 0
 
 
-def validate_four_metric_weights(value):
-    """Validate an explicit four-metric profile without altering its weights."""
+def _validate_four_metric_weights(value, metrics):
+    """Validate an exact four-metric profile without altering its weights."""
     if not isinstance(value, dict) or set(value) != set(TASKS):
         raise ValueError('Four-metric weights require exactly stairs, backpack and run')
     result = {}
-    for task, names in FOUR_METRICS.items():
+    for task, names in metrics.items():
         row = value[task]
         if (not isinstance(row, dict) or set(row) != set(names)
                 or any(type(w) not in (int, float) or not math.isfinite(w) or w < 0
@@ -64,6 +69,14 @@ def validate_four_metric_weights(value):
             raise ValueError(f'Invalid {task} four-metric weights: exact metrics, nonnegative finite values, sum one required')
         result[task] = {name: row[name] for name in names}
     return result
+
+
+def validate_four_metric_weights(value):
+    return _validate_four_metric_weights(value, FOUR_METRICS)
+
+
+def validate_legacy_four_metric_weights(value):
+    return _validate_four_metric_weights(value, LEGACY_FOUR_METRICS)
 
 
 def validate_five_metric_weights(value):
@@ -229,7 +242,7 @@ def scoring_cot_basis(scoring):
 
 
 def trial_metric(trial, name, cot_basis, *, metric_profile='three'):
-    if metric_profile == 'four':
+    if metric_profile in ('four', 'legacy_four'):
         if trial.get('dt_s') != PHYSICS_DT or cot_basis != ABSOLUTE_COT_BASIS:
             raise ValueError('Four-metric scoring requires 200 Hz absolute mechanical measurements')
         if trial.get('status') != 'success':
@@ -254,8 +267,11 @@ def trial_metric(trial, name, cot_basis, *, metric_profile='three'):
 def validate_scoring(value, report):
     five = value.get('method') == FIVE_METRIC_SCORING_METHOD
     four = value.get('method') == FOUR_METRIC_SCORING_METHOD
-    ratio = four or five
-    version = FIVE_METRIC_SCORING_VERSION if five else FOUR_METRIC_SCORING_VERSION if four else SCORING_VERSION
+    legacy_four = value.get('method') == LEGACY_FOUR_METRIC_SCORING_METHOD
+    price_profile = four or five
+    ratio = price_profile or legacy_four
+    version = (FIVE_METRIC_SCORING_VERSION if five else FOUR_METRIC_SCORING_VERSION if four else
+               LEGACY_FOUR_METRIC_SCORING_VERSION if legacy_four else SCORING_VERSION)
     if (value.get('kind') != version or value.get('domain') != report.get('domain')
             or value.get('conditions_sha256') != report.get('conditions_sha256')):
         raise ValueError('Scoring and evaluation must have the same domain and conditions')
@@ -270,9 +286,11 @@ def validate_scoring(value, report):
                  or value['task_weights'] != FORMAL_TASK_WEIGHTS):
         raise ValueError('Four-metric Original RPO scoring requires absolute mechanical CoT and 0.4/0.3/0.3 task weights')
     if ratio:
-        (validate_five_metric_weights if five else validate_four_metric_weights)(
-            {task: {name: row['weight'] for name, row in items.items()} for task, items in value['metrics'].items()})
-    if five:
+        validator = (validate_five_metric_weights if five else validate_four_metric_weights if four
+                     else validate_legacy_four_metric_weights)
+        validator({task: {name: row['weight'] for name, row in items.items()}
+                   for task, items in value['metrics'].items()})
+    if price_profile:
         prices = validate_motor_prices(value.get('motor_prices_cny'))
         base_price = motor_total_price(ORIGINAL_PRICE_KEY, prices)
         if any(items[PRICE_METRIC]['baseline'] != base_price for items in value['metrics'].values()):
@@ -284,7 +302,8 @@ def validate_scoring(value, report):
             raise ValueError('Formal 200 Hz scoring requires 0.4/0.3/0.3 task weights')
     for task, items in value['metrics'].items():
         task_weights = {k: row['weight'] for k, row in items.items()}
-        names = FIVE_METRICS[task] if five else FOUR_METRICS[task] if four else METRICS[task]
+        names = (FIVE_METRICS[task] if five else FOUR_METRICS[task] if four else
+                 LEGACY_FOUR_METRICS[task] if legacy_four else METRICS[task])
         if not weights(task_weights, names):
             raise ValueError(f'Invalid {task} metric weights')
         for row in items.values():
@@ -302,22 +321,23 @@ def objective(report, scoring):
         raise ValueError('Cannot mix BO observations from different PPO algorithms')
     validate_scoring(scoring, report)
     cot_basis = scoring_cot_basis(scoring)
-    five = scoring.get('method') == FIVE_METRIC_SCORING_METHOD
-    metric_profile = 'four' if five or scoring.get('method') == FOUR_METRIC_SCORING_METHOD else 'three'
+    method = scoring.get('method')
+    price_profile = method in (FOUR_METRIC_SCORING_METHOD, FIVE_METRIC_SCORING_METHOD)
+    metric_profile = 'four' if price_profile or method == LEGACY_FOUR_METRIC_SCORING_METHOD else 'three'
     price = motor_total_price(report.get('candidate', {}).get('structure_key'),
-                              scoring['motor_prices_cny']) if five else None
+                              scoring['motor_prices_cny']) if price_profile else None
     observations = []
     for pair in report['pairs']:
         feasible = pair['feasible']
         if feasible is None:
             continue
         result = dict(seed=pair['seed'], replica=pair['replica'], feasible=feasible, objective=None)
-        if five:
+        if price_profile:
             result[PRICE_METRIC] = price
         if feasible:
             normalized = {}
             for task, specs in scoring['metrics'].items():
-                raw = {key: price if five and key == PRICE_METRIC else
+                raw = {key: price if price_profile and key == PRICE_METRIC else
                        trial_metric(pair['tasks'][task], key, cot_basis, metric_profile=metric_profile)
                        for key in specs}
                 if any(value is None for value in raw.values()):

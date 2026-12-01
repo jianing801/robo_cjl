@@ -19,6 +19,29 @@ TASKS = ('stairs', 'backpack', 'run')
 MILESTONES = (0, 100, 200, 500, 800, 1000)
 
 
+def checked_historical_scoring(bo, legacy, conditions, old):
+    """Historical V4 convergence reproduces the original archived metric basis.
+
+    This is a paired diagnostic against frozen old curves, not active BO.
+    Loading the new default price profile here would silently change that
+    comparison, so validate the historical score definition independently.
+    """
+    from original_reference import ARCHIVED_WEIGHTS
+    from shared_bo_metrics import FORMAL_TASK_WEIGHTS, positive, validate_legacy_four_metric_weights
+    scoring = bo.read(legacy/'analysis_four_metrics/scoring.json')
+    historical_weights = validate_legacy_four_metric_weights(
+        {task: {name: spec['weight'] for name, spec in rows.items()}
+         for task, rows in scoring['metrics'].items()})
+    if (bo.digest(conditions) != old['conditions_sha256']
+            or scoring['conditions_sha256'] != old['conditions_sha256']
+            or historical_weights != ARCHIVED_WEIGHTS
+            or scoring['task_weights'] != FORMAL_TASK_WEIGHTS
+            or any(not positive(spec['baseline'])
+                   for rows in scoring['metrics'].values() for spec in rows.values())):
+        raise ValueError('Historical comparison conditions or archived weights changed')
+    return scoring
+
+
 def diagnostic_performance(pair, scoring, expected_steps):
     rows = {}
     for task in TASKS:
@@ -201,11 +224,7 @@ def main():
     if candidate != old['candidate'] or candidate['structure_key'] != [.25,.3,'DM-J10010L-2EC','DM-J4340P-2EC']:
         raise ValueError('Original RPO morphology changed')
     conditions = bo.read_conditions(bo.PHYSICS_CONDITIONS)
-    scoring = bo.read(legacy/'analysis_four_metrics/scoring.json')
-    if (bo.digest(conditions) != old['conditions_sha256'] or scoring['conditions_sha256'] != old['conditions_sha256']
-            or any(scoring['metrics'][task][k]['weight'] != v
-                   for task, weights in bo.read(bo.FOUR_METRIC_WEIGHTS_PATH).items() for k,v in weights.items())):
-        raise ValueError('Evaluation conditions or weights changed')
+    scoring = checked_historical_scoring(bo, legacy, conditions, old)
     a.output = root
     root.mkdir(parents=True, exist_ok=True)
     with bo.run_lock(root):

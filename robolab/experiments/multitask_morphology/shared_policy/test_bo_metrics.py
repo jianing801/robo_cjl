@@ -621,7 +621,10 @@ def test_scheme_b_reference_freezes_and_validates_matching_native_measurements(o
     assert protocol['ppo_algorithm']==bo.CURRENT_PPO_ALGORITHM
     report,_=bo.checked_original_rpo_reference(dest,protocol,conditions)
     assert report['candidate']==candidate and report['pairs'][0]['feasible']
-    assert bo.original_rpo_scoring(report,{},protocol,{},conditions)['benchmark']==protocol
+    # This synthetic reference deliberately uses a grid structure instead of
+    # the original motors. Verify the legacy measurement handoff without
+    # manufacturing a false original-price denominator.
+    assert bo.original_rpo_scoring(report,{},protocol,{},conditions,metric_profile='three')['benchmark']==protocol
 
 
 @pytest.mark.parametrize('flags', [
@@ -826,6 +829,10 @@ def test_freeze_scoring_only_reads_verified_native_measurements(official_panel, 
     scoring_out=p.root/'new_scoring'
     args=['freeze-scoring','--measurements-root',str(out),'--output',str(scoring_out),'--original-rpo-reference',str(p.root/'reference')]
     reference=bo.read(out/'design_02/bo_evaluation.json')
+    # The mocked authority represents the original configuration: prices
+    # must be calculated using the actual original motor IDs, not this
+    # synthetic calibration grid structure's motor IDs.
+    reference['candidate']['structure_key'] = list(bo.RPO_REFERENCE_KEY)
     monkeypatch.setattr(bo,'checked_original_rpo_reference',lambda *_:(reference,dict(root='fixture')))
 
     def forbidden(*args, **kwargs):

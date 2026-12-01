@@ -14,10 +14,10 @@ import numpy as np
 from contract import sha
 from finetune_settings import (MIXED_BO_LAYOUT, PPO_SCHEDULE, NATIVE_PPO_ALGORITHM,
                                NATIVE_PPO_SETTINGS, NATIVE_PPO_STATE_KIND)
-from shared_bo_metrics import (ABSOLUTE_COT_BASIS, DT, FORMAL_TASK_WEIGHTS, FOUR_METRICS,
+from shared_bo_metrics import (ABSOLUTE_COT_BASIS, DT, FORMAL_TASK_WEIGHTS, LEGACY_FOUR_METRICS,
                                PHYSICS_DT, REPORT_VERSION, TASKS, TRIAL_VERSION, digest,
                                paired_trials, positive, read_conditions, score_trial, trial_metric,
-                               validate_four_metric_weights)
+                               validate_legacy_four_metric_weights)
 from stair_course import COURSE, evaluation_flight, outside_flight
 
 
@@ -28,9 +28,9 @@ REFERENCE_UPDATES = 100
 SOURCE_RUN_UPDATES = 1000
 REFERENCE_ROOT = 'docs/reference/rpo_original_configuration'
 # Approved weights recorded in this archive release; future scoring may
-# choose another explicit valid four-metric profile without changing the
-# reference denominators or retroactively editing this measurement record.
-ARCHIVED_WEIGHTS = {task: dict(zip(FOUR_METRICS[task], weights, strict=True))
+# choose a new price-based profile without changing the reference denominators
+# or retroactively editing this historical torque-based measurement record.
+ARCHIVED_WEIGHTS = {task: dict(zip(LEGACY_FOUR_METRICS[task], weights, strict=True))
                     for task, weights in {'stairs': (.25,.25,.40,.10),
                                           'backpack': (.40,.25,.20,.15),
                                           'run': (.25,.40,.15,.20)}.items()}
@@ -158,10 +158,10 @@ def _check_normalization(normalization, pair, report_sha):
         task_weights=FORMAL_TASK_WEIGHTS, reference_task_objectives=dict.fromkeys(TASKS,1.),
         reference_objective=1., raw_source_report_sha256=report_sha)), 'V4 reference normalization identity differs')
     metrics = normalization['metrics']
-    weights = validate_four_metric_weights({task:{name:entry['weight'] for name,entry in rows.items()}
+    weights = validate_legacy_four_metric_weights({task:{name:entry['weight'] for name,entry in rows.items()}
                                            for task,rows in metrics.items()})
     _require(weights == ARCHIVED_WEIGHTS, 'Archived normalization weights differ from the approved four-metric release')
-    for task,names in FOUR_METRICS.items():
+    for task,names in LEGACY_FOUR_METRICS.items():
         for name in names:
             baseline = trial_metric(pair['tasks'][task],name,ABSOLUTE_COT_BASIS,metric_profile='four')
             _require(positive(baseline) and _equal_measurement(metrics[task][name],

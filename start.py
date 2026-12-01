@@ -850,7 +850,7 @@ def main(argv=None):
     parser.add_argument('--candidate-task', choices=['stairs','backpack','run'], default='stairs')
     parser.add_argument('--finetune-updates', type=int, default=200)
     parser.add_argument('--finetune-output', type=Path, help='可选：为候选微调指定独立实验目录')
-    parser.add_argument('--scoring', type=Path, help='BO：新版专家先验 PPO 微调的四指标原机比值评分文件')
+    parser.add_argument('--scoring', type=Path, help='BO：正式四指标（CoT／速度RMSE／姿态角速度RMS／电机价格）原机比值评分文件')
     parser.add_argument('--shared-continuation', type=Path, help='微调、BO 或录像使用的已完成共享策略续轮目录')
     parser.add_argument('--bo-output', type=Path, help='BO：独立连续搜索输出目录')
     parser.add_argument('--trials', type=int, default=100, help='BO：包含固定前50个观测的总结构预算')

@@ -69,6 +69,8 @@ sys.path[:0] = [str(SHARED), str(REPO/'robolab'), str(REPO)]
 from shared_bo_metrics import (ABSOLUTE_COT_BASIS, DT, FORMAL_TASK_WEIGHTS, FOUR_METRICS,
                                FOUR_METRIC_SCORING_METHOD, FOUR_METRIC_SCORING_VERSION, KNEE_ANKLE, METRICS, PHYSICS_DT,
                                FIVE_METRICS, FIVE_METRIC_SCORING_METHOD, FIVE_METRIC_SCORING_VERSION, PRICE_METRIC,
+                               LEGACY_FOUR_METRICS, LEGACY_FOUR_METRIC_SCORING_METHOD,
+                               LEGACY_FOUR_METRIC_SCORING_VERSION, validate_legacy_four_metric_weights,
                                motor_total_price, validate_motor_prices, validate_five_metric_weights,
                                POSITIVE_COT_BASIS, REPORT_VERSION, SCORING_VERSION, TASKS, TRIAL_VERSION,
                                digest, objective, paired_trials, positive, read_conditions, score_trial,
@@ -85,12 +87,14 @@ from persistence import resume_pause, run_lock
 ORIGINAL_RPO_FOUR_METRIC_METHOD = FOUR_METRIC_SCORING_METHOD
 ORIGINAL_RPO_FIVE_METRIC_METHOD = FIVE_METRIC_SCORING_METHOD
 ACTIVE_ORIGINAL_RPO_METHODS = (ORIGINAL_RPO_FOUR_METRIC_METHOD, ORIGINAL_RPO_FIVE_METRIC_METHOD)
-ORIGINAL_RPO_SCORING_METHODS = (ORIGINAL_RPO_SCORING_METHOD, *ACTIVE_ORIGINAL_RPO_METHODS)
+ARCHIVED_FOUR_METRIC_METHOD = LEGACY_FOUR_METRIC_SCORING_METHOD
+ORIGINAL_RPO_SCORING_METHODS = (ORIGINAL_RPO_SCORING_METHOD, ARCHIVED_FOUR_METRIC_METHOD,
+                                *ACTIVE_ORIGINAL_RPO_METHODS)
 
 
 def profile_for_method(method):
     return {ORIGINAL_RPO_SCORING_METHOD: 'three', ORIGINAL_RPO_FOUR_METRIC_METHOD: 'four',
-            ORIGINAL_RPO_FIVE_METRIC_METHOD: 'five'}[method]
+            ORIGINAL_RPO_FIVE_METRIC_METHOD: 'five', ARCHIVED_FOUR_METRIC_METHOD: 'legacy_four'}[method]
 from stair_course import COURSE, evaluation_flight, outside_flight
 
 
@@ -857,41 +861,51 @@ def original_rpo_scoring(reference, source, benchmark, panel, conditions, *, met
     if (conditions.get('measurement_dt_s') != PHYSICS_DT or len(expected) != 1
             or pair['feasible'] is not True or any(row['status'] != 'success' for row in pair['tasks'].values())):
         raise ValueError('Original RPO ratios require three successful tasks with one fixed 200 Hz evaluation')
-    if metric_profile not in ('three', 'four', 'five'):
+    if metric_profile not in ('three', 'four', 'five', 'legacy_four'):
         raise ValueError('Unknown Original RPO metric profile')
     five = metric_profile == 'five'
     four = metric_profile == 'four'
-    ratio = four or five
-    if ratio:
+    legacy_four = metric_profile == 'legacy_four'
+    price_profile = four or five
+    ratio = price_profile or legacy_four
+    if legacy_four:
+        # This path only reconstructs an old frozen scoring for verification.
+        if metric_weights is None:
+            raise ValueError('Archived four-metric scoring requires its explicit frozen weights')
+        metric_weights = validate_legacy_four_metric_weights(metric_weights)
+    elif price_profile:
         metric_weights = (validate_five_metric_weights if five else validate_four_metric_weights)(
             read(FIVE_METRIC_WEIGHTS_PATH if five else FOUR_METRIC_WEIGHTS_PATH)
             if metric_weights is None else metric_weights)
     elif metric_weights is not None:
         raise ValueError('Custom metric weights require a four- or five-metric profile')
-    if five:
+    if price_profile:
         motor_prices = validate_motor_prices(read(MOTOR_PRICES_PATH) if motor_prices is None else motor_prices)
         if tuple(reference['candidate']['structure_key']) != RPO_REFERENCE_KEY:
             raise ValueError('Motor price normalization requires the original RPO structure')
         reference_price = motor_total_price(RPO_REFERENCE_KEY, motor_prices)
     elif motor_prices is not None:
-        raise ValueError('Motor prices require the five-metric profile')
+        raise ValueError('Motor prices require the current four- or five-metric profile')
     metrics = {}
-    for task, names in (FIVE_METRICS if five else FOUR_METRICS if four else METRICS).items():
+    for task, names in (FIVE_METRICS if five else FOUR_METRICS if four else
+                        LEGACY_FOUR_METRICS if legacy_four else METRICS).items():
         weights = (tuple(metric_weights[task][name] for name in names) if ratio
                    else ((1/3, 1/3, 1/3) if task == 'stairs' else (.4, .4, .2)))
         metrics[task] = {
-            name: dict(baseline=reference_price if five and name == PRICE_METRIC else
+            name: dict(baseline=reference_price if price_profile and name == PRICE_METRIC else
                        trial_metric(pair['tasks'][task], name, ABSOLUTE_COT_BASIS,
-                                    metric_profile='four' if five else metric_profile), weight=weight)
+                                    metric_profile='four' if ratio else 'three'), weight=weight)
             for name, weight in zip(names, weights, strict=True)
         }
-    scoring = dict(kind=FIVE_METRIC_SCORING_VERSION if five else FOUR_METRIC_SCORING_VERSION if four else SCORING_VERSION,
-                   method=ORIGINAL_RPO_FIVE_METRIC_METHOD if five else ORIGINAL_RPO_FOUR_METRIC_METHOD if four else ORIGINAL_RPO_SCORING_METHOD,
+    scoring = dict(kind=FIVE_METRIC_SCORING_VERSION if five else FOUR_METRIC_SCORING_VERSION if four else
+                   LEGACY_FOUR_METRIC_SCORING_VERSION if legacy_four else SCORING_VERSION,
+                   method=ORIGINAL_RPO_FIVE_METRIC_METHOD if five else ORIGINAL_RPO_FOUR_METRIC_METHOD if four else
+                   ARCHIVED_FOUR_METRIC_METHOD if legacy_four else ORIGINAL_RPO_SCORING_METHOD,
                    domain='simulation',
                    conditions_sha256=digest(conditions), cot_basis=ABSOLUTE_COT_BASIS,
                    task_weights=FORMAL_TASK_WEIGHTS, metrics=metrics, benchmark=benchmark,
                    measurement_panel=panel, original_rpo_reference=source)
-    if five:
+    if price_profile:
         scoring['motor_prices_cny'] = motor_prices
     score = objective(reference, scoring)
     costs = score['observations'][0]['task_objectives']
@@ -924,6 +938,8 @@ def measurement_panel_source(root):
 
 
 def freeze_original_rpo_scoring(measurements_root, reference_root, output, *, metric_profile='four', metric_weights=None, motor_prices=None):
+    if metric_profile == 'legacy_four':
+        raise ValueError('Historical four-metric torque scoring is read-only')
     panel, reference_root, output = (Path(path).resolve() for path in (measurements_root, reference_root, output))
     if any(output.is_relative_to(source) or source.is_relative_to(output) for source in (panel, reference_root)):
         raise ValueError('Original RPO scoring needs a separate output directory')
@@ -974,7 +990,7 @@ def read_search_benchmark(scoring_path, scoring, conditions):
     # Existing scores retain the selected weights even if the provisional
     # default configuration was subsequently edited for a new experiment.
     weights = ({task: {name: row['weight'] for name, row in items.items()}
-                for task, items in scoring['metrics'].items()} if metric_profile in ('four', 'five') else None)
+                for task, items in scoring['metrics'].items()} if metric_profile in ('four', 'five', 'legacy_four') else None)
     if original_rpo_scoring(reference, source, benchmark, panel_source, conditions,
                             metric_profile=metric_profile, metric_weights=weights,
                             motor_prices=scoring.get('motor_prices_cny')) != scoring:
@@ -1185,7 +1201,7 @@ def main(argv=None):
     p.add_argument('--original-rpo-reference', type=Path,
                    help='Measured round-5, all-fixed-std, update-200 original RPO reference directory (required)')
     p.add_argument('--metric-profile', choices=('four','five'), default='four',
-                   help='Original-RPO four metrics or five metrics including motor price')
+                   help='Original-RPO four metrics (including price), or five metrics adding torque utilization')
     p.add_argument('--metric-weights', type=Path,
                    help='Optional weights JSON for the selected metric profile')
     p.add_argument('--output', type=Path, required=True, help='Separate output directory for original RPO scoring')
@@ -1220,7 +1236,7 @@ def main(argv=None):
         scoring = read(a.scoring)
         report = checked_report(a.report)
         algorithm = scoring.get('benchmark', {}).get('ppo_algorithm')
-        if (scoring.get('method') not in ACTIVE_ORIGINAL_RPO_METHODS
+        if (scoring.get('method') not in (*ACTIVE_ORIGINAL_RPO_METHODS, ARCHIVED_FOUR_METRIC_METHOD)
                 or algorithm not in EXPERT_PRIOR_ALGORITHMS or report.get('ppo_algorithm') != algorithm):
             raise ValueError('The measurement and four-metric scoring must use the same expert-prior PPO algorithm')
         reference_root = (ORIGINAL_RPO_ARCHIVE if algorithm == NATIVE_PPO_ALGORITHM
@@ -1255,7 +1271,7 @@ def main(argv=None):
             parser.error('--history-budget requires --history')
         if a.history is not None:
             a.history = a.history.resolve()
-        default_scoring = a.root/'bo'/'scoring_original_rpo_four_metrics_pcgrad_ppo200_fixed_all_std'/'scoring.json'
+        default_scoring = a.root/'bo'/'scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_all_std'/'scoring.json'
         a.scoring = (a.scoring or default_scoring).resolve()
         scoring = read(a.scoring)
         if scoring.get('method') not in ACTIVE_ORIGINAL_RPO_METHODS:
@@ -1296,7 +1312,9 @@ def main(argv=None):
         label = ('calibration50_pcgrad_ppo200_fixed_all_std_200hz' if uses_current_schedule(a.updates, conditions)
                  and 'measurement_dt_s' in conditions else calibration_label(conditions, a.updates))
     elif a.command == 'search':
-        label = f"search_continuous_{profile_for_method(scoring['method'])}_metrics"
+        output_profile = ('four_price' if scoring['method'] == ORIGINAL_RPO_FOUR_METRIC_METHOD
+                          else profile_for_method(scoring['method']))
+        label = f"search_continuous_{output_profile}_metrics"
     elif a.command == 'reference':
         label = 'original_rpo_reference'
     else:

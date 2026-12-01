@@ -9,11 +9,27 @@ from pathlib import Path
 KIND = 'original_rpo_round5_update200_prefix_reference'
 
 
-def checked_prefix_reference(bo, root, benchmark, conditions):
-    from native_ppo_convergence import verify_blob
-    from student import load_student
-    import torch
+def check_archived_normalizer_metrics(bo, normalizer, pair):
+    """Validate the immutable measured-torque normalizer, not a new BO profile.
 
+    The original price is recovered separately from the frozen motor catalog.
+    The old torque denominator remains proof of the original measurement.
+    """
+    metrics = normalizer['metrics']
+    if set(metrics) != set(bo.LEGACY_FOUR_METRICS):
+        raise ValueError('Prefix reference normalization task identity differs')
+    for task, names in bo.LEGACY_FOUR_METRICS.items():
+        if set(metrics[task]) != set(names):
+            raise ValueError('Prefix reference normalization metric identity differs')
+        for name in names:
+            raw = bo.trial_metric(pair['tasks'][task], name, bo.ABSOLUTE_COT_BASIS,
+                                  metric_profile='four')
+            row = metrics[task][name]
+            if raw <= 0 or row['baseline'] != raw or row['inverse'] != 1.0/raw:
+                raise ValueError('Prefix reference normalization disagrees with measured data')
+
+
+def checked_prefix_reference(bo, root, benchmark, conditions):
     root = Path(root).resolve()
     identity_path = root/'reference_identity.json'
     identity = bo.read(identity_path)
@@ -73,6 +89,10 @@ def checked_prefix_reference(bo, root, benchmark, conditions):
             or {task: spec['checkpoint_sha256'] for task,spec in plan['teachers'].items()}
                != manifest['teacher_checkpoint_sha256']):
         raise ValueError('Prefix reference physical singleton or expert priors differ')
+    # Reject incompatible metadata before loading Torch or model weights.
+    from native_ppo_convergence import verify_blob
+    from student import load_student
+    import torch
     state = verify_blob(bo, t, receipt, identity['source_manifest_sha256'])
     model, metadata = load_student(actor, 'cpu')
     if (actor.resolve() != actor or bo.sha(actor) != identity['actor_sha256']
@@ -119,12 +139,7 @@ def checked_prefix_reference(bo, root, benchmark, conditions):
         raise ValueError('Prefix reference has failed tasks')
     # Re-derive the denominators from accepted native data, never from the
     # saved display values. Formal scoring may intentionally select new weights.
-    for task, names in bo.FOUR_METRICS.items():
-        for name in names:
-            raw = bo.trial_metric(report['pairs'][0]['tasks'][task], name, bo.ABSOLUTE_COT_BASIS, metric_profile='four')
-            row = normalizer['metrics'][task][name]
-            if row['baseline'] != raw or row['inverse'] != 1.0/raw:
-                raise ValueError('Prefix reference normalization disagrees with measured data')
+    check_archived_normalizer_metrics(bo, normalizer, report['pairs'][0])
     return report, dict(root=str(root), source_type='round5_update200_prefix',
                         report_sha256=bo.sha(report_path), identity_sha256=bo.sha(identity_path),
                         normalization_sha256=bo.sha(norm_path), source_checkpoint_sha256=receipt['sha256'])

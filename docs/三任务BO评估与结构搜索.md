@@ -1,10 +1,12 @@
 # 三任务 BO 评估与连续结构搜索
 
-更新：2026-11-27。本流程从第五轮最终共享 Actor 出发，给每个结构相同的 200 次三任务联合 PPO 微调预算，再用固定工况实测指标比较硬件。正式搜索分为前 50 个已测结构和后 50 个连续 BO 候选；2500 个格点是专家训练结构库，**不是 BO 的搜索边界**。
+更新：2026-12-01。本流程从第五轮最终共享 Actor 出发，给每个结构相同的 200 次三任务联合 PPO 微调预算，再用固定工况实测指标比较硬件。正式搜索分为前 50 个已测结构和后 50 个连续 BO 候选；2500 个格点是专家训练结构库，**不是 BO 的搜索边界**。
 
-正式候选微调采用已验证的方案 B，算法身份 `shared_native_ppoamp_expert_prior_pcgrad_fixed_all_std`（三个任务分别固定各自专家的23维动作标准差，Actor 采用 PCGrad）。前 50 个和后 50 个候选均采用 B；以前的 V4 评估及分母保留为历史对照，不可混合。新 B 的第 200 代原机基准已实测并核验，归一化系数见[原机实测归档](reference/rpo_original_round5_ppo200/normalization.json)。前50个结构测量完成后才冻结正式评分并启动搜索。详见[原生 PPO 微调](共享策略原生PPO微调说明.md)。
+正式候选微调采用已验证的方案 B，算法身份 `shared_native_ppoamp_expert_prior_pcgrad_fixed_all_std`（三个任务分别固定各自专家的23维动作标准差，Actor 采用 PCGrad）。前 50 个和后 50 个候选均采用 B；以前的 V4 评估及分母保留为历史对照，不可混合。新 B 的第 200 代原机基准已实测并核验，运动指标归一化系数见[原机实测归档](reference/rpo_original_round5_ppo200/normalization.json)。前50个结构测量完成后才冻结正式评分并启动搜索。详见[原生 PPO 微调](共享策略原生PPO微调说明.md)。
 
-**2026-11-27 工况更新：** 新方案 B 微调继承三个专家的完整原生训练工况；200 代预算、固定种子、20 秒正式评估工况及四项指标不变。`native_ppo_settings.training_conditions=native_expert` 区分新旧训练数据，旧工况的校准和原机分母均保留为历史，不能用作新协议的正式 BO 数据。详见[原生 PPO 微调说明](共享策略原生PPO微调说明.md)。
+**2026-11-27 工况更新：** 新方案 B 微调继承三个专家的完整原生训练工况；200 代预算、固定种子、20 秒正式评估工况不变。`native_ppo_settings.training_conditions=native_expert` 区分新旧训练数据，旧工况的校准和原机分母均保留为历史，不能用作新协议的正式 BO 数据。详见[原生 PPO 微调说明](共享策略原生PPO微调说明.md)。
+
+**2026-12-01 评分更新：** 正式四指标删除加权的最大额定扭矩占比，改为绝对机械 CoT、速度 RMSE、横滚俯仰角速度 RMS 和六电机总价，价格权重各为 0.10。已有五指标实验独立保留，旧版四指标只能用旧冻结评分复算历史，不能用于当前新建评分或搜索。物理扭矩–转速约束、微调协议和原始扭矩诊断数据均不变。
 
 [总流程](跨形态多任务共享策略训练流程.md) · [共享蒸馏与选模](共享策略蒸馏详细说明.md) · [原机实测基准](原始配置基准.md)
 
@@ -23,8 +25,8 @@ continuation="$experiment/shared_policy_round5"
 data="$experiment/bo"
 panel="$data/calibration50_pcgrad_ppo200_fixed_all_std_200hz"
 reference="$data/original_rpo_reference_pcgrad_ppo200_fixed_all_std_200hz"
-scoring="$data/scoring_original_rpo_four_metrics_pcgrad_ppo200_fixed_all_std"
-search="$data/search_continuous_four_pcgrad_200"
+scoring="$data/scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_all_std"
+search="$data/search_continuous_four_price_metrics_pcgrad_ppo200_fixed_all_std_200hz"
 ```
 
 已有 `measurements_completed.json` 且与原机基准的共享起点、原生 PPO 算法身份、微调、工况一致时，直接使用原始测量进入第二步，**无需重做微调或评估**。旧算法的 50 个观测虽保留，但不是新算法的数据。否则准备前 50 个结构：
@@ -72,30 +74,32 @@ conda run --no-capture-output -n robo_cjl python "$entry/bo.py" reference \
 
 ## 第二步　用原机基准冻结评分
 
-每个任务的原始报告在 `observed` 中同时记录四项性能指标，以及正机械 CoT、机械功和全身关节原始轨迹。评价指标统一如下：
+每个任务的原始报告在 `observed` 中保留绝对机械 CoT、速度 RMSE、横滚俯仰角速度 RMS、膝踝最大额定扭矩占比，以及正机械 CoT、机械功和全身关节原始轨迹。正式四指标只取前三项，并从结构键与冻结价格表计算第四项价格：
 
 | 指标 | 定义（越低越好） | 原始字段 |
 |---|---|---|
 | 绝对机械 CoT | 全身各关节绝对机械功率之和积分，除以整机重量与水平净前进位移的乘积；负重含背包 | `absolute_mechanical_cot` |
 | 速度 RMSE（m/s） | 世界水平 +X 实际速度与指令速度的均方根误差 | `forward_rmse_mps` |
 | 横滚俯仰角速度 RMS（rad/s） | 横滚与俯仰角速度合成 RMS，衡量姿态波动 | `roll_pitch_rms_rad_s` |
-| 膝踝最大额定扭矩占比 | 六个膝踝关节各自实际扭矩 RMS 与持续额定扭矩之比的最大值 | `knee_ankle_max_rated_ratio` |
+| 六电机总价（元） | 两台膝电机单价之和＋四台踝电机单价之和，由冻结价格表和结构键计算 | `motor_total_price_cny`（评分时计算） |
+
+原始报告的 `knee_ankle_max_rated_ratio` 仍为六个膝踝关节各自实际扭矩 RMS 除以持续额定扭矩的最大值，作为硬件负载诊断和五指标对照使用，**不参与当前四指标 BO 加权**。
 
 正机械 CoT 单独保留；绝对机械 CoT 同时计入驱动和制动功，不能等同实际电耗。[TALOS 评估，式（10）](https://pmc.ncbi.nlm.nih.gov/articles/PMC8934419/)
 
 ### 默认四指标方案 `four`（本轮正式权重）
 
-各指标以**该任务原机实测值为固定分母**，即 `z = 候选原始指标 / 原机对应原始指标`，不截断。原机四项分项均为 1。任务代价为分项按权重线性加和，综合代价为 `0.4 × 上楼 + 0.3 × 负重 + 0.3 × 跑步`，原机综合代价为 1。
+前三项运动指标以**该任务原机实测值为固定分母**，即 `z = 候选原始指标 / 原机对应原始指标`，不截断。第四项按冻结[电机价格表](电机候选价格记录.md)，计算 `z_price = (2 × 膝单价 + 4 × 踝单价) / 5900`；原机 10010L＋4340P 的六台电机共 5900 元。不计固定的其他电机或机械结构成本。原机四项分项均为 1。任务代价为四项按该任务权重线性加和，综合代价为 `0.4 × 上楼 + 0.3 × 负重 + 0.3 × 跑步`，因此价格在综合代价中共占 0.10，原机综合代价为 1。
 
 | 指标 | 上楼权重 | 负重权重 | 跑步权重 |
 |---|---:|---:|---:|
-| 绝对机械 CoT | 0.25 | 0.40 | 0.25 |
-| 速度 RMSE | 0.25 | 0.25 | 0.40 |
-| 横滚俯仰角速度 RMS | 0.40 | 0.20 | 0.15 |
-| 膝踝最大额定扭矩占比 | 0.10 | 0.15 | 0.20 |
+| 绝对机械 CoT | 0.30 | 0.40 | 0.30 |
+| 速度 RMSE | 0.20 | 0.30 | 0.40 |
+| 横滚俯仰角速度 RMS | 0.40 | 0.20 | 0.20 |
+| 六电机总价 | 0.10 | 0.10 | 0.10 |
 | 合计 | 1.00 | 1.00 | 1.00 |
 
-上表是本轮正式搜索采用的默认权重。上楼优先考虑机身平稳性，负重优先考虑运输成本，跑步优先考虑速度跟踪。权重是工程偏好，保留完整原始指标以便做敏感性分析。B 的十二项分母由本轮原机第200代真实测量确定；[既有 V4 分母](reference/rpo_original_configuration/normalization.json)仅为历史对照。固定参照和线性加权可参考 [OECD/JRC 综合指标构建手册](https://doi.org/10.1787/9789264043466-en)。
+上表是本轮正式搜索采用的默认权重。上楼优先考虑机身平稳性，负重优先考虑运输成本，跑步优先考虑速度跟踪。权重是工程偏好，保留完整原始指标以便做敏感性分析。B 的九项运动分母由原机第200代真实测量确定，价格分母为三个任务共用的 5900 元；[既有 V4 分母](reference/rpo_original_configuration/normalization.json)仅为历史对照。固定参照和线性加权可参考 [OECD/JRC 综合指标构建手册](https://doi.org/10.1787/9789264043466-en)。
 
 ```bash
 conda run --no-capture-output -n robo_cjl python "$entry/bo.py" freeze-scoring \
@@ -103,9 +107,11 @@ conda run --no-capture-output -n robo_cjl python "$entry/bo.py" freeze-scoring \
   --metric-profile four --output "$scoring"
 ```
 
-默认权重从仓库的 `robolab/experiments/multitask_morphology/configs/bo_metric_weights_four.json` 读取。后续确定新权重时，复制该 JSON、调整四项任务内权重（非负、每个任务和为 1），在上述命令追加 `--metric-weights <调整后的JSON路径>`，并指定新的 `--output`。三任务总权重仍为 0.4/0.3/0.3。
+默认权重从仓库的 `robolab/experiments/multitask_morphology/configs/bo_metric_weights_four.json` 读取。后续确定新权重时，复制该 JSON、调整四项任务内权重（非负、每个任务和为 1），在上述命令追加 `--metric-weights <调整后的JSON路径>`，并指定新的 `--output`。三任务总权重仍为 0.4/0.3/0.3，价格表来自 `configs/bo_motor_prices_cny.json`，随评分一同冻结。
 
-程序在 CPU 上核验原机、50 份原始测量的模型和协议身份，生成独立的 `scoring.json`（十二项分母、**本次冻结权重**和来源）、`initial_observations.json`（50 个重新计分的初始观测）和 `completed.json`。以后修改配置不影响已冻结的评分或历史实验；每套新权重必须单独建评分和搜索目录。旧测量、旧评分和旧搜索目录不改动。
+程序在 CPU 上核验原机、50 份原始测量的模型和协议身份，生成独立的 `scoring.json`（九项运动实测分母、三个任务共用的价格分母及冻结价格表、**本次冻结权重**和来源）、`initial_observations.json`（50 个重新计分的初始观测）和 `completed.json`。以后修改配置不影响已冻结的评分或历史实验；每套新权重必须单独建评分和搜索目录。旧测量、旧评分和旧搜索目录不改动。当前四指标评分身份为 `rpo_three_task_bo_scoring_v4` / `post_finetune_original_rpo_four_price_metrics`；旧含扭矩四指标（v2）只保留显式历史复算能力。
+
+已对原第 21 组固定顺序的 [50 个初始结构按新版四指标复算](reference/bo_initial50_price_four_20261201/initial_scores.json)：49 个三项任务均成功，48 个综合代价低于原机，最优为第 44 号（大腿 0.40 m、小腿 0.3166666667 m，膝 6248P、踝 6216P，六电机 4900 元），综合代价 0.7779604952390794。该归档为已有测量的重新计分，不是新训练；正式运行仍在数据根校验实际原始测量并冻结评分。
 
 ## 第三步　从前 50 个观测开始连续 BO
 
@@ -123,7 +129,7 @@ conda run --no-capture-output -n robo_cjl python start.py bo --gpu 0 \
   --scoring "$scoring/scoring.json" --bo-output "$search"
 ```
 
-不传 `--scoring` 时，搜索默认读取实验根目录下 `bo/scoring_original_rpo_four_metrics_pcgrad_ppo200_fixed_all_std/scoring.json`。这个文件必须先冻结成功；其他四指标权重配置的评分目录显式传 `--scoring`。库外 AMP 参考动作使用独立 HHTools Python；默认自动定位，必要时传 `--reference-python <HHTools Python 路径>`。
+不传 `--scoring` 时，搜索默认读取实验根目录下 `bo/scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_all_std/scoring.json`。这个文件必须先冻结成功；其他四指标权重配置的评分目录显式传 `--scoring`。库外 AMP 参考动作使用独立 HHTools Python；默认自动定位，必要时传 `--reference-python <HHTools Python 路径>`。
 
 - 前 50 个结构只加载冻结的原始观测和本次评分；首个新提议是 `BO_TRIAL 51 / 100`。新设计在大腿 0.20–0.40 m、小腿 0.25–0.45 m 的连续范围内搜索，默认五款膝电机和五款踝电机全部参与（25 种离散电机组合）。
 - 约束 GP 对全部已完成的历史观测拟合，提议来自 Sobol 点与 L-BFGS-B 有界局部优化，最大化约束期望改进（EI × 可行概率）。改进阈值为所有已实测可行结构中的全局最优综合代价。不能把有限格点采样作为连续优化，也不因某款电机额外加罚。
@@ -145,7 +151,7 @@ conda run --no-capture-output -n robo_cjl python start.py bo --gpu 0 \
 --allowed-ankles DM-J4340P-2EC DM-J4340P-2EC-V1.1-48V DM-J6216P-2EC RS06
 ```
 
-此参数只限制新增提议，不删除已测的 RS06/8009P 观测，也不修改评分。对在同一评分和协议下已完成的搜索，使用 `--history <已完成搜索目录>` 和新的独立 `--output`，若历史目录包含多个完成预算，应以 `--history-budget <编号>` 明确选择；总 `--trials` 设为希望达到的完整预算。调整四指标任务内权重时使用新的评分文件，并从前 50 个 B 观测开始独立搜索。
+此参数只限制新增提议，不删除已测的 RS06/8009P 观测，也不修改评分。对在同一评分和协议下已完成的搜索，使用 `--history <已完成搜索目录>` 和新的独立 `--output`，若历史目录包含多个完成预算，应以 `--history-budget <编号>` 明确选择；总 `--trials` 设为希望达到的完整预算。调整四指标任务内权重或指标定义时使用新的评分文件，并从前 50 个 B 观测开始独立搜索。旧含扭矩四指标历史评分仅能显式用于 `bo.py score` 复算，不能作为当前 BO 的评分文件。
 
 ## 暂停恢复与保存产物
 
@@ -198,7 +204,7 @@ conda run --no-capture-output -n robo_cjl python start.py 微调 \
 
 ## 五指标电机价格对照实验（独立于四指标）
 
-在 `bo.py search` 中省略 `--output` 时，程序读取 `scoring.json` 的方法标识，为四指标和五指标分别选择搜索目录。显式提供 `--output` 时使用指定位置。早期版本可能把五指标结果写在四指标默认目录名下；续跑时按清单里的评分哈希识别历史五指标实验，不能仅看目录名判断用了哪套权重。
+在 `bo.py search` 中省略 `--output` 时，程序读取 `scoring.json` 的方法标识，为新版四指标和五指标分别选择搜索目录。显式提供 `--output` 时使用指定位置。早期版本可能把五指标结果写在四指标默认目录名下；续跑时按清单里的评分哈希识别历史五指标实验，不能仅看目录名判断用了哪套权重。
 
 沿用已有50个结构的200代模型与200 Hz原始评估，不重复训练定标结构。以用户确认的《电机候选价格记录》为准，只计算两台膝电机和四台踝电机：总价为 2×膝单价 + 4×踝单价。原机使用10010L和4340P，基准5900元，总价除以5900得到无量纲价格代价。固定分母、单价表、权重、原始评估和原机身份全部写入独立评分文件。没有通过三项任务的结构仍为不可行观测，不产生综合代价。
 
@@ -210,6 +216,6 @@ conda run --no-capture-output -n robo_cjl python start.py 微调 \
 | 膝踝额定扭矩利用率 | 0.10 | 0.15 | 0.20 |
 | 六电机总价 | 0.05 | 0.05 | 0.05 |
 
-三任务总权重仍为0.4/0.3/0.3。价格总权重因此为0.05；原机各任务和综合代价均为1。价格只参与 BO 评分，不进入 PPO 奖励或动作学习。四指标评分默认入口和历史文件均保持不变。
+三任务总权重仍为0.4/0.3/0.3。价格总权重因此为0.05；原机各任务和综合代价均为1。价格只参与 BO 评分，不进入 PPO 奖励或动作学习。此处为仓库五指标默认权重；已完成五指标对照若另有冻结权重（如价格及扭矩各 0.075 的实验），严格按其原冻结评分复现，不改动历史。新版四指标与五指标分别使用各自评分，价格的计算规则相同。
 
-在同一个已完成50结构的面板目录上，用 `bo.py freeze-scoring --metric-profile five --measurements-root <面板> --original-rpo-reference <原机参考> --output <独立五指标评分目录>` 生成新评分，再用原有 `bo.py search --scoring <五指标评分目录>/scoring.json --output <独立五指标搜索目录> --trials 100`（其余训练、结构库、GPU和参考动作参数与四指标正式入口相同）。不要传入四指标历史搜索作为五指标历史；只复用同一50个初始结构的数据。新增50个候选仍独立200代微调、单种子200 Hz评估。新配置位于 `configs/bo_metric_weights_five.json` 和 `configs/bo_motor_prices_cny.json`。两条实验可分别比较性能、价格和各自代价值；如需公平的交叉比较，使用同一评分口径对两条最终候选集合复算。
+在同一个已完成50结构的面板目录上，用 `bo.py freeze-scoring --metric-profile five --measurements-root <面板> --original-rpo-reference <原机参考> --output <独立五指标评分目录>` 生成新评分，再用原有 `bo.py search --scoring <五指标评分目录>/scoring.json --output <独立五指标搜索目录> --trials 100`（其余训练、结构库、GPU和参考动作参数与四指标正式入口相同）。不要把不同指标定义或权重的历史综合代价混合用于 BO；两套方案只需复用同一50个初始结构的原始测量并按各自评分生成代价。新增50个候选仍独立200代微调、单种子200 Hz评估。新配置位于 `configs/bo_metric_weights_five.json` 和 `configs/bo_motor_prices_cny.json`。两条实验可分别比较性能、价格和各自代价值；如需公平的交叉比较，使用同一评分口径对两条最终候选集合复算。

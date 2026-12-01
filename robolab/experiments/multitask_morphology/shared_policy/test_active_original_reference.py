@@ -165,3 +165,18 @@ def test_migrated_round5_uses_explicit_measured_reference(tmp_path, monkeypatch)
     assert calls == [(tmp_path, extension, reference)]
     with pytest.raises(ValueError, match='formal BO'):
         bo.shared_input(tmp_path, formal=False, round5_reference=reference)
+
+
+def test_prefix_checks_frozen_measured_denominators_independently_of_new_scoring():
+    from prefix_reference import check_archived_normalizer_metrics
+    measured = ('cot','forward_rmse_mps','roll_pitch_rms_rad_s','knee_ankle_max_rated_ratio')
+    values = dict(zip(measured, (2., .5, .25, .125), strict=True))
+    pair=dict(tasks={task:dict(status='success',dt_s=.005,
+        observed={('absolute_mechanical_cot' if k=='cot' else k):v for k,v in values.items()})
+        for task in bo.TASKS})
+    norm=dict(metrics={task:{name:dict(baseline=value,inverse=1./value) for name,value in values.items()}
+                       for task in bo.TASKS})
+    check_archived_normalizer_metrics(bo, norm, pair)
+    norm['metrics']['run']['knee_ankle_max_rated_ratio']['inverse'] *= 2.
+    with pytest.raises(ValueError, match='normalization'):
+        check_archived_normalizer_metrics(bo, norm, pair)

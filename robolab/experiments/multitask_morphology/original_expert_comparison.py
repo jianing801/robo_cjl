@@ -17,7 +17,9 @@ from singleton_native import DESIGN_KEY, TASK_BUDGETS, singleton_config, file_sh
 
 HERE=Path(__file__).resolve().parent
 TASKS=tuple(TASK_BUDGETS)
-METRICS=('cot','forward_rmse_mps','roll_pitch_rms_rad_s','knee_ankle_max_rated_ratio')
+# This fixed-structure study compares preserved V4/1000-update experiments
+# under their archived normalization. It is not an active BO scoring profile.
+ARCHIVED_DIAGNOSTIC_METRICS=('cot','forward_rmse_mps','roll_pitch_rms_rad_s','knee_ankle_max_rated_ratio')
 
 
 def read(path): return json.loads(Path(path).read_text(encoding='utf8'))
@@ -36,13 +38,13 @@ def comparison_scores(shared, expert, normalization):
         for task in TASKS:
             trial=trials[task]; raw=trial.get('observed'); values={}; cost=None
             if trial['status']=='success':
-                for name in METRICS:
+                for name in ARCHIVED_DIAGNOSTIC_METRICS:
                     value=raw['absolute_mechanical_cot' if name=='cot' else name]
                     denom=normalization['metrics'][task][name]['baseline']
                     if not math.isfinite(value) or value<0 or not math.isfinite(denom) or denom<=0:
                         raise ValueError('Nonfinite metric or invalid frozen denominator')
                     values[name]=value/denom
-                cost=sum(values[k]*normalization['metrics'][task][k]['weight'] for k in METRICS)
+                cost=sum(values[k]*normalization['metrics'][task][k]['weight'] for k in ARCHIVED_DIAGNOSTIC_METRICS)
             costs[task]=cost;rows[task]=dict(status=trial['status'],raw=raw,normalized=values,objective=cost)
         result[label]=rows
         result[label+'_objective']=(sum(costs[t]*normalization['task_weights'][t] for t in TASKS)
@@ -313,7 +315,7 @@ def write_comparison(a,results,evidence,normalization):
     with (a.output/'comparison.csv').open('w',newline='',encoding='utf8') as stream:
         writer=csv.writer(stream);writer.writerow(['task','metric','shared_1000','expert_final','shared_vs_expert_percent'])
         for task in TASKS:
-            for key in (*METRICS,'objective'):
+            for key in (*ARCHIVED_DIAGNOSTIC_METRICS,'objective'):
                 def value(label):
                     row=scores[label][task]
                     return row['objective'] if key=='objective' else (row['raw'] or {}).get('absolute_mechanical_cot' if key=='cot' else key)
@@ -324,7 +326,7 @@ def write_comparison(a,results,evidence,normalization):
     fig,axes=plt.subplots(1,3,figsize=(13,4),sharey=True);x=np.arange(4)
     for ax,task in zip(axes,TASKS):
         for index,label in enumerate(('shared','expert')):
-            row=scores[label][task];values=[row['normalized'].get(k,float('nan')) for k in METRICS]
+            row=scores[label][task];values=[row['normalized'].get(k,float('nan')) for k in ARCHIVED_DIAGNOSTIC_METRICS]
             ax.bar(x+(index-.5)*.35,values,width=.35,label='Shared 1000' if label=='shared' else 'Expert final')
         ax.set_xticks(x,['CoT','RMSE','Sway','Torque']);ax.set_title(task);ax.axhline(1,color='gray',lw=.8);ax.grid(axis='y',alpha=.2)
     axes[0].set_ylabel('Normalized cost (lower is better)');axes[-1].legend();fig.tight_layout();fig.savefig(a.output/'comparison.png',dpi=170);plt.close(fig)

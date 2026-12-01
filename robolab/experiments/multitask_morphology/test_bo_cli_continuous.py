@@ -38,7 +38,7 @@ def test_search_cli_defaults_to_200_updates_and_routes_to_continuous(tmp_path, m
 
 
 @pytest.mark.parametrize(('profile', 'legacy', 'expected'), [
-    ('four', None, 'four'), ('five', None, 'five'),
+    ('four', None, 'four_price'), ('five', None, 'five'),
     ('five', 'same', 'four'), ('five', 'different', 'five'),
 ])
 def test_default_search_output_uses_scoring_profile(tmp_path, monkeypatch, profile, legacy, expected):
@@ -80,7 +80,7 @@ def test_profile_routing_change_preserves_exact_old_manifest_without_rewriting(t
             writer(path,dict(active,unrelated_change=True))
 
 
-@pytest.mark.parametrize('method', ['post_finetune_panel50','post_finetune_original_rpo'])
+@pytest.mark.parametrize('method', ['post_finetune_panel50','post_finetune_original_rpo','post_finetune_original_rpo_four_metrics'])
 def test_search_cli_rejects_retired_percentile_default(tmp_path, method):
     conditions = bo.read_conditions(bo.PHYSICS_CONDITIONS)
     scoring = tmp_path/'scoring.json'
@@ -120,3 +120,22 @@ def test_search_pause_prevents_candidate_and_native_measurement_start(tmp_path):
     with pytest.raises(KeyboardInterrupt):
         bo.evaluate_native(candidate, None, None, None, None, None, 0, 1800, pause_root=search_root)
     assert not candidate.exists()
+
+
+def test_default_scoring_selects_four_price_and_not_archived_torque(tmp_path, monkeypatch):
+    conditions = bo.read_conditions(bo.PHYSICS_CONDITIONS)
+    benchmark = dict(ppo_algorithm=bo.CURRENT_PPO_ALGORITHM, native_ppo_settings=bo.CURRENT_PPO_SETTINGS,
+                     updates=200)
+    root = tmp_path/'bo'
+    old = root/'scoring_original_rpo_four_metrics_pcgrad_ppo200_fixed_all_std'/'scoring.json'
+    fresh = root/'scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_all_std'/'scoring.json'
+    for path, method in [(old, 'post_finetune_original_rpo_four_metrics'),
+                         (fresh, bo.ORIGINAL_RPO_FOUR_METRIC_METHOD)]:
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(dict(method=method, conditions_sha256=bo.digest(conditions),
+                                        benchmark=benchmark)))
+    monkeypatch.setattr(bo, 'shared_input', lambda *a, **kw: ('plan', {}, 'actor'))
+    calls = []
+    monkeypatch.setattr(bo, 'search', lambda a, work, *rest: calls.append((a.scoring, work)))
+    bo.main(['search','--root',str(tmp_path)])
+    assert calls == [(fresh, root/'search_continuous_four_price_metrics_pcgrad_ppo200_fixed_all_std_200hz')]
