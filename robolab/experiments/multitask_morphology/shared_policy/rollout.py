@@ -24,6 +24,9 @@ from shared_bo_metrics import DT
 def load_rollout_bank(spec, task, selected_ids, identity, native_loader):
     """Use the frozen expert's full-bank identity to verify just the live assets."""
     path = Path(spec['bank'])
+    if spec.get('comparison_sources'):
+        from expert_comparison_assets import load_verified_bank
+        return load_verified_bank(spec, native_loader)
     if (not identity or not spec.get('full_body_torque') or spec.get('original_bank') != spec['bank']
             or identity.get('bank_sha256') != spec['bank_sha256']
             or identity.get('full_bank_context_is_stable') is not True or not identity.get('mesh_sources')):
@@ -168,6 +171,7 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
     p.add_argument('--ppo-channel')
     p.add_argument('--full-body-torque',action='store_true')
     p.add_argument('--video',action='store_true')
+    p.add_argument('--expert-comparison',action='store_true')
     p.add_argument('--bo-conditions', help='Collect independent fixed-condition BO measurements')
     p.add_argument('--payload-kg',type=float,default=None,help='Explicit fixed backpack mass for evaluation')
     p.add_argument('--trace-stride',type=int,default=0,help='Optional diagnostic snapshots; 0 disables, does not affect actions')
@@ -192,6 +196,7 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
     if len(set(selected))!=len(selected) or not set(selected)<=set(spec['design_ids']):raise ValueError('Unknown/duplicate selected design')
     from bo_capture import CaptureReset, TrialCapture, configure_conditions, motor_records, parse_conditions
     bo_conditions=parse_conditions(args, selected)
+    if args.expert_comparison and not bo_conditions: raise ValueError('Missing fixed comparison conditions')
     count=len(selected)
     copies=bo_conditions['copies'] if bo_conditions else spec['copies']
     if bo_conditions and args.task=='backpack':
@@ -388,6 +393,10 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
                 spawn_x=torch.tensor(evaluation_stairs['origin_x_by_stratum_m'],device=raw.device)[terrain_indices]
                 outside_course=torch.zeros(n,dtype=torch.bool,device=raw.device)
                 first_exit=torch.zeros((n,4),device=raw.device)
+            comparison_flight=(randomization_audit['stairs'] if args.expert_comparison and args.task=='stairs' else None)
+            if comparison_flight:
+                if comparison_flight.get('course')!=COURSE:raise ValueError('Comparison requires the continuous staircase')
+                comparison_outside=torch.zeros(n,device=raw.device,dtype=torch.bool)
             if native_training and args.task=='stairs':
                 from native_training_conditions import native_terrain_scenarios
                 scenarios=native_terrain_scenarios(n,selected,terrain_indices,raw.scene.terrain.terrain_levels)
@@ -405,7 +414,7 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
                 payload_bins(raw.robot.backpack_mass_kg))
             obs=env.get_observations()
             bo = TrialCapture(raw, args.task, bo_conditions, args.seed, motor_records(raw, bank, designs[0]),
-                              properties) if bo_conditions else None
+                              properties) if bo_conditions and not args.expert_comparison else None
             if args.mode=='evaluate':
                 with (output/'initial_state.pt').open('xb') as stream:
                     torch.save(dict(root_pos_w=raw.robot.data.root_pos_w.cpu().clone(),
@@ -440,6 +449,9 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
                 clean,_=raw.compute_current_observations()
                 return history.append(clean,r)
             clipped=torch.zeros(n,device=raw.device)
+            if args.expert_comparison:
+                comparison_return=torch.zeros(n,device=raw.device,dtype=torch.float64)
+                comparison_trace=[]
             if args.ppo_channel:
                 from ppo_channel import serve
                 def canonical(o,r):
@@ -496,9 +508,18 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
                 action=action.clamp(-action_clip,action_clip)
                 before=raw.robot.data.root_pos_w.clone()
                 obs,rewards,dones,extras=env.step(action)
+                if args.expert_comparison:
+                    from expert_comparison_assets import capture_return
+                    capture_return(comparison_return,comparison_trace,rewards,alive,command,bo_conditions['tasks'][args.task]['speed_mps'])
                 if bo:
                     bo.capture(command, dones)
                 after=raw.robot.data.root_pos_w.clone()
+                if comparison_flight:
+                    measured=after.clone()
+                    terminal=extras.get('terminal_state')
+                    if terminal is not None:measured[terminal['env_ids']]=terminal['root_pos_w']
+                    relative=measured-raw.scene.env_origins
+                    comparison_outside |= alive & outside_flight(relative[:,0],relative[:,1],comparison_flight['origin_x_m'],comparison_flight['length_m'])
                 if evaluation_stairs:
                     measured=after.clone()
                     terminal=extras.get('terminal_state')
@@ -527,6 +548,9 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
                     break
             rows=[]
             if recorder:recorder.close()
+            if comparison_flight and comparison_outside.any():
+                write_new(output/'stair_boundary.json',dict(course=comparison_flight,environments=comparison_outside.nonzero().flatten().tolist()))
+                raise ValueError('First episode left the fixed stair domain; do not score it as stair locomotion')
             if evaluation_stairs and outside_course.any():
                 ids=outside_course.nonzero().flatten().tolist()
                 write_new(output/'stair_boundary.json',dict(course=evaluation_stairs,
@@ -542,6 +566,10 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
                     native_action_clipping_fraction=float(clipped[i]/args.steps),
                     mean_forward_speed=float(forward[i]/elapsed[i].clamp(min=.02)),
                     **tracking_rows[i]))
+            if args.expert_comparison:
+                for i,row in enumerate(rows): row['episode_return']=float(comparison_return[i])
+                with (output/'episode_rewards.pt').open('xb') as stream:
+                    torch.save(dict(reward=torch.stack(comparison_trace),design_ids=selected,step_dt=raw.step_dt),stream)
             assert_protocol_unchanged(metadata['collection_protocol'])
             if args.mode=='collect':
                 value={k:torch.cat(v) for k,v in data.items()}

@@ -30,6 +30,7 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
     p.add_argument('--ppo-channel')
     p.add_argument('--full-body-torque',action='store_true')
     p.add_argument('--video',action='store_true')
+    p.add_argument('--expert-comparison',action='store_true')
     p.add_argument('--bo-conditions', help='Collect independent fixed-condition BO measurements')
     if mixed_count is None:
         AppLauncher.add_app_launcher_args(p)
@@ -49,6 +50,7 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
     if len(ids)!=len(set(ids)) or not set(ids)<=set(spec['design_ids']):raise ValueError('Unknown or duplicate AMP design')
     from bo_capture import CaptureReset, TrialCapture, configure_conditions, motor_records, parse_conditions
     bo_conditions = parse_conditions(a, ids)
+    if a.expert_comparison and not bo_conditions: raise ValueError('Missing fixed comparison conditions')
     velocity_frame=None
     if a.mode=='evaluate' and not a.ppo_channel:
         velocity_frame=FIXED_COURSE_VELOCITY_FRAME if bo_conditions else EVALUATION_VELOCITY_FRAME
@@ -179,7 +181,7 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
             from scenario_sampling import scenario_table
             obs=env.get_observations();environments=torch.arange(n,device=raw.device)
             groups=environments%len(ids);validation=last_design_copy(environments,len(ids))
-            bo = TrialCapture(raw, 'run', bo_conditions, a.seed, motor_records(raw, bank, designs[0])) if bo_conditions else None
+            bo = TrialCapture(raw, 'run', bo_conditions, a.seed, motor_records(raw, bank, designs[0])) if bo_conditions and not a.expert_comparison else None
             static=torch.tensor([[v for row in graph_features(d['urdf'],names,q0) for v in row]+
                 unified_context(bank,d,plan['schema'],reference_structure_key=plan.get('reference_structure_key'))
                 for d in designs],device=raw.device)
@@ -203,6 +205,9 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
                 'scenario_bin','episode_id','actual_command')}
             alive=torch.ones(n,device=raw.device,dtype=torch.bool);elapsed=torch.zeros(n,device=raw.device)
             forward=elapsed.clone();side=elapsed.clone();fell=~alive.clone();native_clip=agent.get('clip_actions')
+            if a.expert_comparison:
+                comparison_return=torch.zeros(n,device=raw.device,dtype=torch.float64)
+                comparison_trace=[]
             if native_clip not in (None,STUDENT_ACTION_CLIP):
                 raise ValueError('Native action boundary is incompatible with the shared action contract')
             native_boundaries=dict(action_clip=native_clip,observation_clip=None)
@@ -259,6 +264,9 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
                 if not torch.isfinite(action).all():raise ValueError('Nonfinite AMP executed action')
                 action=action.clamp(-STUDENT_ACTION_CLIP,STUDENT_ACTION_CLIP)
                 before=raw.robot.data.root_pos_w.clone();obs,reward,done,extra=env.step(action)
+                if a.expert_comparison:
+                    from expert_comparison_assets import capture_return
+                    capture_return(comparison_return,comparison_trace,reward,alive,command,bo_conditions['tasks']['run']['speed_mps'])
                 if bo:
                     bo.capture(command, done)
                 if recorder:recorder.capture(step,done)
@@ -278,6 +286,10 @@ def prepare_rollout(argv=None, *, mixed_count=None, training_conditions=LEGACY_C
             rows=[dict(design=ids[i%len(ids)],environment=i,payload_kg=None,seconds=float(elapsed[i]),fell=bool(fell[i]),
                 forward_m=float(forward[i]),lateral_m=float(side[i]),mean_forward_speed=float(forward[i]/elapsed[i].clamp(min=.02)),
                 **tracking_rows[i]) for i in range(n)]
+            if a.expert_comparison:
+                for i,row in enumerate(rows): row['episode_return']=float(comparison_return[i])
+                with (out/'episode_rewards.pt').open('xb') as stream:
+                    torch.save(dict(reward=torch.stack(comparison_trace),design_ids=ids,step_dt=raw.step_dt),stream)
             assert_protocol_unchanged(metadata['collection_protocol'])
             if a.mode=='collect':
                 value={k:torch.cat(v) for k,v in data.items()}

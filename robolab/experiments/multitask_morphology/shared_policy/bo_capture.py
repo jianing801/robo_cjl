@@ -102,10 +102,12 @@ def parse_conditions(args, ids):
     if args.bo_conditions is None:
         return None
     conditions = read_conditions(args.bo_conditions)
-    if (len(ids) != 1 or args.mode != 'evaluate' or args.ppo_channel or args.profile != 'nominal'
+    if ((len(ids) != 1 and not getattr(args, 'expert_comparison', False)) or args.mode != 'evaluate' or args.ppo_channel or args.profile != 'nominal'
             or args.randomization_strength != 0. or args.reset_yaw_range != 0.
             or args.seed not in conditions['seeds'] or args.steps != round(conditions['duration_s'] / DT)):
         raise ValueError('BO requires one design and the declared nominal seed, horizon and reset profile')
+    if getattr(args, 'expert_comparison', False) and (args.student or conditions['copies'] != 1 or conditions.get('reset_mode') != 'fixed'):
+        raise ValueError('Expert comparison requires frozen native actors and one fixed episode per design')
     return conditions
 
 
