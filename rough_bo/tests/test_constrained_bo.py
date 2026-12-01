@@ -15,7 +15,9 @@ from optuna.trial import create_trial
 from sklearn.base import clone
 
 BO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BO.parent))
 sys.path.insert(0, str(BO))
+from rough_bo import start
 from bo_metrics import score_rollout, validate_metrics, ledger_value, METRICS_SCHEMA
 from constrained_gp import MixedKernel, ConstrainedSurrogate, key
 from repair_observations import convert_summary, load_observations
@@ -263,7 +265,6 @@ def test_controller_full_ocd_gp_loop_and_resume_without_isaac():
 
 
 def test_new_start_rejects_old_run_before_gpu_lookup():
-    import start
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         for name in ("base.pt", "bank.json", "code/scripts/tools/pretrained_rough_source_audit.py"):

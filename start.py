@@ -400,6 +400,10 @@ def launch_expert(root, task, gpu, preview=False, resume_paused=False, restart_i
     if preview:
         run(command, preview=True)
         return
+    if task == 'amp':
+        library = Path(command[command.index('--reference-library') + 1])
+        if library.is_file():
+            check_amp_reference_metadata(library)
     record_run(root, task, output)
     # Linux直接替换当前进程，避免额外父进程干扰中断和任务归属。
     if sys.platform != 'win32':
@@ -408,10 +412,17 @@ def launch_expert(root, task, gpu, preview=False, resume_paused=False, restart_i
     run(command)
 
 
+def check_amp_reference_metadata(path):
+    sys.path.insert(0, str(ENTRY))
+    from reference_bindings import validate_reference_bindings
+    validate_reference_bindings(read(path))
+
+
 def references(root, gpu, cpu, preview=False):
     library = root/'references/library.json'
     if library.is_file():
-        print('参考动作库已存在；AMP启动时会严格校验复用，无需重新生成。', flush=True)
+        check_amp_reference_metadata(library)
+        print('已有参考库的目录、几何和八段动作绑定一致。', flush=True)
         return
     if library.parent.exists():
         raise RuntimeError(f'参考动作目录部分存在但缺少完整库，保留并停止：{library.parent}')
@@ -423,6 +434,8 @@ def references(root, gpu, cpu, preview=False):
     if not cpu:
         env['CUDA_VISIBLE_DEVICES'] = str(gpu)
     run(command, env=env, preview=preview)
+    if not preview:
+        check_amp_reference_metadata(library)
 
 
 def cache_worker_status(pid):
@@ -768,7 +781,39 @@ def finetune(root, gpu, design_id, design_task='stairs', updates=200, preview=Fa
     run(command, preview=preview)
 
 
-def video(root, task, gpu, index, preview=False):
+def video_student(root, plan, continuation=None):
+    """Resolve the selected weights, including an earlier winner retained by a later round."""
+    base = root/'shared_policy'
+    if continuation is None:
+        completed = [path for path in root.glob('shared_policy_round*')
+                     if path.name.removeprefix('shared_policy_round').isascii()
+                     and path.name.removeprefix('shared_policy_round').isdigit()
+                     and (path/'completed.json').is_file()]
+        continuation = max(completed, key=lambda p: int(p.name.removeprefix('shared_policy_round')), default=base)
+    folder = Path(continuation).resolve()
+    receipt = read(folder/'completed.json')
+    if folder == base.resolve():
+        actor, expected = receipt['student'], receipt['student_sha256']
+        selected_round = receipt.get('selected_round')
+    else:
+        comparison = folder/'comparison.json'
+        if (Path(receipt['base']).resolve() != base.resolve()
+                or receipt['plan_sha256'] != hashlib.sha256(plan.read_bytes()).hexdigest()
+                or Path(receipt['comparison']).resolve() != comparison
+                or receipt['comparison_sha256'] != hashlib.sha256(comparison.read_bytes()).hexdigest()):
+            raise ValueError('录像的续轮选模记录与当前共享计划不一致')
+        selection = read(comparison)
+        if selection['round_index'] != receipt['round_index']:
+            raise ValueError('录像选模轮次与完成记录不一致')
+        actor, expected = selection['selected_student'], selection['selected_student_sha256']
+        selected_round = selection['selected_round']
+    if hashlib.sha256(Path(actor).read_bytes()).hexdigest() != expected:
+        raise ValueError('录像选模模型的 SHA-256 与记录不一致')
+    print('录像模型：', actor, '选模轮次：', selected_round, 'SHA-256：', expected, file=sys.stderr, flush=True)
+    return actor
+
+
+def video(root, task, gpu, index, preview=False, continuation=None):
     plan = root/'shared_plan/plan.json'; complete = root/'shared_policy/completed.json'
     if not plan.is_file() or not complete.is_file():
         raise RuntimeError('请先完成共享策略蒸馏，再录共享策略录像。')
@@ -778,7 +823,7 @@ def video(root, task, gpu, index, preview=False):
         raise ValueError(f'结构序号应在0到{len(ids)-1}之间。')
     output = root/'videos'/f'{task}_{index}_{datetime.now():%Y%m%d_%H%M%S_%f}'
     command = [sys.executable, '-u', ENTRY/'shared_policy'/('rollout_amp.py' if task=='amp' else 'rollout.py'),
-               '--plan', plan, '--design-ids', ids[index], '--student', read(complete)['student'],
+               '--plan', plan, '--design-ids', ids[index], '--student', video_student(root, plan, continuation),
                '--output', output, '--mode', 'evaluate', '--steps', '1000', '--video', '--headless',
                '--profile', 'nominal', '--randomization-strength', '0',
                '--device', 'cuda:0', f'--kit_args=--/renderer/activeGpu={gpu} --/renderer/multiGpu/enabled=false --/physics/cudaDevice=0']
@@ -806,7 +851,7 @@ def main(argv=None):
     parser.add_argument('--finetune-updates', type=int, default=200)
     parser.add_argument('--finetune-output', type=Path, help='可选：为候选微调指定独立实验目录')
     parser.add_argument('--scoring', type=Path, help='BO：新版专家先验 PPO 微调的四指标原机比值评分文件')
-    parser.add_argument('--shared-continuation', type=Path, help='BO：已完成的共享策略续轮目录')
+    parser.add_argument('--shared-continuation', type=Path, help='微调、BO 或录像使用的已完成共享策略续轮目录')
     parser.add_argument('--bo-output', type=Path, help='BO：独立连续搜索输出目录')
     parser.add_argument('--trials', type=int, default=100, help='BO：包含固定前50个观测的总结构预算')
     parser.add_argument('--history', type=Path, help='BO：已完成、只读复用的原搜索目录')
@@ -883,7 +928,7 @@ def main(argv=None):
         task = args.任务 or 'rough'
         if task == '全部':
             parser.error('录像请一次选择一个任务')
-        video(root, ALIASES.get(task,task), args.gpu, args.结构, args.dry_run)
+        video(root, ALIASES.get(task,task), args.gpu, args.结构, args.dry_run, args.shared_continuation)
         return
     if action == 'finetune':
         if not args.candidate_design_id or args.finetune_updates < 1:

@@ -21,7 +21,9 @@ class FakeImportConfig:
 class Native:
     def __init__(self,cfg):
         if True:
-            manager.enable('isaacsim.asset.importer.urdf-2.4.31')
+            import omni.kit.app
+            manager = omni.kit.app.get_app().get_extension_manager()
+            manager.set_extension_enabled_immediate('isaacsim.asset.importer.urdf-2.4.31', True)
         from isaacsim.asset.importer.urdf._urdf import acquire_urdf_interface
         self._urdf_interface = acquire_urdf_interface()
         super().__init__(cfg=cfg)

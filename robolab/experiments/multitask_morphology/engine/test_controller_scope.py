@@ -1,32 +1,72 @@
-"""控制器修复兼容旧断点，但拒绝训练源码或身份变化。"""
-import ast,hashlib
-from pathlib import Path,PurePosixPath
+"""Compatibility is limited to the reviewed controller and mesh-source changes."""
+import ast
+import json
+from pathlib import Path, PurePosixPath
+from zipfile import ZipFile
+
 import pytest
 import hybrid_contract as contract
 
 
-def identities():
-    current={'bank':'same','hybrid_sources':{p.name:contract.sha(p) for p in contract.HERE.glob('*.py') if not p.name.startswith('test_')}}
-    old=dict(current,hybrid_sources=dict(current['hybrid_sources']))
-    old['hybrid_sources'].update({'hybrid_assets.py':'63a9c3f657b5a089477aed55074c0b284f0634337ea19eebc7ae9e8cc3df81b0','train.py':'33e38a4c10a79c8f50fd62c975f2a54572c7c719bb31b9331fa83421ddfbd7c3','hybrid_contract.py':'4a86085ab8a5800ee838966e7126f1910ad3882a4c0f79e7a2fab42cc2006ccd'})
-    return old,current
+ENGINE = Path(__file__).resolve().parent
+ORIGINAL = '98a38c2f4bd5bd27da483c5b2fe1a1244f5c422c'
+PREVIOUS = '38680ebccf5329aa441845391ccb25a816ebd130'
+REVIEWED = '8c2e6e00efba0254d0e4b241e91b4bf0c4d7cdca'
 
 
-def test_old_checkpoint_identity_accepted_without_rebinding(tmp_path):
-    old,current=identities()
-    assert contract.controller_compatible(old,current,tmp_path)
-    assert (tmp_path/'training_source_cache_compatibility.json').exists()
-    assert contract.controller_compatible(old,current,tmp_path)
-    assert old!=current
+@pytest.fixture
+def historical_sources(tmp_path):
+    # Three unmodified Git blobs from REVIEWED and SHA-256 maps of all non-test
+    # engine scripts in each commit. Source exports need no Git history to test.
+    folder = tmp_path / 'reviewed_engine'
+    folder.mkdir()
+    with ZipFile(ENGINE / 'fixtures/reviewed_controller_8c2e6e0.zip') as archive:
+        hashes = json.loads(archive.read('source_hashes.json'))
+        for name in ('train.py', 'hybrid_contract.py', 'hybrid_assets.py'):
+            path = folder / name
+            path.write_bytes(archive.read(name))
+            assert contract.sha(path) == hashes[REVIEWED][name]
+    return folder, hashes
 
 
-@pytest.mark.parametrize('fault',['physics','reward','unknown_old'])
-def test_other_identity_changes_rejected(tmp_path,fault):
-    old,current=identities()
-    if fault=='physics':current['bank']='changed'
-    elif fault=='reward':current['hybrid_sources']['hybrid_runtime.py']='changed'
-    else:old['hybrid_sources']['train.py']='unknown'
-    assert not contract.controller_compatible(old,current,tmp_path)
+@pytest.mark.parametrize('previous', [ORIGINAL, PREVIOUS])
+def test_reviewed_controller_accepts_historical_identity_without_rebinding(
+        historical_sources, monkeypatch, tmp_path, previous):
+    folder, hashes = historical_sources
+    monkeypatch.setattr(contract, 'HERE', folder)
+    old = {'bank': 'same', 'hybrid_sources': hashes[previous].copy()}
+    current = {'bank': 'same', 'hybrid_sources': hashes[REVIEWED].copy()}
+    assert contract.controller_compatible(old, current, tmp_path)
+    audit = json.loads((tmp_path / 'training_source_cache_compatibility.json').read_bytes())
+    assert audit['actual_sources'] == {name: hashes[REVIEWED][name] for name in audit['original_sources']}
+    assert contract.controller_compatible(old, current, tmp_path)
+    assert old['hybrid_sources'] == hashes[previous] != hashes[REVIEWED]
+
+
+@pytest.mark.parametrize('fault', ['physics', 'reward', 'unknown_old'])
+def test_other_identity_changes_rejected(historical_sources, monkeypatch, tmp_path, fault):
+    folder, hashes = historical_sources
+    monkeypatch.setattr(contract, 'HERE', folder)
+    old = {'bank': 'same', 'hybrid_sources': hashes[ORIGINAL].copy()}
+    current = {'bank': 'same', 'hybrid_sources': hashes[REVIEWED].copy()}
+    if fault == 'physics':
+        current['bank'] = 'changed'
+    elif fault == 'reward':
+        current['hybrid_sources']['hybrid_runtime.py'] = 'changed'
+    else:
+        old['hybrid_sources']['train.py'] = 'unknown'
+    assert not contract.controller_compatible(old, current, tmp_path)
+    assert not (tmp_path / 'training_source_cache_compatibility.json').exists()
+
+
+@pytest.mark.parametrize('previous', [ORIGINAL, PREVIOUS])
+def test_current_training_code_rejects_historical_transition(historical_sources, tmp_path, previous):
+    _, hashes = historical_sources
+    current = {'bank': 'same', 'hybrid_sources': {
+        path.name: contract.sha(path) for path in ENGINE.glob('*.py')
+        if not path.name.startswith('test_')}}
+    assert not contract.controller_compatible({'bank': 'same', 'hybrid_sources': hashes[previous]}, current, tmp_path)
+    assert not (tmp_path / 'training_source_cache_compatibility.json').exists()
 
 
 def test_worker_guard_allows_other_bank_but_rejects_same_and_unknown():
@@ -38,9 +78,3 @@ def test_worker_guard_allows_other_bank_but_rejects_same_and_unknown():
     env=dict(Path=Path,bank_path=PurePosixPath('/rough/bank.json'),root=PurePosixPath('/rough/run'))
     for args,blocked in [(['python','persistent_worker.py','--bank','/backpack/bank.json','--root','/backpack/run'],False),(['python','persistent_worker.py','--bank','/rough/bank.json'],True),(['python','persistent_worker.py'],True)]:
         assert bool(eval(expr,dict(env,args=args)))==blocked
-
-
-def test_previous_controller_commit_accepted_without_checkpoint_rebinding(tmp_path):
-    old,current=identities()
-    old['hybrid_sources'].update({'train.py':'e0c542265065b39aded6d51ca7865eba8eb1ada1eee91fc6311ba7cc16bfe623','hybrid_contract.py':'f503055ab9a74e4c90eabf4660db51ac9fcedb656dc3b28b327b544fa850a113'})
-    assert contract.controller_compatible(old,current,tmp_path)

@@ -219,6 +219,21 @@ def relocate_references(library, bank, bank_path, source, root):
     print('AMP_REFERENCE_MOTIONS_REUSED', target, flush=True)
 
 
+def migration_reference_library(bank, bank_path, references, selected):
+    from amp_engine.amp_references import validate_library
+    from reference_bindings import validate_reference_bindings
+
+    try:
+        library = validate_library(bank, bank_path, references, selected)
+        # Check source-directory aliases before relocation replaces them with geometry keys.
+        validate_reference_bindings(library, selected)
+    except (ValueError, KeyError, OSError) as error:
+        print('AMP_EXISTING_REFERENCES_REJECTED', error, flush=True)
+        return None
+    library['designs'] = {key: library['designs'][key] for key in selected}
+    return library
+
+
 def reuse_banks(source, root, settings):
     """Publish independently usable bank assets as a one-time migration."""
     if source.is_relative_to(root) or root.is_relative_to(source):
@@ -226,7 +241,6 @@ def reuse_banks(source, root, settings):
     sys.path[:0] = [str(HERE/'engine'), str(HERE/'amp_engine'), str(HERE.parents[1])]
     from hybrid_bank import load_configurable_bank as load_rough
     from amp_bank import load_configurable_bank as load_amp
-    from amp_references import validate_library
     from robolab.morphology_context import bind_physical_context
     from robolab.rough_geometry import file_sha
 
@@ -244,12 +258,7 @@ def reuse_banks(source, root, settings):
     library = None
     if references.is_file():
         selected = [row['id'] for row in banks['amp']['designs']]
-        try:
-            library = validate_library(originals['amp'], paths['amp'], references, selected)
-        except (ValueError, KeyError, OSError) as error:
-            print('AMP_EXISTING_REFERENCES_REJECTED', error, flush=True)
-        if library is not None:
-            library['designs'] = {key: library['designs'][key] for key in selected}
+        library = migration_reference_library(originals['amp'], paths['amp'], references, selected)
     targets = {task: root/'banks'/task/'bank.json' for task in TASKS}
     relocate_assets(banks, source, root)
     for bank in banks.values():

@@ -18,6 +18,11 @@ DEFAULT_ROOT = REPO/'robolab/logs/multitask_full2500_physical'
 MIGRATED_ROOT = DEFAULT_ROOT.with_name('multitask_full2500_physical_migrated')
 DEFAULT_BO_UPDATES = 200
 PREVIOUS_BO_UPDATES = 100
+# Exact LF / CRLF bytes before the CLI separated the five-metric default output.
+PRE_PROFILE_OUTPUT_SHA256 = {
+    'b1abcfd0600e584aec26085690e97296b7181adc58fb91a2cddaebe2dbcb130a',
+    'c17f88178350a1989e371da9994cb5ac44b1540f9d7686dbd7d9ccfaf44e068a',
+}
 PRE_TRAINING_ONLY_BO_SHA256 = '203b9aada3b4615464b04491ba61f9d59ecd27219f0f061e8540661b4c61d053'
 # LF and CRLF coordinator hashes before the measurement-import default changed.
 # Exact pre-sharding coordinator bytes from 6b9da38 (LF and CRLF).
@@ -95,8 +100,19 @@ def read(path):
 
 def freeze(path, data):
     if path.is_file():
-        if read(path) != data:
-            raise ValueError(f'Frozen BO identity differs: {path}')
+        saved = read(path)
+        if saved == data:
+            return
+        if (path.name == 'manifest.json' and isinstance(saved, dict) and isinstance(data, dict)
+                and data.get('kind') == 'rpo_shared_continuous_bo_search_v2'):
+            # The CLI-only change leaves every search, measurement and scoring setting intact.
+            previous = saved.get('original_protocol', {}).get('coordinator_sha256')
+            protocol = data['original_protocol']
+            if (previous in PRE_PROFILE_OUTPUT_SHA256
+                    and protocol.get('coordinator_sha256') == sha(Path(__file__))
+                    and saved == dict(data, original_protocol=dict(protocol, coordinator_sha256=previous))):
+                return
+        raise ValueError(f'Frozen BO identity differs: {path}')
     else:
         write_new(path, data)
 
@@ -105,7 +121,7 @@ def freeze_candidate_manifest(path, identity, *, fixed_reset=False):
     if path.is_file():
         saved = read(path)
         coordinator = saved.get('sources', {}).get('bo.py')
-        if (coordinator in PRE_INGEST_ALIGNMENT_BO_SHA256 | PRE_SHARD_BO_SHA256
+        if (coordinator in PRE_INGEST_ALIGNMENT_BO_SHA256 | PRE_SHARD_BO_SHA256 | PRE_PROFILE_OUTPUT_SHA256
                 and saved == dict(identity, sources={**identity['sources'], 'bo.py': coordinator})):
             return
         capture = saved.get('sources', {}).get('bo_capture.py')
@@ -1280,7 +1296,7 @@ def main(argv=None):
         label = ('calibration50_pcgrad_ppo200_fixed_all_std_200hz' if uses_current_schedule(a.updates, conditions)
                  and 'measurement_dt_s' in conditions else calibration_label(conditions, a.updates))
     elif a.command == 'search':
-        label = 'search_continuous_four_metrics'
+        label = f"search_continuous_{profile_for_method(scoring['method'])}_metrics"
     elif a.command == 'reference':
         label = 'original_rpo_reference'
     else:
@@ -1290,6 +1306,14 @@ def main(argv=None):
     if a.command != 'initialize' and 'measurement_dt_s' in conditions:
         label += '_200hz'
     work = (a.output or a.root/'bo'/label).resolve()
+    if (a.command == 'search' and a.output is None and not work.exists()
+            and scoring['method'] == ORIGINAL_RPO_FIVE_METRIC_METHOD):
+        legacy = work.with_name(label.replace('five_metrics', 'four_metrics', 1))
+        if (legacy/'manifest.json').is_file():
+            saved = read(legacy/'manifest.json')
+            if (saved.get('kind') == 'rpo_shared_continuous_bo_search_v2'
+                    and saved.get('original_protocol', {}).get('scoring_sha256') == sha(a.scoring)):
+                work = legacy
     with run_lock(work):
         work.mkdir(parents=True, exist_ok=True)
         try:

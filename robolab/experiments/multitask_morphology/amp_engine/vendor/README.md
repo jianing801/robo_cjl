@@ -20,7 +20,7 @@ required by this robot-to-robot reference-generation path.
 From the repository root, while the training environment is active:
 
 ```bash
-python robolab/experiments/amp_hybrid/setup_hhtools.py
+python robolab/experiments/multitask_morphology/amp_engine/setup_hhtools.py
 ```
 
 This creates or reuses `amp_hhtools`, rejects an incompatible Python version,
@@ -31,3 +31,8 @@ It never installs into base, robo_cjl or the active conda environment. Use
 
 Retain the vendor path after installation: the editable installation and
 reference-library source identity depend on these exact files.
+
+The upstream README inside the checksum-protected snapshot links to examples,
+documentation and desktop assets omitted from this distribution. Use the
+[project deployment instructions](../../../../../docs/环境与资产准备.md) for the
+vendored reference generator.

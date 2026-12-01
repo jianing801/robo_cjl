@@ -80,3 +80,28 @@ def test_shared_repository_mesh_preserves_urdf_hash(tmp_path):
                     '</geometry></visual></link></robot>', encoding='utf8')
     staged, digest = prepare.stage_urdf(urdf, sha(urdf), target/'robot.urdf', source, target, {})
     assert digest == sha(urdf) and Path(staged).read_bytes() == urdf.read_bytes()
+
+
+def test_migration_checks_aliases_before_filtering_source_rows(tmp_path, monkeypatch, capsys):
+    from amp_engine import amp_references
+
+    weights = amp_references.native_weights()
+    hashes = {name: "a" * 64 for name in weights}
+    row = dict(directory=str(tmp_path), geometry_key="g", clips=hashes)
+    source = dict(weights=weights, designs={"kept": row, "old": dict(row)})
+    monkeypatch.setattr(amp_references, "validate_library", lambda *args: deepcopy(source))
+
+    passed = prepare.migration_reference_library({}, None, None, ["kept"])
+    assert passed["designs"] == {"kept": row}
+
+    source["designs"]["old"]["geometry_key"] = "another skeleton"
+    assert prepare.migration_reference_library({}, None, None, ["kept"]) is None
+    assert "shared reference directory" in capsys.readouterr().out
+
+    source["designs"]["old"] = dict(row, clips=dict(hashes, unexpected="b" * 64))
+    assert prepare.migration_reference_library({}, None, None, ["kept"]) is None
+    assert "Incorrect clip names" in capsys.readouterr().out
+
+    source["designs"]["old"] = dict(row, clips={**hashes, next(iter(weights)): "short"})
+    assert prepare.migration_reference_library({}, None, None, ["kept"]) is None
+    assert "Invalid clip SHA-256" in capsys.readouterr().out

@@ -4,7 +4,7 @@
 
 ## 数据来源与模型输入
 
-运行入口为 robolab/scripts/tools/generate_urdf_sw.py。它根据膝、踝电机 ID 查找对应腿段的 GP 模型；型号—腿段—预测范围的唯一注册表是 robolab/robolab/assets/motor_data/motor_urdf_gp_registry.json。运行时读取独立 JSON，不使用旧多项式模型回退。
+独立生成使用 robolab/scripts/tools/generate_urdf_sw.py。正式多任务银行通过 physical_snapshot 校验 vendor/physical_1450a51 固定快照，读取其中的生成器、型号注册表和 GP JSON。膝型号选择大腿装配体模型，踝型号选择小腿装配体模型。显式外推范围和实测传递结果见[结构到仿真核查](核查_结构到仿真.md)。
 
 每个长度点拟合 10 个结构量：质量、三维质心，以及关于整体质心的对称惯性张量六项。SW 扫描宏可额外输出主惯量和惯性主轴用于检查，但这两者不是 GP 的目标量。输入应取 SW 中“由重心决定，并且对齐输出坐标系”的惯性张量，而非关于坐标系原点的张量。
 

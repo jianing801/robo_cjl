@@ -160,7 +160,7 @@ class LaunchTests(unittest.TestCase):
                  patch.object(start, "prepare_checkpoint_source", return_value=root / "robolab"), \
                  patch.object(start, "query_gpus", return_value=self.gpus), \
                  patch.object(start, "reject_running_bo"), \
-                 patch.dict(start.os.environ, {"CUDA_VISIBLE_DEVICES": "2"}), \
+                 patch.object(start.os, "environ", dict(start.os.environ, CUDA_VISIBLE_DEVICES="2")), \
                  patch.object(start.subprocess, "Popen") as process, redirect_stdout(io.StringIO()):
                 process.return_value.wait.return_value = 0
                 self.assertEqual(start.main(argv + ["--gpu", "2"]), 0)

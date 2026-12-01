@@ -177,16 +177,76 @@ def test_cpu_references_command_uses_separate_environment(tmp_path,monkeypatch):
     assert command[-1]=='cpu'
 
 
+@pytest.mark.parametrize("existing", [False, True])
+def test_explicit_reference_preparation_checks_conflicting_rows(tmp_path, monkeypatch, existing):
+    from amp_engine.amp_references import native_weights
+
+    weights = native_weights()
+    clips = {name: "a" * 64 for name in weights}
+    folder = tmp_path / "references"
+    manifest = folder / "library.json"
+    row = dict(directory=str(folder / "clips"), geometry_key="a" * 64, clips=clips)
+    library = dict(weights=weights, designs={"a": row, "b": dict(row, geometry_key="b" * 64)})
+
+    def generate(*args, **kwargs):
+        folder.mkdir()
+        manifest.write_text(json.dumps(library))
+
+    if existing:
+        generate()
+        monkeypatch.setattr(launcher, "run", lambda *a, **kw: pytest.fail("unexpected generation"))
+    else:
+        monkeypatch.setattr(launcher, "run", generate)
+    with pytest.raises(ValueError, match="shared reference directory"):
+        launcher.references(tmp_path, 0, True)
+
+
 def test_shared_video_keeps_one_design_and_ten_kg(tmp_path,monkeypatch):
     folder=tmp_path/'shared_plan';folder.mkdir()
     (folder/'plan.json').write_text(json.dumps({'teachers':{'backpack':{'design_ids':['one','two']}}}))
     output=tmp_path/'shared_policy';output.mkdir()
-    (output/'completed.json').write_text(json.dumps({'student':'model.pt'}))
+    import hashlib
+    actor = output/'model.pt'
+    actor.write_bytes(b'base actor')
+    (output/'completed.json').write_text(json.dumps({
+        'student': str(actor), 'student_sha256': hashlib.sha256(actor.read_bytes()).hexdigest()}))
     calls=[];monkeypatch.setattr(launcher,'run',lambda cmd,**kwargs:calls.append(cmd))
     launcher.video(tmp_path,'backpack',0,1,True)
     command=calls[0]
     assert command[command.index('--design-ids')+1]=='two'
     assert command[command.index('--payload-kg')+1]=='10'
+
+
+def test_video_uses_selected_incumbent_from_latest_completed_round(tmp_path, monkeypatch):
+    import hashlib
+    sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    plan = tmp_path/'shared_plan/plan.json'
+    plan.parent.mkdir()
+    plan.write_text(json.dumps({'teachers': {'run': {'design_ids': ['a']}}}))
+    base = tmp_path/'shared_policy'
+    base.mkdir()
+    original = base/'original.pt'
+    original.write_bytes(b'base policy')
+    (base/'completed.json').write_text(json.dumps(dict(student=str(original), student_sha256=sha(original))))
+    previous = tmp_path/'shared_policy_round4'
+    previous.mkdir()
+    actor = previous/'winner.pt'
+    actor.write_bytes(b'winning earlier policy')
+    extension = tmp_path/'shared_policy_round5'
+    extension.mkdir()
+    comparison = extension/'comparison.json'
+    comparison.write_text(json.dumps(dict(round_index=5, selected_round=4, selected_student=str(actor),
+                                          selected_student_sha256=sha(actor))))
+    (extension/'completed.json').write_text(json.dumps(dict(base=str(base), plan_sha256=sha(plan),
+        round_index=5, comparison=str(comparison), comparison_sha256=sha(comparison), student='last-round.pt')))
+    (tmp_path/'shared_policy_round6').mkdir()
+    commands = []
+    monkeypatch.setattr(launcher, 'run', lambda argv, **kw: commands.append(argv))
+    launcher.main(['录像','--root',str(tmp_path),'--任务','amp','--dry-run'])
+    assert commands[0][commands[0].index('--student')+1] == str(actor)
+    comparison.write_text('{}')
+    with pytest.raises(ValueError, match='选模'):
+        launcher.main(['录像','--root',str(tmp_path),'--任务','amp','--dry-run'])
 
 
 def test_amp_resume_keeps_original_reference_library(tmp_path):

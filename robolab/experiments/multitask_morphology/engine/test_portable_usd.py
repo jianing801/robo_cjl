@@ -83,3 +83,31 @@ def test_import_is_independent_and_leaves_only_invalid_design_pending(tmp_path, 
     verified = validate_cache(cache, manifest, resume_fast=True)
     assert verified['bank_sha256'] == sha(manifest)
     check_layers(cache/'kept', verified['assets'][0]['files_sha256'], fake_reader)
+
+
+def test_independent_index_audit_rejects_replaced_usd_layer(tmp_path):
+    from scripts.tools.audit_morphology_bindings import audit_cache_index
+    from hybrid_assets import asset_files, sha
+
+    cache = tmp_path / "cache"
+    asset = cache / "a"
+    asset.mkdir(parents=True)
+    urdf = tmp_path / "a.urdf"
+    urdf.write_text("<robot/>")
+    bank = tmp_path / "bank.json"
+    bank.write_text(json.dumps(dict(designs=[dict(id="a", urdf=str(urdf), urdf_sha256=sha(urdf))])))
+    usd = asset / "robot.usd"
+    usd.write_bytes(b"original")
+    (asset / ".asset_hash").write_text("converter")
+    (asset / "config.yaml").write_text("{}")
+    row = dict(design="a", urdf_sha256=sha(urdf), usd=str(usd), usd_sha256=sha(usd),
+               converter_hash="converter", files_sha256=asset_files(asset))
+    proof = cache / "completed.json"
+    proof.write_text(json.dumps(dict(result="NATIVE_ASSET_CACHE_COMPLETE", cache_schema_version=2,
+                                    bank_sha256=sha(bank), assets=[row], mesh_sources={})))
+    index = tmp_path / "index.json"
+    index.write_text(json.dumps(dict(cache=str(cache), bank_sha256=sha(bank), completed_sha256=sha(proof))))
+    assert audit_cache_index(bank, index, ["a"])["assets"] == [row]
+    usd.write_bytes(b"replaced")
+    with pytest.raises(ValueError, match="geometry dependency changed"):
+        audit_cache_index(bank, index, ["a"])

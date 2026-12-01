@@ -42,6 +42,8 @@ def test_plan_covers_all_2500_designs_in_one_stage(task):
 
 @pytest.mark.parametrize("task,task_key", [("rough", "stairs"), ("backpack", "backpack")])
 def test_spatial_entry_reuses_task_assets_and_stays_out_of_baseline_selection(tmp_path, monkeypatch, task, task_key):
+    monkeypatch.syspath_prepend(str(REPO))
+    monkeypatch.delitem(sys.modules, "start", raising=False)  # The legacy BO tool also has a start.py.
     import start
     config = json.loads((ENTRY / "configs" / f"{task}.json").read_text())
     bank = tmp_path / "banks" / task / "bank.json"

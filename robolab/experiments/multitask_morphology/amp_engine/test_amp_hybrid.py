@@ -400,6 +400,28 @@ def test_reference_library_binds_bank_geometry_six_bodies_and_eight_clips(tmp_pa
                  joint_names=names,key_bodies=list(KEY_BODIES),designs={'a':binding},source_clips=sources)
     manifest=tmp_path/'library.json';manifest.write_text(json.dumps(library))
     assert validate_library(bank,bank_path,manifest,['a'])==library
+    from scripts.tools.audit_morphology_bindings import audit_references
+    # Two motors can share an identical skeleton and retargeted directory.
+    paired_bank = dict(bank, designs=[design, dict(design, id='b')])
+    paired_library = deepcopy(library)
+    second = paired_library['designs']['b'] = deepcopy(binding)
+    manifest.write_text(json.dumps(paired_library))
+    assert audit_references(paired_bank, bank_path, manifest) == paired_library
+    second['clips'][next(iter(weights))] = '0' * 64
+    manifest.write_text(json.dumps(paired_library))
+    with pytest.raises(ValueError, match='shared reference directory'):
+        audit_references(paired_bank, bank_path, manifest)
+    with pytest.raises(ValueError, match='shared reference directory'):
+        audit_references(paired_bank, bank_path, manifest, ['a'])
+
+    changed = tmp_path / 'different_geometry.urdf'
+    changed.write_text('<robot name="test"><link name="different"/></robot>')
+    second.update(clips=hashes, urdf_sha256=sha(changed), geometry_key=kinematic_signature(changed))
+    paired_bank['designs'][1].update(urdf=str(changed), urdf_sha256=sha(changed))
+    manifest.write_text(json.dumps(paired_library))
+    with pytest.raises(ValueError, match='shared reference directory'):
+        audit_references(paired_bank, bank_path, manifest)
+
     # An identical original clip in a different source checkout is valid.
     relocated=deepcopy(library)
     name=next(iter(weights))
@@ -536,6 +558,8 @@ def test_official_amp_single_pass_assigns_two_updates_per_structure():
 
 @pytest.mark.parametrize('single_pass', [False, True])
 def test_persistent_group_loop_commit_failure_resume_and_tail(tmp_path,monkeypatch,single_pass):
+    import threading
+    from unittest.mock import patch
     import amp_bank
     from amp_persistent_worker import run_groups
     from amp_continuity import rebind_group
@@ -580,8 +604,12 @@ def test_persistent_group_loop_commit_failure_resume_and_tail(tmp_path,monkeypat
         runner.save(Path(runner.logger.log_dir)/f'model_{stage["end_update"]-1}.pt')
         (output/'summary.json').write_text(json.dumps(dict(result='AMP_HYBRID_STAGE_COMPLETE_NOT_GAIT_VALIDATED',
             completed_updates=stage['end_update'])))
-    with pytest.raises(RuntimeError,match='injected'):
+    # This worker normally exits its own process after failed cleanup.
+    # Observe the real watchdog request without killing the pytest process.
+    with patch.object(threading.Timer, 'start', autospec=True) as start_timer, pytest.raises(RuntimeError,match='injected'):
         run_groups(root,bankfile,tmp_path/'first',stage_main=stage_main)
+    start_timer.assert_called_once()
+    assert start_timer.call_args.args[0].interval == 120
     assert len(list((root/'commits').glob('*.json')))==1
     fail[0]=False
     run_groups(root,bankfile,tmp_path/'second',stage_main=stage_main)
