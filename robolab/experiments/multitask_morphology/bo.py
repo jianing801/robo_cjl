@@ -245,14 +245,24 @@ def actor_receipt(root):
     return training if training.is_file() else root/'completed.json'
 
 
+def candidate_settings(algorithm, warmup_updates=None):
+    settings = NATIVE_PPO_PROFILES.get(algorithm)
+    if warmup_updates is None:
+        return settings
+    if algorithm != CURRENT_PPO_ALGORITHM or type(warmup_updates) is not int or warmup_updates not in (0, 10):
+        raise ValueError('Unexpected candidate Critic warmup protocol')
+    return dict(settings, critic_warmup_updates=warmup_updates)
+
+
 def completed_actor(root, source_plan, initial, candidate, updates, *, ppo_schedule=None, mixed_bo=False,
-                    ppo_algorithm=None):
+                    ppo_algorithm=None, critic_warmup_updates=None):
     return completed_actor_from_hashes(root, sha(source_plan), sha(initial), candidate, updates,
-                                       ppo_schedule=ppo_schedule, mixed_bo=mixed_bo, ppo_algorithm=ppo_algorithm)
+                                       ppo_schedule=ppo_schedule, mixed_bo=mixed_bo, ppo_algorithm=ppo_algorithm,
+                                       critic_warmup_updates=critic_warmup_updates)
 
 
 def completed_actor_from_hashes(root, source_plan_sha256, initial_actor_sha256, candidate, updates, *,
-                                ppo_schedule=None, mixed_bo=False, ppo_algorithm=None):
+                                ppo_schedule=None, mixed_bo=False, ppo_algorithm=None, critic_warmup_updates=None):
     manifest_path = root/'manifest.json'
     receipt = actor_receipt(root)
     complete = read(receipt)
@@ -277,7 +287,7 @@ def completed_actor_from_hashes(root, source_plan_sha256, initial_actor_sha256, 
         raise ValueError('Fine-tuned candidate/actor identity or PPO budget does not match')
     if ppo_schedule is not None and manifest.get('ppo_schedule') != ppo_schedule:
         raise ValueError('Fine-tuned candidate uses a different PPO optimizer schedule')
-    settings = NATIVE_PPO_PROFILES.get(ppo_algorithm)
+    settings = candidate_settings(ppo_algorithm, critic_warmup_updates)
     if (manifest.get('ppo_algorithm') != ppo_algorithm or
             (ppo_algorithm is not None and (settings is None or
                 manifest.get('native_ppo_settings') != settings))):
@@ -410,7 +420,8 @@ def evaluate(a, work, source, original, initial, design_id, conditions):
     # New measurements use the selected B protocol. V4 is retained only for
     # explicitly requested historical reproduction, never for default BO.
     algorithm = getattr(a, 'ppo_algorithm', CURRENT_PPO_ALGORITHM)
-    settings = NATIVE_PPO_PROFILES.get(algorithm)
+    warmup = getattr(a, 'critic_warmup_updates', None)
+    settings = candidate_settings(algorithm, warmup)
     if algorithm != CURRENT_PPO_ALGORITHM or settings is None:
         raise ValueError('New BO measurements require the selected expert-prior PPO algorithm')
     if explicit and (read(tuning/'manifest.json').get('ppo_algorithm') != algorithm
@@ -433,6 +444,8 @@ def evaluate(a, work, source, original, initial, design_id, conditions):
                    '--output', tuning, '--design-id', design_id, '--updates', str(a.updates),
                    '--device', 'cuda:0', '--headless', '--num-envs', str(MIXED_BO_ENVS)]
         command += ['--training-conditions', 'native_expert', '--experimental-profile', 'fixed_all_std_pcgrad']
+        if warmup == 0:
+            command.append('--skip-critic-warmup')
         tuning_manifest = tuning/'manifest.json'
         if tuning_manifest.is_file():
             if read(tuning_manifest).get('ppo_algorithm') != algorithm:
@@ -460,7 +473,7 @@ def evaluate(a, work, source, original, initial, design_id, conditions):
                 write_new(logs/'training_elapsed.json', dict(seconds=time.monotonic()-started))
     actor = completed_actor(tuning, source, initial, candidate, a.updates,
                             ppo_schedule=PPO_SCHEDULE if mixed else None, mixed_bo=mixed,
-                            ppo_algorithm=algorithm)
+                            ppo_algorithm=algorithm, critic_warmup_updates=warmup)
     elapsed_files = sorted((work/'tuning_logs').glob('*/training_elapsed.json'))
     if elapsed_files:
         freeze(work/'training_timing.json', dict(attempts=len(elapsed_files),
@@ -476,6 +489,8 @@ def evaluate(a, work, source, original, initial, design_id, conditions):
         measurements=[r['evidence'] for r in reports])
     if algorithm is not None:
         result['ppo_algorithm'] = algorithm
+    if warmup == 0:
+        result['critic_warmup_updates'] = 0
     freeze(work/'bo_evaluation.json', result)
     print('BO_EVALUATION_READY', work/'bo_evaluation.json', flush=True)
     return result
@@ -676,8 +691,10 @@ def initial_report(path, evidence, benchmark):
             or report.get('ppo_algorithm') != benchmark.get('ppo_algorithm')
             or (benchmark.get('ppo_algorithm') is not None and
                 (benchmark['ppo_algorithm'] not in NATIVE_PPO_PROFILES or
-                 identity.get('native_ppo_settings') != NATIVE_PPO_PROFILES[benchmark['ppo_algorithm']]))):
+                 identity.get('native_ppo_settings') != candidate_settings(benchmark['ppo_algorithm'], benchmark.get('critic_warmup_updates'))))):
         raise ValueError('Initial BO observation has a different PPO algorithm')
+    if report.get('critic_warmup_updates', 10) != benchmark.get('critic_warmup_updates', 10):
+        raise ValueError('Candidate report Critic warmup does not match the frozen trial protocol')
     return report
 
 
@@ -715,7 +732,8 @@ def checked_candidate_measurements(folder, report, benchmark, conditions, tuning
     actor = completed_actor_from_hashes(tuning, benchmark['source_plan_sha256'], benchmark['initial_actor_sha256'],
                                         candidate, benchmark['updates'],
                                         ppo_schedule=PPO_SCHEDULE if mixed else None, mixed_bo=mixed,
-                                        ppo_algorithm=benchmark.get('ppo_algorithm')).resolve()
+                                        ppo_algorithm=benchmark.get('ppo_algorithm'),
+                                        critic_warmup_updates=benchmark.get('critic_warmup_updates')).resolve()
     actor_sha = sha(actor)
     if actor != Path(report['student']).resolve() or actor_sha != report['student_sha256']:
         raise ValueError(f'Measurement actor changed: {folder}')
@@ -1183,7 +1201,14 @@ def main(argv=None):
             p.add_argument('--trials', type=int, default=100, help='Total evaluations including the original 50 initial observations')
             p.add_argument('--history', type=Path, help='Completed prior search to read without modifying it')
             p.add_argument('--history-budget', type=int, help='Select a completed budget from the historical search')
+            p.add_argument('--history-scoring', type=Path, help='Original historical scoring to verify before importing under new metric weights')
             p.add_argument('--allowed-ankles', nargs='+', help='Permitted new ankle motor IDs (default: all five)')
+            p.add_argument('--allowed-knees', nargs='+', help='Permitted new knee motor IDs (default: all five)')
+            p.add_argument('--no-critic-warmup-from', type=int, metavar='TRIAL',
+                           help='First new trial that starts PPO immediately with inherited expert critics')
+            p.add_argument('--no-ankle-quota', action='store_true', help='Disable the formal ankle candidate count quota for this search')
+            p.add_argument('--knee-motor-cap', action='append', metavar='MOTOR=MAX', help='Explicit maximum count for new knee observations (no minimum)')
+            p.add_argument('--ankle-motor-cap', action='append', metavar='MOTOR=MAX', help='Explicit maximum count for new ankle observations (no minimum)')
             p.add_argument('--reference-python', type=Path, help='Dedicated HHTools Python for new AMP geometry')
             p.add_argument('--reference-device', default='cuda:0')
             p.add_argument('--warp-cache', type=Path)

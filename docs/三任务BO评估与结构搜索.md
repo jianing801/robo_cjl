@@ -2,6 +2,11 @@
 
 更新：2026-12-01。本流程从第五轮最终共享 Actor 出发，给每个结构相同的 200 次三任务联合 PPO 微调预算，再用固定工况实测指标比较硬件。正式搜索分为前 50 个已测结构和后 50 个连续 BO 候选；2500 个格点是专家训练结构库，**不是 BO 的搜索边界**。
 
+**BO 候选的 Critic 预热**　新搜索的第一个新增候选起，三个 Critic 继承专家参数，直接进入 200 代联合 PPO。原机基准及前 50 个结构继续使用已冻结的测量和归一化系数。每个候选的训练清单记录实际的 `native_ppo_settings.critic_warmup_updates`，第 0 代检查点记录 `warmup_completed`。
+
+在已经运行的搜索里切换时，等当前候选三项评估完成并写下 `observation.json`，再用原搜索命令追加 `--no-critic-warmup-from 56`（56 是本次两组的首个零预热编号）。搜索目录的 `critic_warmup_transition.json` 固定切换编号、历史成绩校验值和程序身份；续跑自动读取。第 55 号及以前按原训练协议解释，第 56 号起按零预热协议解释。两组沿用各自的电机配额。
+
+
 正式候选微调采用已验证的方案 B，算法身份 `shared_native_ppoamp_expert_prior_pcgrad_fixed_all_std`（三个任务分别固定各自专家的23维动作标准差，Actor 采用 PCGrad）。前 50 个和后 50 个候选均采用 B；以前的 V4 评估及分母保留为历史对照，不可混合。新 B 的第 200 代原机基准已实测并核验，运动指标归一化系数见[原机实测归档](reference/rpo_original_round5_ppo200/normalization.json)。前50个结构测量完成后才冻结正式评分并启动搜索。详见[原生 PPO 微调](共享策略原生PPO微调说明.md)。
 
 **2026-11-27 工况更新：** 新方案 B 微调继承三个专家的完整原生训练工况；200 代预算、固定种子、20 秒正式评估工况不变。`native_ppo_settings.training_conditions=native_expert` 区分新旧训练数据，旧工况的校准和原机分母均保留为历史，不能用作新协议的正式 BO 数据。详见[原生 PPO 微调说明](共享策略原生PPO微调说明.md)。

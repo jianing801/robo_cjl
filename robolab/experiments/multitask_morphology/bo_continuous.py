@@ -1,5 +1,6 @@
 """Continuous three-task BO from the frozen 50-design calibration or completed history."""
 import re
+from copy import copy, deepcopy
 import math
 from pathlib import Path
 
@@ -64,6 +65,87 @@ def allowed_choices(schema, allowed_ankles=None):
             or not set(requested) <= set(schema['ankles'])):
         raise ValueError('Allowed ankle motor IDs must be a nonempty, unique subset of the original pool')
     return [motor for motor in schema['ankles'] if motor in requested]
+
+
+def allowed_knee_choices(schema, requested=None):
+    requested = schema['knees'] if requested is None or requested == ['all'] else requested
+    if not requested or len(set(requested)) != len(requested) or not set(requested) <= set(schema['knees']):
+        raise ValueError('Allowed knee motor IDs must be a nonempty, unique subset of the original pool')
+    return [motor for motor in schema['knees'] if motor in requested]
+
+
+# Exact coordinator before the motor-pool amendment (LF and CRLF).
+PRE_POOL_EXPANSION_SHA256 = {
+    'b39de235141c2cd73687a993343e721dd7e1d7b0a5e9d41581384471360fe224',
+    '39485fea639e04b5861e35e213b33587897e53e64fe43742af0a3e533ccc3073',
+}
+
+
+def motor_pool_amendment(bo, work, manifest, schema, *, create=False):
+    """Freeze the existing proposal prefix and expand only future acquisitions."""
+    path = work/'motor_pool_amendment.json'
+    if not create and not path.is_file():
+        return None
+    if manifest.get('ankle_quota') is not None:
+        raise ValueError('Motor pool amendment is only supported for an uncapped extension')
+    start, total = manifest['historical_trials'], manifest['total_trials']
+    def evidence(n):
+        if type(n) is not int or not 0 <= n <= total-start:
+            raise ValueError('Invalid motor pool amendment prefix length')
+        hashes = []
+        for i in range(start,start+n):
+            request = work/f'trial_{i:04d}'/'proposal.json'
+            if not request.is_file():
+                raise ValueError('Motor pool amendment prefix is incomplete')
+            hashes.append(bo.sha(request))
+        return dict(kind='expand_motor_pool_v1', manifest_sha256=bo.sha(work/'manifest.json'),
+                    effective_after_proposals=n, prefix_proposal_sha256=hashes,
+                    allowed_ankles=allowed_choices(schema), allowed_knees=allowed_knee_choices(schema))
+    if path.is_file():
+        saved = bo.read(path)
+        if saved != evidence(saved.get('effective_after_proposals')):
+            raise ValueError('Frozen motor pool amendment differs')
+        return saved
+    present = [(work/f'trial_{i:04d}'/'proposal.json').is_file() for i in range(start,total)]
+    n = sum(present)
+    if present != [True]*n+[False]*(total-start-n):
+        raise ValueError('Motor pool amendment has a gap in its proposal prefix')
+    amended = evidence(n)
+    bo.freeze(path, amended)
+    return amended
+
+
+def motor_caps_policy(schema, knee_specs, ankle_specs, start, total):
+    """Explicit maximum counts, with no minimum or coverage phase."""
+    def parse(specs, choices):
+        caps = {}
+        for spec in specs or []:
+            motor, sep, limit = spec.rpartition('=')
+            if not sep or motor not in choices or motor in caps or not limit.isdecimal():
+                raise ValueError('Invalid or duplicate motor cap: '+spec)
+            caps[motor] = int(limit)
+        if set(caps) == set(choices) and sum(caps.values()) < total-start:
+            raise ValueError('Motor caps cannot meet the new trial budget')
+        return caps
+    if not knee_specs and not ankle_specs:
+        return None
+    if start != 50 or total != 100:
+        raise ValueError('Explicit motor caps require fresh 50+50 search')
+    return dict(knees=parse(knee_specs,schema['knees']), ankles=parse(ankle_specs,schema['ankles']),
+                scope='new_committed_observations', new_trials=total-start)
+
+
+def motor_caps_gate(policy, allowed_knees, allowed_ankles, counts):
+    gate = dict(completed_counts=deepcopy(counts))
+    for axis, allowed in (('knees', allowed_knees), ('ankles', allowed_ankles)):
+        caps = policy[axis]
+        if set(counts[axis]) != set(caps) or any(type(n) is not int or not 0 <= n <= caps[m] for m,n in counts[axis].items()):
+            raise ValueError('Invalid completed motor cap state')
+        choices = [m for m in allowed if m not in caps or counts[axis][m] < caps[m]]
+        if not choices:
+            raise ValueError('Motor caps leave no eligible motor')
+        gate['eligible_'+axis] = choices
+    return gate
 
 
 def ankle_quota_policy(start, total, allowed, *, imported):
@@ -171,7 +253,7 @@ def verify_quota_prefix(bo, work, start, total, policy, allowed, amendment=None)
             ended = True
     return counts
 
-def propose(schema, observations, seen, seed, allowed_ankles=None):
+def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees=None):
     """Constrained EI, fitted on every observation, over requested motor pairs."""
     from itertools import product
 
@@ -181,6 +263,7 @@ def propose(schema, observations, seen, seed, allowed_ankles=None):
     from rough_bo.constrained_gp import ConstrainedSurrogate
 
     allowed_ankles = allowed_choices(schema, allowed_ankles)
+    allowed_knees = allowed_knee_choices(schema, allowed_knees)
     model = ConstrainedSurrogate(schema['ranges_m'], schema['knees'], schema['ankles'],
                                  seed=seed, objective_key='objective')
     # Do not narrow the surrogate's schema or discard excluded-motor evidence.
@@ -188,8 +271,8 @@ def propose(schema, observations, seen, seed, allowed_ankles=None):
     model.fit(observations)
     proposal_seed = seed + len(observations)
     points = qmc.Sobol(2, scramble=True, seed=proposal_seed).random_base2(8)
-    points = np.vstack((points, [[0, 0], [0, 1], [1, 0], [1, 1], [.5, .5]]))
-    pairs = list(product(range(len(schema['knees'])), [
+    points = np.vstack((points, [[.5, .5]]))
+    pairs = list(product([i for i, motor in enumerate(schema['knees']) if motor in allowed_knees], [
         i for i, motor in enumerate(schema['ankles']) if motor in allowed_ankles]))
     raw = np.vstack([np.column_stack((points, np.tile(pair, (len(points), 1)))) for pair in pairs])
     existing = set(seen)
@@ -251,7 +334,7 @@ def propose(schema, observations, seen, seed, allowed_ankles=None):
         feasibility_kernel=str(model.classifier.kernel_) if model.classifier is not None else None,
         classifier='logistic_GPC_Laplace' if model.classifier is not None else 'one_class_Beta_prior',
         fit_warnings=model.fit_warnings, search_space='continuous_thigh_calf_exact_motor_categories',
-        allowed_ankles=allowed_ankles, motor_pairs=len(pairs),
+        allowed_ankles=allowed_ankles, allowed_knees=allowed_knees, motor_pairs=len(pairs),
         sobol_points_per_motor_pair=256, bounded_local_refinement=True,
         canonical_length_decimals=10, fit_performance_rows=model.performance_count,
         fit_feasibility_rows=model.feasibility_count)
@@ -319,6 +402,8 @@ def candidate_benchmark(bo, a, source, actor):
                      updates=a.updates)
     if getattr(a, 'ppo_algorithm', None) is not None:
         benchmark['ppo_algorithm'] = a.ppo_algorithm
+    if getattr(a, 'critic_warmup_updates', None) == 0:
+        benchmark['critic_warmup_updates'] = 0
     return benchmark
 
 
@@ -435,6 +520,13 @@ def load_history(bo, a, source, plan, actor, conditions, scoring, grid):
             raise ValueError('Historical trial proposal identity changed')
         candidate_source, candidate_plan, design_id = verify_materialized(bo, trial, source, plan, k, grid)
         benchmark = candidate_benchmark(bo, a, candidate_source, actor)
+        transition = trial.parent/'critic_warmup_transition.json'
+        if transition.exists():
+            policy = bo.read(transition)
+            if policy['manifest_sha256'] != bo.sha(trial.parent/'manifest.json'):
+                raise ValueError('Historical Critic warmup transition identity differs')
+            if i+1 >= policy['first_zero_warmup_trial']:
+                benchmark['critic_warmup_updates'] = 0
         report = verify_candidate(bo, path.parent, benchmark, conditions)
         design_ids = candidate_ids(k, grid, candidate_plan)
         if (report['candidate']['design_ids'] != design_ids or tuple(report['candidate']['structure_key']) != k
@@ -455,6 +547,40 @@ def load_history(bo, a, source, plan, actor, conditions, scoring, grid):
         raise ValueError('Duplicate design identities in historical budget')
     return results, observations, dict(history=str(root), budget_sha256=bo.sha(budget_path),
         original_manifest_sha256=bo.sha(manifest_path), scoring_sha256=bo.sha(a.scoring), records=evidence)
+
+
+def load_reweighted_history(bo, a, source, plan, actor, conditions, scoring, grid):
+    """Validate the immutable history under its original scoring, then rescore its reports."""
+    if getattr(a, 'history', None) is None:
+        raise ValueError('--history-scoring requires --history')
+    old_path = Path(a.history_scoring).resolve()
+    old_scoring = bo.read(old_path)
+    def without_weights(value):
+        protocol = deepcopy(value)
+        for metrics in protocol['metrics'].values():
+            for metric in metrics.values():
+                del metric['weight']
+        return protocol
+    if without_weights(old_scoring) != without_weights(scoring):
+        raise ValueError('Historical reweighting may change only metric weights')
+    # Both scoring receipts must independently match the same measured reference and panel.
+    bo.read_search_benchmark(a.scoring, scoring, conditions)
+    original_args = copy(a)
+    original_args.scoring = old_path
+    original_args.history_scoring = None
+    historical, _, evidence = load_history(
+        bo, original_args, source, plan, actor, conditions, old_scoring, grid)
+    results, observations = [], []
+    for result, record in zip(historical, evidence['records'], strict=True):
+        path = Path(record['report'])
+        if bo.sha(path) != record['report_sha256']:
+            raise ValueError('Historical report changed during reweighting')
+        updated = dict(result, **score_report(bo, bo.read(path), scoring, conditions))
+        results.append(updated)
+        append_observations(observations, updated)
+    return results, observations, dict(evidence, source_scoring_sha256=bo.sha(old_path),
+                                       scoring_sha256=bo.sha(a.scoring))
+
 
 def materialize(bo, a, trial, donor_source, donor_plan, k, grid, prepare):
     if k in grid:
@@ -544,6 +670,30 @@ def native_usd_evidence(bo, candidate_root, updates, design_ids):
                            audit_sha256=bo.sha(audit_path), reused=row['reused'])
     return dict(training_session=session_id, checkpoint_receipt_sha256=bo.sha(checkpoint), tasks=tasks)
 
+def cutoff_for_search(bo, work, manifest, start, total, requested):
+    """Freeze a change only at the first uncommitted, unstarted candidate."""
+    receipt = work/'critic_warmup_transition.json'
+    if not receipt.exists() and requested is None:
+        return None
+    saved = bo.read(receipt) if receipt.exists() else None
+    first = saved['first_zero_warmup_trial'] if requested is None else requested
+    if type(first) is not int or not start < first <= total:
+        raise ValueError('Critic warmup transition is outside the new trial budget')
+    prefix = []
+    for number in range(start+1, first):
+        trial = work/f'trial_{number-1:04d}'
+        prefix.append(dict(trial=number, observation_sha256=bo.sha(trial/'observation.json')))
+    if saved is None:
+        for number in range(first, total+1):
+            trial = work/f'trial_{number-1:04d}'
+            if (trial/'candidate').exists() or (trial/'observation.json').exists():
+                raise ValueError('Cannot change the Critic warmup of a started candidate')
+    bo.freeze(receipt, dict(first_zero_warmup_trial=first, previous_warmup=10, new_warmup=0,
+                            manifest_sha256=bo.sha(manifest), prefix=prefix,
+                            coordinator_sha256=bo.sha(Path(__file__)), entry_sha256=bo.sha(Path(bo.__file__))))
+    return first
+
+
 def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=None):
     """Run continuous BO; imported and already completed evidence stays read-only."""
     if prepare is None:
@@ -567,7 +717,11 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
     if schema['ranges_m'] != {'thigh':[.2,.4], 'calf':[.25,.45]}:
         raise ValueError('Original morphology search schema changed')
     allowed_ankles = allowed_choices(schema,getattr(a,'allowed_ankles',None))
-    results, observations, evidence = load_history(
+    knee_filter = getattr(a,'allowed_knees',None)
+    allowed_knees = allowed_knee_choices(schema,knee_filter)
+    history_loader = (load_reweighted_history if getattr(a, 'history_scoring', None)
+                      is not None else load_history)
+    results, observations, evidence = history_loader(
         bo, a, donor_source, donor_plan, actor, conditions, scoring, grid)
     start = len(results)
     if a.trials < start:
@@ -575,7 +729,10 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
     legacy_no_quota = (existing_manifest is not None
                        and existing_manifest.get('coordinator_sha256') in PRE_QUOTA_COORDINATOR_SHA256
                        and 'ankle_quota' not in existing_manifest)
-    quota = None if legacy_no_quota else ankle_quota_policy(start, a.trials, allowed_ankles,
+    caps = motor_caps_policy(schema,getattr(a,'knee_motor_cap',None),getattr(a,'ankle_motor_cap',None),start,a.trials)
+    if caps and (getattr(a,'history',None) is not None or knee_filter is not None or getattr(a,'allowed_ankles',None) is not None):
+        raise ValueError('Explicit motor caps require the full fresh motor pool')
+    quota = None if caps or legacy_no_quota or getattr(a, 'no_ankle_quota', False) else ankle_quota_policy(start, a.trials, allowed_ankles,
                                      imported=getattr(a,'history',None) is not None)
     recorded_history = work/f'verified_history_{start:04d}.json'
     # An incompatible resume must not create even a new history receipt in an
@@ -600,6 +757,12 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
                     acquisition='sobol_local_refined_global_incumbent_constrained_EI',
                     coordinator_sha256=bo.sha(Path(__file__)),
                     asset_builder_sha256=bo.sha(HERE/'bo_continuous_assets.py'))
+    if knee_filter is not None:
+        manifest['allowed_knees'] = allowed_knees
+    if caps:
+        manifest['motor_caps'] = caps
+    if getattr(a, 'no_ankle_quota', False):
+        manifest['ankle_quota_disabled'] = True
     amendment = None
     frozen_quota = quota
     cap_upgrade = (quota is not None and existing_manifest is not None
@@ -614,7 +777,33 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         # Accept only the exact old coordinator with every other manifest field
         # unchanged; never silently introduce quotas into a pre-quota run.
         manifest['coordinator_sha256'] = existing_manifest['coordinator_sha256']
+    pool_amendment = None
+    if existing_manifest is not None and (work/'motor_pool_amendment.json').is_file():
+        pool_amendment = motor_pool_amendment(bo, work, existing_manifest, schema)
+        if existing_manifest.get('coordinator_sha256') in PRE_POOL_EXPANSION_SHA256:
+            manifest['coordinator_sha256'] = existing_manifest['coordinator_sha256']
+    # This predecessor differs by the prospective warmup option; validate every
+    # other frozen field, including quotas, calibration, actor, and acquisition.
+    if (existing_manifest is not None
+            and existing_manifest.get('coordinator_sha256') == '09c59e3e56898c1a5a73065757d55e2d1dd295055ad592eef781e3353ff9e1a2'
+            and existing_manifest['original_protocol']['coordinator_sha256'] == '716b3c3ee6350b6bca50ddb869bef4c4a8fdf6fc990509c30af786754b75fb4c'):
+        manifest['coordinator_sha256'] = existing_manifest['coordinator_sha256']
+        manifest['original_protocol']['coordinator_sha256'] = existing_manifest['original_protocol']['coordinator_sha256']
+    requested = getattr(a, 'no_critic_warmup_from', None)
+    if existing_manifest is None and hasattr(a, 'no_critic_warmup_from') and start < a.trials:
+        manifest['first_zero_warmup_trial'] = start+1 if requested is None else requested
+    elif existing_manifest and 'first_zero_warmup_trial' in existing_manifest:
+        manifest['first_zero_warmup_trial'] = existing_manifest['first_zero_warmup_trial']
+    if 'first_zero_warmup_trial' in manifest:
+        if requested is not None and requested != manifest['first_zero_warmup_trial']:
+            raise ValueError('Frozen Critic warmup boundary changed')
+        requested = manifest['first_zero_warmup_trial']
     bo.freeze(manifest_path, manifest)
+    first_zero = cutoff_for_search(bo, work, manifest_path, start, a.trials, requested)
+    if first_zero is not None:
+        print('BO_ZERO_CRITIC_WARMUP_FROM', first_zero, flush=True)
+    if pool_amendment is not None:
+        print('BO_MOTOR_POOL_EXPANDED_AFTER', start+pool_amendment['effective_after_proposals'], flush=True)
     if cap_upgrade:
         amendment = quota_amendment(bo,work,start,a.trials,frozen_quota,quota,allowed_ankles)
         print('BO_ANKLE_CAP_AMENDED',amendment['effective_after_proposals'],15,flush=True)
@@ -622,6 +811,7 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         verify_quota_prefix(bo,work,start,a.trials,frozen_quota,allowed_ankles,amendment)
     bo.resume_pause(work, a.resume_paused)
     counts = dict.fromkeys(allowed_ankles,0)
+    cap_counts = {axis:dict.fromkeys(caps[axis],0) for axis in ('knees','ankles')} if caps else None
     seen = {tuple(r['structure_key']) for r in results}
     print('BO_CONTINUOUS_HISTORY_VERIFIED', start, '/', start, flush=True)
 
@@ -631,6 +821,15 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         request, observation = trial/'proposal.json', trial/'observation.json'
         gate = quota_gate(effective_quota(frozen_quota,amendment,i-start),allowed_ankles,counts,i-start) if quota is not None else None
         eligible = gate['eligible_ankles'] if gate is not None else allowed_ankles
+        eligible_knees = allowed_knees
+        caps_gate = motor_caps_gate(caps,allowed_knees,allowed_ankles,cap_counts) if caps else None
+        if caps_gate:
+            eligible = caps_gate['eligible_ankles']
+            eligible_knees = caps_gate['eligible_knees']
+        pool_expanded = pool_amendment is not None and i-start >= pool_amendment['effective_after_proposals']
+        if pool_expanded:
+            eligible = pool_amendment['allowed_ankles']
+            eligible_knees = pool_amendment['allowed_knees']
         existing_request = request.is_file()
         if existing_request:
             proposal = bo.read(request)
@@ -638,19 +837,28 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         else:
             if any(trial.iterdir()):
                 raise ValueError('Unexpected uncommitted candidate without a frozen proposal')
-            k, audit = propose(schema, observations, seen, a.seed, allowed_ankles=eligible)
+            k, audit = propose(schema, observations, seen, a.seed, allowed_ankles=eligible,
+                               **({'allowed_knees': eligible_knees} if knee_filter is not None or pool_expanded or caps_gate else {}))
             proposal = dict(kind='continuous_bo_proposal_v1', trial_number=i+1,
                             structure_key=list(k), acquisition=audit,
                             existing_grid_design_id=grid[k]['design_ids']['stairs'] if k in grid else None)
             if gate is not None:
                 proposal['ankle_quota'] = gate
-        if (k[3] not in eligible or proposal['kind'] != 'continuous_bo_proposal_v1'
+            if caps_gate:
+                proposal['motor_caps'] = caps_gate
+        if (k[2] not in eligible_knees or k[3] not in eligible or proposal['kind'] != 'continuous_bo_proposal_v1'
                 or proposal['trial_number'] != i+1
                 or proposal['existing_grid_design_id'] != (grid[k]['design_ids']['stairs'] if k in grid else None)):
             raise ValueError('Frozen continuous proposal identity or ankle quota eligibility changed')
+        if (knee_filter is not None or pool_expanded) and proposal.get('acquisition',{}).get('allowed_knees') != eligible_knees:
+            raise ValueError('Frozen continuous proposal knee eligibility changed')
+        if pool_expanded and proposal.get('acquisition',{}).get('allowed_ankles') != eligible:
+            raise ValueError('Expanded motor pool proposal ankle eligibility changed')
         if gate is not None and (proposal.get('ankle_quota') != gate
                 or proposal.get('acquisition',{}).get('allowed_ankles') != eligible):
             raise ValueError('Frozen continuous proposal ankle quota state changed')
+        if caps_gate and (proposal.get('motor_caps') != caps_gate or proposal.get('acquisition',{}).get('allowed_knees') != eligible_knees or proposal.get('acquisition',{}).get('allowed_ankles') != eligible):
+            raise ValueError('Frozen continuous proposal motor cap state changed')
         if not existing_request:
             bo.freeze(request, proposal)
         if (work/'USER_PAUSED').exists():
@@ -663,11 +871,14 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
             source, native_plan, design_id = materialize(bo, a, trial, donor_source, donor_plan, k, grid, prepare)
         if native_plan['schema'] != schema or bo.load_plan(source) != native_plan:
             raise ValueError('Candidate preparation changed the original policy encoding')
-        benchmark = candidate_benchmark(bo, a, source, actor)
+        trial_args = copy(a)
+        if first_zero is not None and i+1 >= first_zero:
+            trial_args.critic_warmup_updates = 0
+        benchmark = candidate_benchmark(bo, trial_args, source, actor)
         if observation.is_file():
             report = verify_candidate(bo, target, benchmark, conditions)
         else:
-            report = bo.evaluate(a, target, source, native_plan, actor, design_id, conditions)
+            report = bo.evaluate(trial_args, target, source, native_plan, actor, design_id, conditions)
         design_ids = candidate_ids(k, grid, native_plan)
         if (tuple(report['candidate']['structure_key']) != k or report['candidate']['design_ids'] != design_ids
                 or design_id != design_ids['stairs'] or report['ppo_updates'] != a.updates):
@@ -688,6 +899,10 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         seen.add(k)
         if quota is not None:
             counts[k[3]]+=1
+        if caps:
+            for axis,motor in (('knees',k[2]),('ankles',k[3])):
+                if motor in cap_counts[axis]:
+                    cap_counts[axis][motor]+=1
     complete = [r for r in results if r['mean_objective'] is not None
                 and r['complete_objectives'] == len(bo.required_panel_pairs(conditions))]
     best = min(complete, key=lambda r:r['mean_objective']) if complete else None
@@ -700,5 +915,9 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         budget['ankle_quota'] = dict(policy=quota, completed_counts=counts)
         if amendment is not None:
             budget['ankle_quota']['amendment'] = amendment
+    if caps:
+        if any(n>caps[axis][motor] for axis in cap_counts for motor,n in cap_counts[axis].items()):
+            raise ValueError('Completed BO motor caps exceeded')
+        budget['motor_caps'] = dict(policy=caps,completed_counts=cap_counts)
     bo.freeze(output,budget)
     print('BO_CONTINUOUS_COMPLETE', output, flush=True)

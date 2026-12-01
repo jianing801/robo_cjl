@@ -14,8 +14,8 @@ SCHEMA = dict(ranges_m=dict(thigh=[.2, .4], calf=[.25, .45]),
                knees=[f'k{i}' for i in range(5)], ankles=[f'a{i}' for i in range(5)])
 
 
-@pytest.mark.parametrize('subset, expected_pairs',[(None, 25), (['DM-J4340P-2EC','DM-J4340P-2EC-V1.1-48V','DM-J6216P-2EC'], 15)])
-def test_continuous_proposal_fits_all_history_and_retains_global_ei(monkeypatch, subset, expected_pairs):
+@pytest.mark.parametrize('subset, knee_subset, expected_pairs',[(None,None,25), (['DM-J4340P-2EC','DM-J4340P-2EC-V1.1-48V','DM-J6216P-2EC'],None,15), (['DM-J4340P-2EC','DM-J4340P-2EC-V1.1-48V','DM-J6216P-2EC'],['k0','k1','k2','k3'],12)])
+def test_continuous_proposal_fits_all_history_and_retains_global_ei(monkeypatch, subset, knee_subset, expected_pairs):
     import numpy as np
     from rough_bo import constrained_gp
 
@@ -47,17 +47,19 @@ def test_continuous_proposal_fits_all_history_and_retains_global_ei(monkeypatch,
         def acquisition(self, X):
             X = np.asarray(X)
             assert np.all(X[:, 3] < (3 if subset is not None else 5))
+            assert np.all(X[:,2] < (4 if knee_subset is not None else 5))
             return 10 - (X[:, 0] - .999)**2 - (X[:, 1] - .397801214)**2 - (X[:,2]-4)**2 - (X[:,3]-(2 if subset is not None else 4))**2
         def predict(self, X):
             return np.full(len(X), .76), np.full(len(X), .03), np.full(len(X), .95)
     monkeypatch.setattr(constrained_gp, 'ConstrainedSurrogate', Surrogate)
-    k, audit = extension.propose(schema, observations, {extension.key(o['params'], schema) for o in observations}, 42, allowed_ankles=subset)
+    k, audit = extension.propose(schema, observations, {extension.key(o['params'], schema) for o in observations}, 42, allowed_ankles=subset, **({'allowed_knees': knee_subset} if knee_subset is not None else {}))
     assert k[:2] == pytest.approx((.3998, .3295602428), abs=1e-6)
-    assert k[2:] == ('k4', 'DM-J6216P-2EC' if subset is not None else 'DM-J8009P-2EC-V1.1')
+    assert k[2:] == ('k3' if knee_subset is not None else 'k4', 'DM-J6216P-2EC' if subset is not None else 'DM-J8009P-2EC-V1.1')
     assert audit['global_best_observed_composite_cost'] == .7513
     assert audit['predicted_composite_cost'] == .76
     assert 'predicted_mae_mps' not in audit
     assert audit['motor_pairs'] == expected_pairs
+    if knee_subset is not None: assert audit['allowed_knees'] == knee_subset
     assert audit['fit_performance_rows'] == 100
 
 def test_canonical_rounded_duplicate_is_rejected():
@@ -514,3 +516,86 @@ def test_legacy_quota_amendment_preserves_frozen_prefix_and_caps_future(tmp_path
     bad.write_bytes(bad.read_bytes()+b'\n')
     with pytest.raises(ValueError,match='quota'):
         extension.quota_amendment(bo,tmp_path,50,100,old,new,allowed)
+
+def test_reweight_history_preserves_original_evidence_and_refreshes_objective(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    old_path = tmp_path/'old.json'
+    new_path = tmp_path/'new.json'
+    old_score = {'metrics': {'stairs': {'cot': {'baseline': 1, 'weight': .4}, 'rmse': {'baseline': 2, 'weight': .6}}}, 'identity': 'same'}
+    new_score = {'metrics': {'stairs': {'cot': {'baseline': 1, 'weight': .6}, 'rmse': {'baseline': 2, 'weight': .4}}}, 'identity': 'same'}
+    bo.freeze(old_path, old_score)
+    bo.freeze(new_path, new_score)
+    report = tmp_path/'report.json'
+    bo.freeze(report, {'test': True})
+    key = [.35,.4,'k1','a1']
+    a = SimpleNamespace(scoring=new_path, history_scoring=old_path, history=tmp_path/'history')
+    original = dict(design_id='d', structure_key=key, evaluation=str(report), mean_objective=.8,
+                    observations=[dict(objective=.8, feasible=True)])
+    evidence = dict(scoring_sha256=bo.sha(old_path), records=[dict(report=str(report),report_sha256=bo.sha(report))])
+    def verified(bo_, args, *rest):
+        assert args.scoring == old_path
+        assert rest[-2] == old_score
+        return [original], [], evidence
+    monkeypatch.setattr(extension,'load_history',verified)
+    monkeypatch.setattr(bo,'read_search_benchmark',lambda *args: None)
+    monkeypatch.setattr(extension,'score_report',lambda *args:dict(mean_objective=.7,observations=[dict(objective=.7,feasible=True)]))
+    results, obs, receipt = extension.load_reweighted_history(bo,a,None,None,None,{},new_score,{})
+    assert results[0]['mean_objective']==.7 and obs[0]['objective']==.7
+    assert original['mean_objective']==.8 and receipt['records']==evidence['records']
+    assert receipt['source_scoring_sha256']==bo.sha(old_path)
+    assert receipt['scoring_sha256']==bo.sha(new_path)
+    changed = dict(new_score,identity='different')
+    with pytest.raises(ValueError,match='only metric weights'):
+        extension.load_reweighted_history(bo,a,None,None,None,{},changed,{})
+
+
+def test_motor_pool_amendment_freezes_proposed_prefix(tmp_path):
+    manifest = dict(historical_trials=120, total_trials=125,
+                    allowed_ankles=SCHEMA['ankles'][:3], allowed_knees=SCHEMA['knees'][:4])
+    bo.freeze(tmp_path/'manifest.json', manifest)
+    for i in range(120,122):
+        trial=tmp_path/f'trial_{i:04d}'; trial.mkdir()
+        bo.freeze(trial/'proposal.json', dict(trial_number=i+1, structure_key=[.4,.31,'k0','a0']))
+    saved=extension.motor_pool_amendment(bo,tmp_path,manifest,SCHEMA,create=True)
+    assert saved['effective_after_proposals']==2
+    assert extension.motor_pool_amendment(bo,tmp_path,manifest,SCHEMA)==saved
+    assert saved['allowed_ankles']==SCHEMA['ankles']
+    assert saved['allowed_knees']==SCHEMA['knees']
+    (tmp_path/'trial_0120/proposal.json').write_text('{}')
+    with pytest.raises(ValueError,match='pool amendment'):
+        extension.motor_pool_amendment(bo,tmp_path,manifest,SCHEMA)
+
+def test_explicit_motor_caps_only_count_new_observations():
+    policy = extension.motor_caps_policy(SCHEMA, ['k4=10'], ['a3=10','a4=10'], 50, 100)
+    assert policy == dict(knees={'k4':10}, ankles={'a3':10,'a4':10}, scope='new_committed_observations', new_trials=50)
+    counts = dict(knees={'k4':10}, ankles={'a3':9,'a4':10})
+    gate = extension.motor_caps_gate(policy, SCHEMA['knees'], SCHEMA['ankles'], counts)
+    assert gate['eligible_knees']==SCHEMA['knees'][:-1]
+    assert gate['eligible_ankles']==SCHEMA['ankles'][:-1]
+    with pytest.raises(ValueError):
+        extension.motor_caps_gate(policy, SCHEMA['knees'], SCHEMA['ankles'], dict(knees={'k4':11},ankles={'a3':0,'a4':0}))
+    with pytest.raises(ValueError):
+        extension.motor_caps_policy(SCHEMA, ['unknown=10'], [], 50, 100)
+
+
+def test_zero_warmup_transition_freezes_verified_prefix(tmp_path):
+    manifest = tmp_path/'manifest.json'
+    bo.freeze(manifest, {'historical_trials':50})
+    trial = tmp_path/'trial_0050'
+    trial.mkdir()
+    bo.freeze(trial/'observation.json', {'trial_number':51})
+    assert extension.cutoff_for_search(bo, tmp_path, manifest, 50, 100, 52) == 52
+    assert extension.cutoff_for_search(bo, tmp_path, manifest, 50, 100, None) == 52
+    assert bo.candidate_settings(bo.CURRENT_PPO_ALGORITHM, 0) == dict(bo.CURRENT_PPO_SETTINGS, critic_warmup_updates=0)
+    assert bo.CURRENT_PPO_SETTINGS['critic_warmup_updates'] == 10
+    (trial/'observation.json').write_text('{}')
+    with pytest.raises(ValueError):
+        extension.cutoff_for_search(bo, tmp_path, manifest, 50, 100, None)
+
+
+def test_zero_warmup_rejects_started_candidate(tmp_path):
+    manifest = tmp_path/'manifest.json'
+    bo.freeze(manifest, {})
+    (tmp_path/'trial_0050'/'candidate').mkdir(parents=True)
+    with pytest.raises(ValueError, match='started candidate'):
+        extension.cutoff_for_search(bo, tmp_path, manifest, 50, 100, 51)

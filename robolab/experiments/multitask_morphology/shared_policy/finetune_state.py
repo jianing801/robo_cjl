@@ -215,7 +215,7 @@ def save_native_checkpoint(root, learner, completed_updates, manifest_sha256, me
     warmup. The actor never changes during that warmup.
     """
     if (ppo_algorithm not in EXPERT_PRIOR_ALGORITHMS or type(completed_updates) != int or completed_updates < 0
-            or warmup_completed != NATIVE_PPO_SETTINGS['critic_warmup_updates']):
+            or warmup_completed != getattr(learner, 'critic_warmup_updates', NATIVE_PPO_SETTINGS['critic_warmup_updates'])):
         raise ValueError('Native checkpoint requires the completed Critic-only warmup')
     folder = Path(root).resolve()/'checkpoints'
     folder.mkdir(exist_ok=True)
@@ -260,7 +260,7 @@ def save_native_metrics(root, learner, completed_updates, manifest_sha256, metri
     _validate_checkpoint_interval(checkpoint_interval)
     if (ppo_algorithm not in EXPERT_PRIOR_ALGORITHMS or type(completed_updates) is not int or completed_updates <= 0
             or completed_updates % checkpoint_interval == 0
-            or warmup_completed != NATIVE_PPO_SETTINGS['critic_warmup_updates']):
+            or warmup_completed != getattr(learner, 'critic_warmup_updates', NATIVE_PPO_SETTINGS['critic_warmup_updates'])):
         raise ValueError('Native metrics-only receipt cannot replace a scheduled full checkpoint')
     folder = Path(root).resolve()/'checkpoints'
     folder.mkdir(exist_ok=True)
@@ -365,7 +365,7 @@ def load_native_checkpoint(root, learner, manifest_sha256, *, ppo_algorithm=NATI
                 'metrics', 'training_reward', 'teacher_checkpoint_sha256')) or state.get('schema') != actor.schema
             or state.get('architecture') != actor.architecture or state.get('counts') != list(learner.counts)
             or any(state.get(name) != value for name, value in prior.items())
-            or state.get('warmup_completed') != NATIVE_PPO_SETTINGS['critic_warmup_updates']):
+            or state.get('warmup_completed') != getattr(learner, 'critic_warmup_updates', NATIVE_PPO_SETTINGS['critic_warmup_updates'])):
         raise ValueError('Native PPO learning-state identity mismatch')
     if not _finite_state({key: state[key] for key in (
             'actor', 'policy', 'optimizer', 'learning_rate', 'amp_discriminator', 'disc_optimizer',

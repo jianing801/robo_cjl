@@ -219,7 +219,7 @@ def build_configured_learner(model, counts, widths, amp_cfg, amp_state, augment,
     learner = build_native_learner(model, counts, widths, amp_cfg, amp_state, augment, device,
                                    teacher_priors=teacher_priors, steps=steps,
                                    num_epochs=settings['epochs'], num_minibatches=settings['minibatches'],
-                                   desired_kl=settings['desired_kl'])
+                                   desired_kl=settings['desired_kl'], critic_warmup_updates=settings['critic_warmup_updates'])
     if settings.get('fixed_expert_std_tasks'):
         learner.fix_expert_std(tuple(settings['fixed_expert_std_tasks']))
     learner.actor_projection = settings.get('actor_gradient_projection') == 'pcgrad_cyclic'
@@ -229,7 +229,7 @@ def build_configured_learner(model, counts, widths, amp_cfg, amp_state, augment,
 
 
 def train(a, root, attempt, plan, candidate, protocol, counts, *, layout_callback=None, completion_callback=publish_training_completion):
-    from finetune_settings import NATIVE_PPO_SETTINGS, correction_settings
+    from finetune_settings import correction_settings
     from finetune_state import (load_native_checkpoint, save_native_checkpoint, prune_native_checkpoints,
                                 native_checkpoint_due, native_checkpoint_history_for_resume, save_native_metrics)
     from native_observations import NativeObservationAdapter
@@ -246,6 +246,8 @@ def train(a, root, attempt, plan, candidate, protocol, counts, *, layout_callbac
         raise ValueError('Candidate actor schema differs')
     digest = sha(root/'manifest.json')
     settings=correction_settings(a.experimental_profile)
+    if getattr(a, 'skip_critic_warmup', False):
+        settings = dict(settings, critic_warmup_updates=0)
     if getattr(a, 'checkpoint_interval', None) is not None:
         settings=dict(settings,checkpoint_interval=a.checkpoint_interval)
     checkpoint_interval=settings.get('checkpoint_interval', 10)
@@ -316,11 +318,12 @@ def train(a, root, attempt, plan, candidate, protocol, counts, *, layout_callbac
         epochs=learner.num_learning_epochs, minibatches=learner.num_mini_batches,
         checkpoint_interval=checkpoint_interval, profile=a.experimental_profile), flush=True)
     rewards = RolloutRewards(history[-1].get('training_reward', {}).get('mean_reward_windows') if history else None)
-    warmup = NATIVE_PPO_SETTINGS['critic_warmup_updates']
+    warmup = learner.critic_warmup_updates
     if restored is None:
         original_actor = {name: value.detach().cpu().clone() for name, value in model.state_dict().items()}
         original_std = learner.policy.std.detach().cpu().clone()
         learner.configure_critic_only(True)
+        reward_summary = None
         warmup_rows = []
         for update in range(1, warmup+1):
             check_pause(root); assert_protocol_unchanged(protocol)
@@ -401,6 +404,7 @@ def main():
     parser.add_argument('--training-conditions', choices=TRAINING_CONDITIONS, default=NATIVE_EXPERT_CONDITIONS,
                         help='PPO-only native expert conditions; continuous_locomotion reproduces older pilots')
     parser.add_argument('--checkpoint-interval', type=int, default=None, help='Override full checkpoint cadence for a separate experiment')
+    parser.add_argument('--skip-critic-warmup', action='store_true')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--resume-paused', action='store_true')
     parser.add_argument('--compact-training-artifacts', action='store_true')
@@ -414,6 +418,10 @@ def main():
         validate_training_conditions(a.training_conditions, a.profile, a.randomization_strength)
     except ValueError as error:
         parser.error(str(error))
+    if a.skip_critic_warmup:
+        if a.experimental_profile != 'fixed_all_std_pcgrad':
+            parser.error('Zero warmup requires the fixed expert std PCGrad protocol')
+        settings = dict(settings, critic_warmup_updates=0)
     if 'training_conditions' in settings:
         settings = dict(settings, training_conditions=a.training_conditions)
     if a.checkpoint_interval is not None:
