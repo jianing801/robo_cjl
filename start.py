@@ -853,6 +853,9 @@ def main(argv=None):
     parser.add_argument('--scoring', type=Path, help='BO：正式四指标（CoT／速度RMSE／姿态角速度RMS／电机价格）原机比值评分文件')
     parser.add_argument('--shared-continuation', type=Path, help='微调、BO 或录像使用的已完成共享策略续轮目录')
     parser.add_argument('--bo-output', type=Path, help='BO：独立连续搜索输出目录')
+    parser.add_argument('--surrogate', choices=('legacy', 'physical-matern'), help='BO 代理模型；物理核使用独立目录')
+    parser.add_argument('--no-ankle-quota', action='store_true', help='BO 不限制新增候选的踝电机数量')
+    parser.add_argument('--round5-reference', type=Path, help='BO 迁移实验所用的原机微调基准目录')
     parser.add_argument('--trials', type=int, default=100, help='BO：包含固定前50个观测的总结构预算')
     parser.add_argument('--history', type=Path, help='BO：已完成、只读复用的原搜索目录')
     parser.add_argument('--history-budget', type=int, help='BO：历史目录中已完成的预算编号')
@@ -943,11 +946,14 @@ def main(argv=None):
                    '--gpu', str(args.gpu), '--trials', str(args.trials)]
         for flag, value in (('--scoring', args.scoring), ('--shared-continuation', args.shared_continuation),
                             ('--output', args.bo_output), ('--history', args.history),
-                            ('--history-budget', args.history_budget), ('--reference-python', args.reference_python)):
+                            ('--history-budget', args.history_budget), ('--reference-python', args.reference_python),
+                            ('--surrogate', args.surrogate), ('--round5-reference', args.round5_reference)):
             if value is not None:
                 command += [flag, str(value)]
         if args.allowed_ankles:
             command += ['--allowed-ankles', *args.allowed_ankles]
+        if args.no_ankle_quota:
+            command.append('--no-ankle-quota')
         if args.resume_paused:
             command.append('--resume-paused')
         # BO consumes verified existing measurements and does not start expert

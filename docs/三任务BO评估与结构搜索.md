@@ -1,10 +1,10 @@
 # 三任务 BO 评估与连续结构搜索
 
-更新：2026-12-01。本流程从第五轮最终共享 Actor 出发，给每个结构相同的 200 次三任务联合 PPO 微调预算，再用固定工况实测指标比较硬件。正式搜索分为前 50 个已测结构和后 50 个连续 BO 候选；2500 个格点是专家训练结构库，**不是 BO 的搜索边界**。
+更新于 2026-12-02。本流程从第五轮最终共享 Actor 出发，给每个结构相同的 200 次三任务联合 PPO 微调预算，再用固定工况实测指标比较硬件。正式搜索分为前 50 个已测结构和后 50 个连续 BO 候选；2500 个格点是专家训练结构库，**不是 BO 的搜索边界**。
 
 **BO 候选的 Critic 预热**　新搜索的第一个新增候选起，三个 Critic 继承专家参数，直接进入 200 代联合 PPO。原机基准及前 50 个结构继续使用已冻结的测量和归一化系数。每个候选的训练清单记录实际的 `native_ppo_settings.critic_warmup_updates`，第 0 代检查点记录 `warmup_completed`。
 
-在已经运行的搜索里切换时，等当前候选三项评估完成并写下 `observation.json`，再用原搜索命令追加 `--no-critic-warmup-from 56`（56 是本次两组的首个零预热编号）。搜索目录的 `critic_warmup_transition.json` 固定切换编号、历史成绩校验值和程序身份；续跑自动读取。第 55 号及以前按原训练协议解释，第 56 号起按零预热协议解释。两组沿用各自的电机配额。
+改良版正式搜索固定从第 51 号起取消 Critic 预热。第 51～100 号各自从第五轮共享 Actor 和专家 Critic 开始，直接做 200 次联合 PPO 更新。续跑沿用相同设置。旧组曾在搜索途中切换，实际边界以该组的 `critic_warmup_transition.json` 为准。对照工具会列出双方预热不同的序号段。
 
 
 正式候选微调采用已验证的方案 B，算法身份 `shared_native_ppoamp_expert_prior_pcgrad_fixed_all_std`（三个任务分别固定各自专家的23维动作标准差，Actor 采用 PCGrad）。前 50 个和后 50 个候选均采用 B；以前的 V4 评估及分母保留为历史对照，不可混合。新 B 的第 200 代原机基准已实测并核验，运动指标归一化系数见[原机实测归档](reference/rpo_original_round5_ppo200/normalization.json)。前50个结构测量完成后才冻结正式评分并启动搜索。详见[原生 PPO 微调](共享策略原生PPO微调说明.md)。
@@ -119,6 +119,40 @@ conda run --no-capture-output -n robo_cjl python "$entry/bo.py" freeze-scoring \
 已对原第 21 组固定顺序的 [50 个初始结构按新版四指标复算](reference/bo_initial50_price_four_20261201/initial_scores.json)：49 个三项任务均成功，48 个综合代价低于原机，最优为第 44 号（大腿 0.40 m、小腿 0.3166666667 m，膝 6248P、踝 6216P，六电机 4900 元），综合代价 0.7779604952390794。该归档为已有测量的重新计分，不是新训练；正式运行仍在数据根校验实际原始测量并冻结评分。
 
 ## 第三步　从前 50 个观测开始连续 BO
+
+### 改良版正式搜索与原版实测对照
+
+沿用第一步定义的 `experiment`、`scoring`、`entry` 等变量。在已有评分目录的机器上，以下命令启动一次不限电机数量的改良版搜索，前 50 个直接读取，后 50 个全部零预热。输出保存在独立的 `search_continuous_four_price_metrics_physical_matern_pcgrad_ppo200_fixed_all_std_200hz` 目录。
+
+```bash
+conda run --no-capture-output -n robo_cjl python start.py bo --root "$experiment" \
+  --scoring "$scoring/scoring.json" --surrogate physical-matern --no-ankle-quota --gpu 0
+```
+
+仅迁移了第五轮 Actor 和完成凭据的机器，和原搜索一样追加 `--shared-continuation "$continuation" --round5-reference "$reference"`。故障恢复重复原命令，人工暂停后追加 `--resume-paused`。搜索清单冻结电机物理量、缩放范围、价格规则和实现身份。
+
+新代理模型使用三个相乘的 Matérn-5/2 核。第一个核比较大小腿长度，各有一个可学习长度尺度。另两个核分别比较膝、踝电机，各有一个可学习尺度。每款电机使用总成质量、关节侧峰值扭矩、最高转速和关节侧等效惯量。按对应关节的完整五款电机逐列缩放到 0～1，随后直接计算四维欧氏距离。优化器始终枚举真实电机型号，只连续优化腿长。使用物理描述量比较离散选项借鉴了 [Gryffin](https://arxiv.org/abs/2003.12127) 的思路；这里的代理模型是高斯过程。
+
+GP 对成功结构学习“实测总代价减去精确价格贡献”。选点时，给预测的运动代价加回该候选的价格贡献，再对历史最低可行总代价计算期望改进，并乘以三项任务均成功的预测概率。当前价格贡献为 `0.10 × (2 × 膝电机单价 + 4 × 踝电机单价) / 5900`，程序从冻结的评分文件读取权重和价格。失败候选占用一次预算，提供一个失败标签。每次提议记录预测运动代价、价格贡献、预测总代价、成功概率和选点依据。
+
+**读取旧结果。** `search` 指向要对照的已有搜索目录，也可以指向已校验的归档根目录。改良版开始前可省略 `--improved` 单独核对旧组；两组都有结果后，以下命令按共同完成的预算输出逐次最低实测代价、失败次数、电机限制和预热差异。
+
+```bash
+improved="$data/search_continuous_four_price_metrics_physical_matern_pcgrad_ppo200_fixed_all_std_200hz"
+python "$entry/bo_compare_searches.py" --baseline "$search" --improved "$improved" \
+  --scoring "$scoring/scoring.json" --output bo_comparison.json
+```
+
+已归档的 60767 旧四指标组共完成 100 个结构，新增 50 个全部成功，最低实测总代价为第 86 号的 0.7488818。该组设置过电机数量上限，实际 50 轮均保留了全部 25 种电机组合。第 51～55 号各做过 10 代 Critic 预热，第 56～100 号为零预热。与改良版比较时，第 51～55 号存在训练协议差异；这些观测也可能影响之后的选点。
+
+**仅检验物理量的贡献。** 旧组直接学习含价格的总代价，可用来比较两套完整算法。在有限库 CPU 回放中，型号核和物理核均精确加回价格，每个种子从同一批结构起步，每步只揭示新选中的实测值。默认做 20 次配对回放，每次从 12 个已知结构出发，再选 8 个。输出目录须为新目录。`curves.csv` 记录每步最低代价，`replay.json` 记录首次找到库内最优的次数，以及到预算结束仍没找到的次数。
+
+```bash
+python "$entry/bo_replay_search.py" --panel "$scoring/initial_observations.json" \
+  --scoring "$scoring/scoring.json" --output bo_cpu_replay
+```
+
+### 原版型号核搜索
 
 ```bash
 conda run --no-capture-output -n robo_cjl python "$entry/bo.py" search \

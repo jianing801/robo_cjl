@@ -599,3 +599,111 @@ def test_zero_warmup_rejects_started_candidate(tmp_path):
     (tmp_path/'trial_0050'/'candidate').mkdir(parents=True)
     with pytest.raises(ValueError, match='started candidate'):
         extension.cutoff_for_search(bo, tmp_path, manifest, 50, 100, 51)
+
+
+def test_resume_cannot_switch_surrogate_in_either_direction():
+    frozen = {'search_surrogate': {'method': 'physical-matern'}}
+    assert extension.resolve_surrogate(None, frozen) == 'physical-matern'
+    assert extension.resolve_surrogate(None, {}) == 'legacy'
+    with pytest.raises(ValueError, match='surrogate'):
+        extension.resolve_surrogate('legacy', frozen)
+    with pytest.raises(ValueError, match='surrogate'):
+        extension.resolve_surrogate('physical-matern', {})
+
+
+def test_formal_physical_candidates_51_to_100_all_skip_warmup(tmp_path, monkeypatch):
+    a, src, plan, actor, conditions, _, _ = synthetic_initial(tmp_path, monkeypatch)
+    a.surrogate, a.trials, a.no_critic_warmup_from = 'physical-matern', 100, 56
+    a.scoring.write_text(json.dumps({'method':bo.ORIGINAL_RPO_FOUR_METRIC_METHOD}))
+    monkeypatch.setattr(extension, 'physical_identity', lambda *args: {'method':'physical-matern'})
+    out=tmp_path/'physical'
+    out.mkdir()
+    with pytest.raises(ValueError, match='51'):
+        extension.search(bo, a, out, src, plan, actor, conditions)
+    assert not list(out.iterdir())
+    a.no_critic_warmup_from = None
+    def stop(*args, **kwargs):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(extension, 'propose', stop)
+    with pytest.raises(KeyboardInterrupt):
+        extension.search(bo, a, out, src, plan, actor, conditions)
+    assert bo.read(out/'manifest.json')['first_zero_warmup_trial'] == 51
+    assert bo.read(out/'critic_warmup_transition.json')['prefix'] == []
+    for number in range(51,101):
+        assert extension.trial_arguments(a, number, 51).critic_warmup_updates == 0
+
+
+@pytest.mark.parametrize('number', [51, 100])
+def test_physical_candidate_worker_skips_warmup_and_keeps_200_updates(tmp_path, monkeypatch, number):
+    from contextlib import nullcontext
+    a = extension.trial_arguments(SimpleNamespace(updates=200, gpu=0, timeout=1, resume_paused=False), number, 51)
+    plan = {'teachers': {task:{'full_body_torque':True} for task in bo.TASKS}}
+    key = [.3,.35,'knee','ankle']
+    monkeypatch.setitem(sys.modules, 'finetune_state', SimpleNamespace(
+        select_candidate=lambda original, design_id: (original, {'structure_key':key})))
+    monkeypatch.setitem(sys.modules, 'robolab.rough_gpu', SimpleNamespace(
+        candidates=lambda *args, **kwargs: [], query_gpus=lambda: [],
+        gpu_lease=lambda *args: nullcontext(None), child_environment=lambda *args: {}))
+    args_seen = []
+    def capture(command, *args):
+        args_seen.append(command)
+        raise KeyboardInterrupt
+    monkeypatch.setattr(bo, 'run_worker', capture)
+    source, actor = tmp_path/'plan', tmp_path/'round5_actor'
+    source.write_text('{}')
+    actor.write_bytes(b'actor')
+    work = tmp_path/'candidate'
+    conditions = bo.read_conditions(bo.PHYSICS_CONDITIONS)
+    with pytest.raises(KeyboardInterrupt):
+        bo.evaluate(a, work, source, plan, actor, 'structure', conditions)
+    command, = args_seen
+    assert '--skip-critic-warmup' in command and command[command.index('--updates')+1] == '200'
+    assert command[command.index('--student')+1] == actor
+    assert bo.read(work/'manifest.json')['native_ppo_settings']['critic_warmup_updates'] == 0
+
+
+def test_pre_physical_transition_receipt_still_validates(tmp_path):
+    path = tmp_path/'manifest.json'
+    bo.freeze(path, dict(historical_trials=50))
+    extension.cutoff_for_search(bo, tmp_path, path, 50, 100, 51)
+    receipt = tmp_path/'critic_warmup_transition.json'
+    saved = bo.read(receipt)
+    saved.update(coordinator_sha256='a30ca50b09a741f0e8a66f66872fabdadfb4c508c4dbb12af8483eb886499f30',
+                 entry_sha256='20bcaa4c174016ec3502325cb74e1a154c807730e1703555692a758b967a8851')
+    receipt.write_text(json.dumps(saved))
+    assert extension.cutoff_for_search(bo, tmp_path, path, 50, 100, None) == 51
+    saved['previous_warmup'] = 2
+    receipt.write_text(json.dumps(saved))
+    with pytest.raises(ValueError):
+        extension.cutoff_for_search(bo, tmp_path, path, 50, 100, None)
+
+
+def test_pending_physical_proposal_is_reused_and_bound_to_model(tmp_path, monkeypatch):
+    a, source, plan, actor, conditions, _, _ = synthetic_initial(tmp_path, monkeypatch)
+    a.surrogate = 'physical-matern'
+    scoring = {'method': bo.ORIGINAL_RPO_FOUR_METRIC_METHOD}
+    a.scoring.write_text(json.dumps(scoring))
+    identity = {'method':'physical-matern', 'descriptor':{'fields':['a']}}
+    monkeypatch.setattr(extension, 'physical_identity', lambda *args: identity)
+    out = tmp_path/'improved'
+    out.mkdir()
+    calls = []
+    def propose(schema, obs, seen, seed, allowed_ankles, *, physical_scoring):
+        assert physical_scoring == scoring
+        calls.append(len(obs))
+        return (.4,.33,'k4','a4'), {'surrogate':'physical-matern'}
+    def interrupt(*args):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(extension, 'propose', propose)
+    for selected in ('physical-matern', None):
+        a.surrogate = selected
+        with pytest.raises(KeyboardInterrupt):
+            extension.search(bo, a, out, source, plan, actor, conditions, prepare=interrupt)
+    assert calls == [50]
+    request = out/'trial_0050/proposal.json'
+    proposal = bo.read(request)
+    assert proposal['search_surrogate_sha256'] == bo.digest(identity)
+    proposal['search_surrogate_sha256'] = 'wrong'
+    request.write_text(json.dumps(proposal))
+    with pytest.raises(ValueError, match='surrogate'):
+        extension.search(bo, a, out, source, plan, actor, conditions, prepare=interrupt)

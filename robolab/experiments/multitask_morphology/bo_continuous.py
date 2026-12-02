@@ -7,6 +7,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 INITIAL_PANEL_SIZE = 50
+# Coordinator/entrypoint byte hashes of the release before the opt-in physical model (LF/CRLF).
+PRE_PHYSICAL_SOURCES = {
+    'a30ca50b09a741f0e8a66f66872fabdadfb4c508c4dbb12af8483eb886499f30':
+        '20bcaa4c174016ec3502325cb74e1a154c807730e1703555692a758b967a8851',
+    '16cae4fcb10c79cabe268038bab2e77f6461fd069d5a27fbdc1b4844ee9f3f94':
+        '29e7356c4941f472b609a761f2d2f5ff7a5e8f924d346d94ecad7f3fa7c8036a',
+}
 # Exact LF and CRLF coordinator identities from pre-quota main b694a15.
 PRE_QUOTA_COORDINATOR_SHA256 = {
     '7753035c3154838158f70c8ac45bd66a1ce7e1edc5807af879b4d6f5bafeff27',
@@ -253,7 +260,24 @@ def verify_quota_prefix(bo, work, start, total, policy, allowed, amendment=None)
             ended = True
     return counts
 
-def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees=None):
+def resolve_surrogate(requested, existing):
+    """Keep legacy output and an explicitly selected physical run disjoint."""
+    if existing is None:
+        return requested or 'legacy'
+    frozen = existing.get('search_surrogate', {}).get('method', 'legacy')
+    if frozen not in ('legacy', 'physical-matern') or requested not in (None, frozen):
+        raise ValueError('Frozen BO surrogate differs; use a separate output directory')
+    return frozen
+
+
+def physical_identity(bo, schema, scoring):
+    from rough_bo.physical_price_gp import search_descriptor
+
+    return dict(method='physical-matern', version=1, descriptor=search_descriptor(schema, scoring),
+                implementation_sha256=bo.sha(bo.REPO/'rough_bo/physical_price_gp.py'))
+
+
+def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees=None, *, physical_scoring=None):
     """Constrained EI, fitted on every observation, over requested motor pairs."""
     from itertools import product
 
@@ -264,8 +288,12 @@ def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees
 
     allowed_ankles = allowed_choices(schema, allowed_ankles)
     allowed_knees = allowed_knee_choices(schema, allowed_knees)
-    model = ConstrainedSurrogate(schema['ranges_m'], schema['knees'], schema['ankles'],
-                                 seed=seed, objective_key='objective')
+    if physical_scoring is None:
+        model = ConstrainedSurrogate(schema['ranges_m'], schema['knees'], schema['ankles'],
+                                     seed=seed, objective_key='objective')
+    else:
+        from rough_bo.physical_price_gp import PriceAwareSurrogate
+        model = PriceAwareSurrogate(schema, physical_scoring, seed=seed)
     # Do not narrow the surrogate's schema or discard excluded-motor evidence.
     # Its EI threshold is the same unrestricted global feasible incumbent.
     model.fit(observations)
@@ -309,22 +337,25 @@ def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees
         if extra_keys:
             proposal_keys += extra_keys
             pool = np.vstack((pool, model.encode([parameters(k) for k in extra_keys])))
-    values = model.acquisition(pool)
-    if not np.isfinite(values).all():
-        raise ValueError('Nonfinite continuous constrained EI')
-    method = 'EI_times_probability_feasible'
-    if model.regressor is None or values.max() <= 1e-16:
-        distance = np.min(np.sum((pool[:, None, :2] - model.X[None, :, :2])**2, axis=-1)
-                          + np.sum(pool[:, None, 2:] != model.X[None, :, 2:], axis=-1), axis=1)
-        _, std, probability = model.predict(pool)
-        values = probability * (1 + distance) if model.regressor is None else probability * (std + 1e-12)
-        method = 'feasibility_exploration' if model.regressor is None else 'EI_underflow_uncertainty_fallback'
+    if physical_scoring is not None:
+        values, method = model.ranked_acquisition(pool)
+    else:
+        values = model.acquisition(pool)
+        if not np.isfinite(values).all():
+            raise ValueError('Nonfinite continuous constrained EI')
+        method = 'EI_times_probability_feasible'
+        if model.regressor is None or values.max() <= 1e-16:
+            distance = np.min(np.sum((pool[:, None, :2] - model.X[None, :, :2])**2, axis=-1)
+                              + np.sum(pool[:, None, 2:] != model.X[None, :, 2:], axis=-1), axis=1)
+            _, std, probability = model.predict(pool)
+            values = probability * (1 + distance) if model.regressor is None else probability * (std + 1e-12)
+            method = 'feasibility_exploration' if model.regressor is None else 'EI_underflow_uncertainty_fallback'
     if not np.isfinite(values).all():
         raise ValueError('Nonfinite continuous acquisition fallback')
     index = int(np.argmax(values))
     mean, std, probability = model.predict(pool[index:index+1])
     result = checked_key(proposal_keys[index], schema, seen)
-    return result, dict(
+    audit = dict(
         method=method, seed=proposal_seed, candidate_pool_size=len(pool),
         global_best_observed_composite_cost=model.best,
         predicted_composite_cost=float(mean[0]) if model.regressor is not None else None,
@@ -338,6 +369,11 @@ def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees
         sobol_points_per_motor_pair=256, bounded_local_refinement=True,
         canonical_length_decimals=10, fit_performance_rows=model.performance_count,
         fit_feasibility_rows=model.feasibility_count)
+    if physical_scoring is not None:
+        price = float(model.price_cost(pool[index:index+1])[0])
+        audit.update(surrogate='physical-matern', exact_price_cost=price,
+                     predicted_motion_cost=float(mean[0])-price if model.regressor is not None else None)
+    return result, audit
 
 def check_separation(history, output):
     old, new = Path(history).resolve(), Path(output).resolve()
@@ -670,6 +706,13 @@ def native_usd_evidence(bo, candidate_root, updates, design_ids):
                            audit_sha256=bo.sha(audit_path), reused=row['reused'])
     return dict(training_session=session_id, checkpoint_receipt_sha256=bo.sha(checkpoint), tasks=tasks)
 
+def trial_arguments(args, trial_number, first_zero):
+    trial = copy(args)
+    if first_zero is not None and trial_number >= first_zero:
+        trial.critic_warmup_updates = 0
+    return trial
+
+
 def cutoff_for_search(bo, work, manifest, start, total, requested):
     """Freeze a change only at the first uncommitted, unstarted candidate."""
     receipt = work/'critic_warmup_transition.json'
@@ -679,6 +722,7 @@ def cutoff_for_search(bo, work, manifest, start, total, requested):
     first = saved['first_zero_warmup_trial'] if requested is None else requested
     if type(first) is not int or not start < first <= total:
         raise ValueError('Critic warmup transition is outside the new trial budget')
+    frozen = bo.read(manifest)
     prefix = []
     for number in range(start+1, first):
         trial = work/f'trial_{number-1:04d}'
@@ -688,9 +732,14 @@ def cutoff_for_search(bo, work, manifest, start, total, requested):
             trial = work/f'trial_{number-1:04d}'
             if (trial/'candidate').exists() or (trial/'observation.json').exists():
                 raise ValueError('Cannot change the Critic warmup of a started candidate')
-    bo.freeze(receipt, dict(first_zero_warmup_trial=first, previous_warmup=10, new_warmup=0,
-                            manifest_sha256=bo.sha(manifest), prefix=prefix,
-                            coordinator_sha256=bo.sha(Path(__file__)), entry_sha256=bo.sha(Path(bo.__file__))))
+    proof = dict(first_zero_warmup_trial=first, previous_warmup=10, new_warmup=0,
+                 manifest_sha256=bo.sha(manifest), prefix=prefix,
+                 coordinator_sha256=bo.sha(Path(__file__)), entry_sha256=bo.sha(Path(bo.__file__)))
+    if saved and 'search_surrogate' not in frozen:
+        coordinator = saved.get('coordinator_sha256')
+        if coordinator in PRE_PHYSICAL_SOURCES and saved.get('entry_sha256') == PRE_PHYSICAL_SOURCES[coordinator]:
+            proof.update(coordinator_sha256=coordinator, entry_sha256=PRE_PHYSICAL_SOURCES[coordinator])
+    bo.freeze(receipt, proof)
     return first
 
 
@@ -702,6 +751,7 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
     a.search_root = work
     manifest_path = work/'manifest.json'
     existing_manifest = bo.read(manifest_path) if manifest_path.is_file() else None
+    surrogate = resolve_surrogate(getattr(a, 'surrogate', None), existing_manifest)
     if existing_manifest is not None and existing_manifest.get('kind') != 'rpo_shared_continuous_bo_search_v2':
         raise ValueError('The existing output belongs to a different BO protocol; choose a new output and --history')
     if (work/'USER_PAUSED').exists() and not a.resume_paused:
@@ -712,8 +762,21 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         raise ValueError('BO requires >=50 total structures with the current 200-update PPO protocol')
     scoring = bo.read(a.scoring)
     scoring_protocol(bo, scoring, conditions)
+    requested = getattr(a, 'no_critic_warmup_from', None)
+    if surrogate == 'physical-matern':
+        if requested not in (None, INITIAL_PANEL_SIZE+1) or (existing_manifest is not None
+                and existing_manifest.get('first_zero_warmup_trial') != INITIAL_PANEL_SIZE+1):
+            raise ValueError('Physical BO requires zero Critic warmup from trial 51')
+        requested = INITIAL_PANEL_SIZE+1
     grid = grid_lookup(bo, donor_plan)
     schema = donor_plan['schema']
+    physical = None
+    if surrogate == 'physical-matern':
+        if scoring['method'] != bo.ORIGINAL_RPO_FOUR_METRIC_METHOD:
+            raise ValueError('Physical BO requires current four-metric scoring')
+        physical = physical_identity(bo, schema, scoring)
+        if existing_manifest is not None and existing_manifest.get('search_surrogate') != physical:
+            raise ValueError('Frozen physical surrogate descriptor or implementation differs')
     if schema['ranges_m'] != {'thigh':[.2,.4], 'calf':[.25,.45]}:
         raise ValueError('Original morphology search schema changed')
     allowed_ankles = allowed_choices(schema,getattr(a,'allowed_ankles',None))
@@ -724,6 +787,8 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
     results, observations, evidence = history_loader(
         bo, a, donor_source, donor_plan, actor, conditions, scoring, grid)
     start = len(results)
+    if physical is not None and start != INITIAL_PANEL_SIZE:
+        raise ValueError('Physical BO starts at trial 51 from the frozen initial 50 measurements')
     if a.trials < start:
         raise ValueError('Total BO trial budget cannot be below imported completed history count')
     legacy_no_quota = (existing_manifest is not None
@@ -757,6 +822,10 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
                     acquisition='sobol_local_refined_global_incumbent_constrained_EI',
                     coordinator_sha256=bo.sha(Path(__file__)),
                     asset_builder_sha256=bo.sha(HERE/'bo_continuous_assets.py'))
+    if physical is not None:
+        manifest['search_surrogate'] = physical
+    elif existing_manifest and existing_manifest.get('coordinator_sha256') in PRE_PHYSICAL_SOURCES:
+        manifest['coordinator_sha256'] = existing_manifest['coordinator_sha256']
     if knee_filter is not None:
         manifest['allowed_knees'] = allowed_knees
     if caps:
@@ -789,8 +858,9 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
             and existing_manifest['original_protocol']['coordinator_sha256'] == '716b3c3ee6350b6bca50ddb869bef4c4a8fdf6fc990509c30af786754b75fb4c'):
         manifest['coordinator_sha256'] = existing_manifest['coordinator_sha256']
         manifest['original_protocol']['coordinator_sha256'] = existing_manifest['original_protocol']['coordinator_sha256']
-    requested = getattr(a, 'no_critic_warmup_from', None)
-    if existing_manifest is None and hasattr(a, 'no_critic_warmup_from') and start < a.trials:
+    if physical is not None:
+        manifest['first_zero_warmup_trial'] = INITIAL_PANEL_SIZE+1
+    elif existing_manifest is None and hasattr(a, 'no_critic_warmup_from') and start < a.trials:
         manifest['first_zero_warmup_trial'] = start+1 if requested is None else requested
     elif existing_manifest and 'first_zero_warmup_trial' in existing_manifest:
         manifest['first_zero_warmup_trial'] = existing_manifest['first_zero_warmup_trial']
@@ -799,7 +869,7 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
             raise ValueError('Frozen Critic warmup boundary changed')
         requested = manifest['first_zero_warmup_trial']
     bo.freeze(manifest_path, manifest)
-    first_zero = cutoff_for_search(bo, work, manifest_path, start, a.trials, requested)
+    first_zero = cutoff_for_search(bo, work, manifest_path, start, a.trials, requested) if start < a.trials else None
     if first_zero is not None:
         print('BO_ZERO_CRITIC_WARMUP_FROM', first_zero, flush=True)
     if pool_amendment is not None:
@@ -837,8 +907,12 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         else:
             if any(trial.iterdir()):
                 raise ValueError('Unexpected uncommitted candidate without a frozen proposal')
-            k, audit = propose(schema, observations, seen, a.seed, allowed_ankles=eligible,
-                               **({'allowed_knees': eligible_knees} if knee_filter is not None or pool_expanded or caps_gate else {}))
+            options = {}
+            if knee_filter is not None or pool_expanded or caps_gate:
+                options['allowed_knees'] = eligible_knees
+            if physical is not None:
+                options['physical_scoring'] = scoring
+            k, audit = propose(schema, observations, seen, a.seed, allowed_ankles=eligible, **options)
             proposal = dict(kind='continuous_bo_proposal_v1', trial_number=i+1,
                             structure_key=list(k), acquisition=audit,
                             existing_grid_design_id=grid[k]['design_ids']['stairs'] if k in grid else None)
@@ -846,6 +920,11 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
                 proposal['ankle_quota'] = gate
             if caps_gate:
                 proposal['motor_caps'] = caps_gate
+            if physical is not None:
+                proposal['search_surrogate_sha256'] = bo.digest(physical)
+        if physical is not None and (proposal.get('search_surrogate_sha256') != bo.digest(physical)
+                or proposal.get('acquisition', {}).get('surrogate') != surrogate):
+            raise ValueError('Frozen proposal surrogate identity differs')
         if (k[2] not in eligible_knees or k[3] not in eligible or proposal['kind'] != 'continuous_bo_proposal_v1'
                 or proposal['trial_number'] != i+1
                 or proposal['existing_grid_design_id'] != (grid[k]['design_ids']['stairs'] if k in grid else None)):
@@ -871,9 +950,7 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
             source, native_plan, design_id = materialize(bo, a, trial, donor_source, donor_plan, k, grid, prepare)
         if native_plan['schema'] != schema or bo.load_plan(source) != native_plan:
             raise ValueError('Candidate preparation changed the original policy encoding')
-        trial_args = copy(a)
-        if first_zero is not None and i+1 >= first_zero:
-            trial_args.critic_warmup_updates = 0
+        trial_args = trial_arguments(a, i+1, first_zero)
         benchmark = candidate_benchmark(bo, trial_args, source, actor)
         if observation.is_file():
             report = verify_candidate(bo, target, benchmark, conditions)

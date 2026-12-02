@@ -20,6 +20,9 @@ DEFAULT_BO_UPDATES = 200
 PREVIOUS_BO_UPDATES = 100
 # Exact LF / CRLF bytes before the CLI separated the five-metric default output.
 PRE_PROFILE_OUTPUT_SHA256 = {
+    # Search CLI extension only, no change to candidate simulation or scoring.
+    '20bcaa4c174016ec3502325cb74e1a154c807730e1703555692a758b967a8851',
+    '29e7356c4941f472b609a761f2d2f5ff7a5e8f924d346d94ecad7f3fa7c8036a',
     'b1abcfd0600e584aec26085690e97296b7181adc58fb91a2cddaebe2dbcb130a',
     'c17f88178350a1989e371da9994cb5ac44b1540f9d7686dbd7d9ccfaf44e068a',
 }
@@ -1196,6 +1199,8 @@ def main(argv=None):
             p.add_argument('--measure-only', action='store_true', default=True,
                            help='Prepare only the 50 measured observations (the only current initialize mode)')
         elif command == 'search':
+            p.add_argument('--surrogate', choices=('legacy', 'physical-matern'),
+                           help='Proposal model; an existing search keeps its frozen model')
             p.add_argument('--scoring', type=Path, help='Frozen scheme B four-metric original-RPO scoring JSON')
             p.add_argument('--seed', type=int, default=42)
             p.add_argument('--trials', type=int, default=100, help='Total evaluations including the original 50 initial observations')
@@ -1301,6 +1306,8 @@ def main(argv=None):
         scoring = read(a.scoring)
         if scoring.get('method') not in ACTIVE_ORIGINAL_RPO_METHODS:
             raise ValueError('Continuous BO requires current four- or five-metric original-RPO ratio scoring; historical scores are read-only')
+        if a.surrogate == 'physical-matern' and scoring['method'] != ORIGINAL_RPO_FOUR_METRIC_METHOD:
+            raise ValueError('Physical BO requires current four-metric scoring')
         if (scoring.get('benchmark', {}).get('ppo_algorithm') != CURRENT_PPO_ALGORITHM or
                 scoring['benchmark'].get('native_ppo_settings') != CURRENT_PPO_SETTINGS or
                 scoring['benchmark'].get('updates') != DEFAULT_BO_UPDATES):
@@ -1340,6 +1347,8 @@ def main(argv=None):
         output_profile = ('four_price' if scoring['method'] == ORIGINAL_RPO_FOUR_METRIC_METHOD
                           else profile_for_method(scoring['method']))
         label = f"search_continuous_{output_profile}_metrics"
+        if a.surrogate == 'physical-matern':
+            label += '_physical_matern'
     elif a.command == 'reference':
         label = 'original_rpo_reference'
     else:
