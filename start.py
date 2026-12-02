@@ -853,7 +853,7 @@ def main(argv=None):
     parser.add_argument('--scoring', type=Path, help='BO：正式四指标（CoT／速度RMSE／姿态角速度RMS／电机价格）原机比值评分文件')
     parser.add_argument('--shared-continuation', type=Path, help='微调、BO 或录像使用的已完成共享策略续轮目录')
     parser.add_argument('--bo-output', type=Path, help='BO：独立连续搜索输出目录')
-    parser.add_argument('--surrogate', choices=('legacy', 'physical-matern'), help='BO 代理模型；物理核使用独立目录')
+    parser.add_argument('--surrogate', choices=('legacy', 'physical-matern', 'categorical-price'), help='BO 代理模型。两种精确价格方法各自使用独立目录')
     parser.add_argument('--no-ankle-quota', action='store_true', help='BO 不限制新增候选的踝电机数量')
     parser.add_argument('--round5-reference', type=Path, help='BO 迁移实验所用的原机微调基准目录')
     parser.add_argument('--trials', type=int, default=100, help='BO：包含固定前50个观测的总结构预算')

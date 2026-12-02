@@ -154,3 +154,53 @@ def test_historical_zero_from_56_against_physical_zero_from_51():
     assert compare.warmup_difference(old, new, 53)['last_trial'] == 53
     assert compare.warmup_difference(old, new, 50) is None
     assert compare.warmup_difference(new, new, 100) is None
+
+
+@pytest.mark.parametrize('baseline_method,baseline_seed,comparison_type,matched', [
+    ('categorical-price', 42, 'exact_price_kernel_comparison', True),
+    ('categorical-price', 17, 'exact_price_kernel_comparison', False),
+    ('legacy', 42, 'historical_legacy_comparison', False),
+])
+def test_comparison_reports_controlled_conditions(tmp_path, monkeypatch, baseline_method,
+                                                 baseline_seed, comparison_type, matched):
+    initial = [dict(design_id=f'd{i}', structure_key=[.2+i/1000, .3, 'k', 'a'], report=str(i),
+                    valid_pairs=1, joint_successes=1, complete_objectives=1, mean_objective=.9)
+               for i in range(50)]
+    reports = [dict(report=str(i), sha256=str(i)) for i in range(50)]
+    protocol = dict(updates=200, ppo_algorithm='pcgrad', source_plan_sha256='plan',
+                    initial_actor_sha256='actor', conditions_sha256='cond', scoring_sha256='score')
+    scoring = dict(benchmark=dict(protocol, reports=reports), conditions_sha256='cond')
+    monkeypatch.setattr(compare, 'read_scoring', lambda path: (scoring, 'score', initial))
+    schema = dict(ranges_m=dict(thigh=[.2,.4], calf=[.25,.45]), knees=['k'], ankles=['a'])
+    for name, method, seed in [('base', baseline_method, baseline_seed), ('new', 'physical-matern', 42)]:
+        folder = tmp_path/name
+        folder.mkdir()
+        history_file = folder/'verified_history_0050.json'
+        history_file.write_text(json.dumps(dict(scoring_sha256='score', records=[
+            dict(design_id=r['design_id'], structure_key=r['structure_key'], report_sha256=str(i))
+            for i, r in enumerate(initial)])))
+        manifest = dict(kind='rpo_shared_continuous_bo_search_v2', historical_trials=50,
+                        total_trials=100, history_sha256=compare.bo.sha(history_file),
+                        original_protocol=dict(protocol, seed=seed), search_schema=schema,
+                        allowed_ankles=['a'], first_zero_warmup_trial=51, ankle_quota_disabled=True,
+                        acquisition='sobol_local_refined_global_incumbent_constrained_EI',
+                        coordinator_sha256='same', asset_builder_sha256='assets')
+        if method != 'legacy':
+            manifest['search_surrogate'] = dict(method=method, version=1,
+                                                implementation_sha256='price-model')
+        else:
+            manifest['first_zero_warmup_trial'] = 56
+        (folder/'manifest.json').write_text(json.dumps(manifest))
+    result = compare.compare_searches(tmp_path/'base', tmp_path/'new', tmp_path/'scoring.json')
+    assert result['comparison_type'] == comparison_type
+    assert result['matched_protocol'] is matched
+    assert result['common_completed_new'] == 0
+    assert result['common_budget_best_cost'] == dict(baseline=.9, improved=.9)
+    settings = result['improved']['protocol']
+    for field in ('initial_actor_sha256', 'source_plan_sha256', 'ppo_algorithm', 'conditions_sha256',
+                  'acquisition', 'ankle_quota_disabled', 'asset_builder_sha256'):
+        assert settings[field] == manifest.get(field, protocol.get(field))
+    if baseline_seed != 42:
+        assert result['protocol_differences']['seed'] == dict(baseline=17, improved=42)
+    if baseline_method == 'legacy':
+        assert result['warmup_difference_planned']['last_trial'] == 55

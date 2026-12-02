@@ -235,7 +235,16 @@ def read_run(root, scoring, score_hash, initial):
         if budget['trials'] != total:
             raise ValueError('Incomplete final budget')
         checked_budget(budget, [*initial, *rows])
+    surrogate = manifest.get('search_surrogate', {})
     settings = dict(total_budget=total, search_schema=schema, seed=protocol['seed'], ppo_updates=protocol['updates'],
+                    ppo_algorithm=protocol['ppo_algorithm'], initial_actor_sha256=protocol['initial_actor_sha256'],
+                    source_plan_sha256=protocol['source_plan_sha256'], conditions_sha256=protocol['conditions_sha256'],
+                    acquisition=manifest.get('acquisition'), coordinator_sha256=manifest.get('coordinator_sha256'),
+                    entry_sha256=protocol.get('coordinator_sha256'), asset_builder_sha256=manifest.get('asset_builder_sha256'),
+                    constrained_gp_sha256=protocol.get('surrogate_sha256'),
+                    exact_price_implementation_sha256=surrogate.get('implementation_sha256'),
+                    exact_price_descriptor_sha256=bo.digest(surrogate['descriptor']) if 'descriptor' in surrogate else None,
+                    ankle_quota_disabled=manifest.get('ankle_quota_disabled', False),
                     critic_zero_from=first_zero, allowed_knees=manifest.get('allowed_knees', schema['knees']),
                     allowed_ankles=manifest['allowed_ankles'], motor_caps=manifest.get('motor_caps'),
                     ankle_quota=manifest.get('ankle_quota'))
@@ -248,7 +257,7 @@ def read_run(root, scoring, score_hash, initial):
                           'original_policy', 'updated_policy')} if amended else None)
     points = curve(initial, rows)
     return dict(directory=str(root), source='verified_archive' if archived else 'search_directory',
-                surrogate=manifest.get('search_surrogate', {}).get('method', 'legacy'),
+                surrogate=surrogate.get('method', 'legacy'),
                 completed_new=len(rows), failed_new=points[-1]['failed_new_trials'], complete=budget is not None,
                 protocol=settings, motor_cap_outcome=check_motor_caps(schema, settings['motor_caps'], rows),
                 curve=points)
@@ -257,8 +266,8 @@ def read_run(root, scoring, score_hash, initial):
 def compare_searches(baseline, improved, scoring_path):
     scoring, sha, initial = read_scoring(scoring_path)
     old = read_run(baseline, scoring, sha, initial)
-    if old['surrogate'] != 'legacy':
-        raise ValueError('Supply the original categorical search as --baseline')
+    if old['surrogate'] not in ('legacy', 'categorical-price'):
+        raise ValueError('Supply a legacy or categorical-price search as --baseline')
     result = dict(scoring_sha256=sha, initial_count=PANEL, baseline=old)
     if improved is not None:
         new = read_run(improved, scoring, sha, initial)
@@ -268,7 +277,11 @@ def compare_searches(baseline, improved, scoring_path):
         budget = min(old['protocol']['total_budget'], new['protocol']['total_budget'])
         result['warmup_difference_planned'] = warmup_difference(old['protocol'], new['protocol'], budget)
         result['warmup_difference_at_common_budget'] = warmup_difference(old['protocol'], new['protocol'], PANEL+n)
-        result.update(improved=new, protocol_differences=protocol_differences(old['protocol'], new['protocol']),
+        differences = protocol_differences(old['protocol'], new['protocol'])
+        comparison = ('exact_price_kernel_comparison' if old['surrogate'] == 'categorical-price'
+                      else 'historical_legacy_comparison')
+        result.update(improved=new, comparison_type=comparison, matched_protocol=not differences,
+                      protocol_differences=differences,
                       common_completed_new=n, common_budget_best_cost=dict(
                           baseline=old['curve'][n]['best_cost'], improved=new['curve'][n]['best_cost']))
     return result
@@ -276,7 +289,7 @@ def compare_searches(baseline, improved, scoring_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--baseline', type=Path, required=True)
+    parser.add_argument('--baseline', type=Path, required=True, help='Categorical-price or historical legacy search')
     parser.add_argument('--improved', type=Path)
     parser.add_argument('--scoring', type=Path, required=True, help='Frozen four-metric scoring.json alongside initial_observations.json and completed.json')
     parser.add_argument('--output', type=Path, help='New JSON file; defaults to stdout')

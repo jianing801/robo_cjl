@@ -609,13 +609,16 @@ def test_resume_cannot_switch_surrogate_in_either_direction():
         extension.resolve_surrogate('legacy', frozen)
     with pytest.raises(ValueError, match='surrogate'):
         extension.resolve_surrogate('physical-matern', {})
+    with pytest.raises(ValueError, match='surrogate'):
+        extension.resolve_surrogate('categorical-price', frozen)
 
 
-def test_formal_physical_candidates_51_to_100_all_skip_warmup(tmp_path, monkeypatch):
+@pytest.mark.parametrize('method', ['physical-matern', 'categorical-price'])
+def test_formal_exact_price_candidates_51_to_100_all_skip_warmup(tmp_path, monkeypatch, method):
     a, src, plan, actor, conditions, _, _ = synthetic_initial(tmp_path, monkeypatch)
-    a.surrogate, a.trials, a.no_critic_warmup_from = 'physical-matern', 100, 56
+    a.surrogate, a.trials, a.no_critic_warmup_from = method, 100, 56
     a.scoring.write_text(json.dumps({'method':bo.ORIGINAL_RPO_FOUR_METRIC_METHOD}))
-    monkeypatch.setattr(extension, 'physical_identity', lambda *args: {'method':'physical-matern'})
+    monkeypatch.setattr(extension, 'exact_price_identity', lambda *args: {'method':method})
     out=tmp_path/'physical'
     out.mkdir()
     with pytest.raises(ValueError, match='51'):
@@ -678,24 +681,25 @@ def test_pre_physical_transition_receipt_still_validates(tmp_path):
         extension.cutoff_for_search(bo, tmp_path, path, 50, 100, None)
 
 
-def test_pending_physical_proposal_is_reused_and_bound_to_model(tmp_path, monkeypatch):
+@pytest.mark.parametrize('method', ['physical-matern', 'categorical-price'])
+def test_pending_price_aware_proposal_is_reused_and_bound_to_model(tmp_path, monkeypatch, method):
     a, source, plan, actor, conditions, _, _ = synthetic_initial(tmp_path, monkeypatch)
-    a.surrogate = 'physical-matern'
+    a.surrogate = method
     scoring = {'method': bo.ORIGINAL_RPO_FOUR_METRIC_METHOD}
     a.scoring.write_text(json.dumps(scoring))
-    identity = {'method':'physical-matern', 'descriptor':{'fields':['a']}}
-    monkeypatch.setattr(extension, 'physical_identity', lambda *args: identity)
+    identity = {'method':method, 'descriptor':{'fields':['a']}}
+    monkeypatch.setattr(extension, 'exact_price_identity', lambda *args: identity)
     out = tmp_path/'improved'
     out.mkdir()
     calls = []
-    def propose(schema, obs, seen, seed, allowed_ankles, *, physical_scoring):
-        assert physical_scoring == scoring
+    def propose(schema, obs, seen, seed, allowed_ankles, *, price_scoring, surrogate):
+        assert price_scoring == scoring and surrogate == method
         calls.append(len(obs))
-        return (.4,.33,'k4','a4'), {'surrogate':'physical-matern'}
+        return (.4,.33,'k4','a4'), {'surrogate':method}
     def interrupt(*args):
         raise KeyboardInterrupt
     monkeypatch.setattr(extension, 'propose', propose)
-    for selected in ('physical-matern', None):
+    for selected in (method, None):
         a.surrogate = selected
         with pytest.raises(KeyboardInterrupt):
             extension.search(bo, a, out, source, plan, actor, conditions, prepare=interrupt)

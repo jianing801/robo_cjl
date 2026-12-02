@@ -18,6 +18,13 @@ DEFAULT_ROOT = REPO/'robolab/logs/multitask_full2500_physical'
 MIGRATED_ROOT = DEFAULT_ROOT.with_name('multitask_full2500_physical_migrated')
 DEFAULT_BO_UPDATES = 200
 PREVIOUS_BO_UPDATES = 100
+# f8368b0 bo_continuous.py to bo.py byte hashes, for LF and CRLF checkouts.
+PHYSICAL_RELEASE_SOURCES = {
+    '3893f7be8a4e963add7fee6ec9fbc14955ced11448db001b0c3f11f90a5dc43e':
+        '6290642d67eecca3b3d9a4f9aa668cf23e2972d19d1c08aa4f865682ba387c72',
+    'a09a8775540bc826cdfc6f8f2481ced3e4c790c3491d3d640af6e700df637f64':
+        'd912a0e6a66b7b7d33281a2af4fbf89935d2c34bad103253f7a5126d5eba4f5a',
+}
 # Exact LF / CRLF bytes before the CLI separated the five-metric default output.
 PRE_PROFILE_OUTPUT_SHA256 = {
     # Search CLI extension only, no change to candidate simulation or scoring.
@@ -128,7 +135,8 @@ def freeze_candidate_manifest(path, identity, *, fixed_reset=False):
     if path.is_file():
         saved = read(path)
         coordinator = saved.get('sources', {}).get('bo.py')
-        if (coordinator in PRE_INGEST_ALIGNMENT_BO_SHA256 | PRE_SHARD_BO_SHA256 | PRE_PROFILE_OUTPUT_SHA256
+        if ((coordinator in PHYSICAL_RELEASE_SOURCES.values()
+             or coordinator in PRE_INGEST_ALIGNMENT_BO_SHA256 | PRE_SHARD_BO_SHA256 | PRE_PROFILE_OUTPUT_SHA256)
                 and saved == dict(identity, sources={**identity['sources'], 'bo.py': coordinator})):
             return
         capture = saved.get('sources', {}).get('bo_capture.py')
@@ -1199,7 +1207,7 @@ def main(argv=None):
             p.add_argument('--measure-only', action='store_true', default=True,
                            help='Prepare only the 50 measured observations (the only current initialize mode)')
         elif command == 'search':
-            p.add_argument('--surrogate', choices=('legacy', 'physical-matern'),
+            p.add_argument('--surrogate', choices=('legacy', 'physical-matern', 'categorical-price'),
                            help='Proposal model; an existing search keeps its frozen model')
             p.add_argument('--scoring', type=Path, help='Frozen scheme B four-metric original-RPO scoring JSON')
             p.add_argument('--seed', type=int, default=42)
@@ -1306,8 +1314,8 @@ def main(argv=None):
         scoring = read(a.scoring)
         if scoring.get('method') not in ACTIVE_ORIGINAL_RPO_METHODS:
             raise ValueError('Continuous BO requires current four- or five-metric original-RPO ratio scoring; historical scores are read-only')
-        if a.surrogate == 'physical-matern' and scoring['method'] != ORIGINAL_RPO_FOUR_METRIC_METHOD:
-            raise ValueError('Physical BO requires current four-metric scoring')
+        if a.surrogate in ('physical-matern', 'categorical-price') and scoring['method'] != ORIGINAL_RPO_FOUR_METRIC_METHOD:
+            raise ValueError('Exact-price BO requires current four-metric scoring')
         if (scoring.get('benchmark', {}).get('ppo_algorithm') != CURRENT_PPO_ALGORITHM or
                 scoring['benchmark'].get('native_ppo_settings') != CURRENT_PPO_SETTINGS or
                 scoring['benchmark'].get('updates') != DEFAULT_BO_UPDATES):
@@ -1347,8 +1355,8 @@ def main(argv=None):
         output_profile = ('four_price' if scoring['method'] == ORIGINAL_RPO_FOUR_METRIC_METHOD
                           else profile_for_method(scoring['method']))
         label = f"search_continuous_{output_profile}_metrics"
-        if a.surrogate == 'physical-matern':
-            label += '_physical_matern'
+        if a.surrogate in ('physical-matern', 'categorical-price'):
+            label += '_' + a.surrogate.replace('-', '_')
     elif a.command == 'reference':
         label = 'original_rpo_reference'
     else:

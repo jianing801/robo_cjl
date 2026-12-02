@@ -260,24 +260,29 @@ def verify_quota_prefix(bo, work, start, total, policy, allowed, amendment=None)
             ended = True
     return counts
 
+EXACT_PRICE_METHODS = ('physical-matern', 'categorical-price')
+
+
 def resolve_surrogate(requested, existing):
     """Keep legacy output and an explicitly selected physical run disjoint."""
+    if requested not in (None, 'legacy', *EXACT_PRICE_METHODS):
+        raise ValueError('Unknown BO surrogate')
     if existing is None:
         return requested or 'legacy'
     frozen = existing.get('search_surrogate', {}).get('method', 'legacy')
-    if frozen not in ('legacy', 'physical-matern') or requested not in (None, frozen):
+    if frozen not in ('legacy', *EXACT_PRICE_METHODS) or requested not in (None, frozen):
         raise ValueError('Frozen BO surrogate differs; use a separate output directory')
     return frozen
 
 
-def physical_identity(bo, schema, scoring):
+def exact_price_identity(bo, schema, scoring, surrogate):
     from rough_bo.physical_price_gp import search_descriptor
 
-    return dict(method='physical-matern', version=1, descriptor=search_descriptor(schema, scoring),
+    return dict(method=surrogate, version=1, descriptor=search_descriptor(schema, scoring),
                 implementation_sha256=bo.sha(bo.REPO/'rough_bo/physical_price_gp.py'))
 
 
-def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees=None, *, physical_scoring=None):
+def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees=None, *, price_scoring=None, surrogate='legacy'):
     """Constrained EI, fitted on every observation, over requested motor pairs."""
     from itertools import product
 
@@ -288,12 +293,14 @@ def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees
 
     allowed_ankles = allowed_choices(schema, allowed_ankles)
     allowed_knees = allowed_knee_choices(schema, allowed_knees)
-    if physical_scoring is None:
+    if (surrogate in EXACT_PRICE_METHODS) != (price_scoring is not None) or surrogate not in ('legacy', *EXACT_PRICE_METHODS):
+        raise ValueError('BO surrogate and frozen price scoring must match')
+    if price_scoring is None:
         model = ConstrainedSurrogate(schema['ranges_m'], schema['knees'], schema['ankles'],
                                      seed=seed, objective_key='objective')
     else:
         from rough_bo.physical_price_gp import PriceAwareSurrogate
-        model = PriceAwareSurrogate(schema, physical_scoring, seed=seed)
+        model = PriceAwareSurrogate(schema, price_scoring, seed=seed, physical=surrogate == 'physical-matern')
     # Do not narrow the surrogate's schema or discard excluded-motor evidence.
     # Its EI threshold is the same unrestricted global feasible incumbent.
     model.fit(observations)
@@ -337,7 +344,7 @@ def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees
         if extra_keys:
             proposal_keys += extra_keys
             pool = np.vstack((pool, model.encode([parameters(k) for k in extra_keys])))
-    if physical_scoring is not None:
+    if price_scoring is not None:
         values, method = model.ranked_acquisition(pool)
     else:
         values = model.acquisition(pool)
@@ -369,9 +376,9 @@ def propose(schema, observations, seen, seed, allowed_ankles=None, allowed_knees
         sobol_points_per_motor_pair=256, bounded_local_refinement=True,
         canonical_length_decimals=10, fit_performance_rows=model.performance_count,
         fit_feasibility_rows=model.feasibility_count)
-    if physical_scoring is not None:
+    if price_scoring is not None:
         price = float(model.price_cost(pool[index:index+1])[0])
-        audit.update(surrogate='physical-matern', exact_price_cost=price,
+        audit.update(surrogate=surrogate, exact_price_cost=price,
                      predicted_motion_cost=float(mean[0])-price if model.regressor is not None else None)
     return result, audit
 
@@ -735,10 +742,13 @@ def cutoff_for_search(bo, work, manifest, start, total, requested):
     proof = dict(first_zero_warmup_trial=first, previous_warmup=10, new_warmup=0,
                  manifest_sha256=bo.sha(manifest), prefix=prefix,
                  coordinator_sha256=bo.sha(Path(__file__)), entry_sha256=bo.sha(Path(bo.__file__)))
-    if saved and 'search_surrogate' not in frozen:
+    if saved and frozen.get('search_surrogate', {}).get('method', 'legacy') in ('legacy', 'physical-matern'):
         coordinator = saved.get('coordinator_sha256')
-        if coordinator in PRE_PHYSICAL_SOURCES and saved.get('entry_sha256') == PRE_PHYSICAL_SOURCES[coordinator]:
-            proof.update(coordinator_sha256=coordinator, entry_sha256=PRE_PHYSICAL_SOURCES[coordinator])
+        sources = bo.PHYSICAL_RELEASE_SOURCES
+        if 'search_surrogate' not in frozen:
+            sources = {**sources, **PRE_PHYSICAL_SOURCES}
+        if coordinator in sources and saved.get('entry_sha256') == sources[coordinator]:
+            proof.update(coordinator_sha256=coordinator, entry_sha256=sources[coordinator])
     bo.freeze(receipt, proof)
     return first
 
@@ -763,20 +773,20 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
     scoring = bo.read(a.scoring)
     scoring_protocol(bo, scoring, conditions)
     requested = getattr(a, 'no_critic_warmup_from', None)
-    if surrogate == 'physical-matern':
+    if surrogate in EXACT_PRICE_METHODS:
         if requested not in (None, INITIAL_PANEL_SIZE+1) or (existing_manifest is not None
                 and existing_manifest.get('first_zero_warmup_trial') != INITIAL_PANEL_SIZE+1):
-            raise ValueError('Physical BO requires zero Critic warmup from trial 51')
+            raise ValueError('Exact-price BO requires zero Critic warmup from trial 51')
         requested = INITIAL_PANEL_SIZE+1
     grid = grid_lookup(bo, donor_plan)
     schema = donor_plan['schema']
-    physical = None
-    if surrogate == 'physical-matern':
+    price_identity = None
+    if surrogate in EXACT_PRICE_METHODS:
         if scoring['method'] != bo.ORIGINAL_RPO_FOUR_METRIC_METHOD:
-            raise ValueError('Physical BO requires current four-metric scoring')
-        physical = physical_identity(bo, schema, scoring)
-        if existing_manifest is not None and existing_manifest.get('search_surrogate') != physical:
-            raise ValueError('Frozen physical surrogate descriptor or implementation differs')
+            raise ValueError('Exact-price BO requires current four-metric scoring')
+        price_identity = exact_price_identity(bo, schema, scoring, surrogate)
+        if existing_manifest is not None and existing_manifest.get('search_surrogate') != price_identity:
+            raise ValueError('Frozen exact-price surrogate descriptor or implementation differs')
     if schema['ranges_m'] != {'thigh':[.2,.4], 'calf':[.25,.45]}:
         raise ValueError('Original morphology search schema changed')
     allowed_ankles = allowed_choices(schema,getattr(a,'allowed_ankles',None))
@@ -787,8 +797,8 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
     results, observations, evidence = history_loader(
         bo, a, donor_source, donor_plan, actor, conditions, scoring, grid)
     start = len(results)
-    if physical is not None and start != INITIAL_PANEL_SIZE:
-        raise ValueError('Physical BO starts at trial 51 from the frozen initial 50 measurements')
+    if price_identity is not None and start != INITIAL_PANEL_SIZE:
+        raise ValueError('Exact-price BO starts at trial 51 from the frozen initial 50 measurements')
     if a.trials < start:
         raise ValueError('Total BO trial budget cannot be below imported completed history count')
     legacy_no_quota = (existing_manifest is not None
@@ -822,10 +832,16 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
                     acquisition='sobol_local_refined_global_incumbent_constrained_EI',
                     coordinator_sha256=bo.sha(Path(__file__)),
                     asset_builder_sha256=bo.sha(HERE/'bo_continuous_assets.py'))
-    if physical is not None:
-        manifest['search_surrogate'] = physical
+    if price_identity is not None:
+        manifest['search_surrogate'] = price_identity
     elif existing_manifest and existing_manifest.get('coordinator_sha256') in PRE_PHYSICAL_SOURCES:
         manifest['coordinator_sha256'] = existing_manifest['coordinator_sha256']
+    if existing_manifest and surrogate in ('legacy', 'physical-matern'):
+        coordinator = existing_manifest.get('coordinator_sha256')
+        if (coordinator in bo.PHYSICAL_RELEASE_SOURCES and bo.PHYSICAL_RELEASE_SOURCES[coordinator]
+                == existing_manifest.get('original_protocol', {}).get('coordinator_sha256')):
+            manifest['coordinator_sha256'] = coordinator
+            manifest['original_protocol']['coordinator_sha256'] = bo.PHYSICAL_RELEASE_SOURCES[coordinator]
     if knee_filter is not None:
         manifest['allowed_knees'] = allowed_knees
     if caps:
@@ -858,7 +874,7 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
             and existing_manifest['original_protocol']['coordinator_sha256'] == '716b3c3ee6350b6bca50ddb869bef4c4a8fdf6fc990509c30af786754b75fb4c'):
         manifest['coordinator_sha256'] = existing_manifest['coordinator_sha256']
         manifest['original_protocol']['coordinator_sha256'] = existing_manifest['original_protocol']['coordinator_sha256']
-    if physical is not None:
+    if price_identity is not None:
         manifest['first_zero_warmup_trial'] = INITIAL_PANEL_SIZE+1
     elif existing_manifest is None and hasattr(a, 'no_critic_warmup_from') and start < a.trials:
         manifest['first_zero_warmup_trial'] = start+1 if requested is None else requested
@@ -910,8 +926,8 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
             options = {}
             if knee_filter is not None or pool_expanded or caps_gate:
                 options['allowed_knees'] = eligible_knees
-            if physical is not None:
-                options['physical_scoring'] = scoring
+            if price_identity is not None:
+                options.update(price_scoring=scoring, surrogate=surrogate)
             k, audit = propose(schema, observations, seen, a.seed, allowed_ankles=eligible, **options)
             proposal = dict(kind='continuous_bo_proposal_v1', trial_number=i+1,
                             structure_key=list(k), acquisition=audit,
@@ -920,9 +936,9 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
                 proposal['ankle_quota'] = gate
             if caps_gate:
                 proposal['motor_caps'] = caps_gate
-            if physical is not None:
-                proposal['search_surrogate_sha256'] = bo.digest(physical)
-        if physical is not None and (proposal.get('search_surrogate_sha256') != bo.digest(physical)
+            if price_identity is not None:
+                proposal['search_surrogate_sha256'] = bo.digest(price_identity)
+        if price_identity is not None and (proposal.get('search_surrogate_sha256') != bo.digest(price_identity)
                 or proposal.get('acquisition', {}).get('surrogate') != surrogate):
             raise ValueError('Frozen proposal surrogate identity differs')
         if (k[2] not in eligible_knees or k[3] not in eligible or proposal['kind'] != 'continuous_bo_proposal_v1'

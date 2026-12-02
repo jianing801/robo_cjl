@@ -37,7 +37,8 @@ def test_search_cli_defaults_to_200_updates_and_routes_to_continuous(tmp_path, m
     assert a.history is None and a.history_budget is None and a.allowed_ankles is None
 
 
-def test_physical_search_uses_separate_output_and_only_four_metrics(tmp_path, monkeypatch):
+@pytest.mark.parametrize('method', ['physical-matern', 'categorical-price'])
+def test_exact_price_search_uses_separate_output_and_only_four_metrics(tmp_path, monkeypatch, method):
     conditions = bo.read_conditions(bo.PHYSICS_CONDITIONS)
     scoring = tmp_path/'scoring.json'
     record = dict(method=bo.ORIGINAL_RPO_FOUR_METRIC_METHOD, conditions_sha256=bo.digest(conditions),
@@ -48,12 +49,12 @@ def test_physical_search_uses_separate_output_and_only_four_metrics(tmp_path, mo
     monkeypatch.setattr(bo, 'search', lambda a, work, *args: paths.append(work))
     args = ['search', '--root', str(tmp_path), '--scoring', str(scoring)]
     bo.main(args)
-    bo.main([*args, '--surrogate', 'physical-matern'])
-    assert paths[0] != paths[1] and 'physical_matern' in paths[1].name
+    bo.main([*args, '--surrogate', method])
+    assert paths[0] != paths[1] and method.replace('-', '_') in paths[1].name
     record['method'] = bo.ORIGINAL_RPO_FIVE_METRIC_METHOD
     scoring.write_text(json.dumps(record))
     with pytest.raises(ValueError, match='four'):
-        bo.main([*args, '--surrogate', 'physical-matern'])
+        bo.main([*args, '--surrogate', method])
 
 
 @pytest.mark.parametrize(('profile', 'legacy', 'expected'), [
