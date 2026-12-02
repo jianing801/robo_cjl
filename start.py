@@ -942,7 +942,7 @@ def main(argv=None):
     if action == 'bo':
         if args.trials < 50 or (args.history_budget is not None and args.history is None):
             parser.error('BO总预算至少50；--history-budget需要--history')
-        command = [sys.executable, '-u', ENTRY/'bo.py', 'search', '--root', root,
+        command = [sys.executable, '-u', ENTRY/'bo_joint.py', 'search', '--root', root,
                    '--gpu', str(args.gpu), '--trials', str(args.trials)]
         for flag, value in (('--scoring', args.scoring), ('--shared-continuation', args.shared_continuation),
                             ('--output', args.bo_output), ('--history', args.history),

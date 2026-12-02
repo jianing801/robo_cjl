@@ -66,6 +66,10 @@ conda run --no-capture-output -n robo_cjl python "$entry/bo.py" reference \
 - 原机及冻结的前 50 个结构在 PPO 随机初始化回合步数计数后，先做 10 次只更新 Critic 的预热（不计入正式预算）。两组新增候选的预热均为 0。每个结构做 **200 次原生 PPO 更新**，每次每环境采 24 步，训练 5 个 epoch、4 个小批/epoch；禁止用近邻结构替代实际提议。
 - 微调后冻结 Actor，固定种子 `20261118`，每任务一条 20 秒试次（50 个结构共 150 条）。评估关闭观测噪声、推力、动力学和初态随机化及动作采样，50 Hz 控制、200 Hz 物理采样（步长 5 ms，每任务 4000 个物理步）。
 
+**正式搜索的三任务并行评估**使用 `bo_joint.py`。每个候选完成 200 代后，在同一张卡上启动一次 Isaac Sim，为同一个冻结 Actor 建立上楼、负重、跑步三个独立场景。每个场景使用自己的资产、初态、指令和任务逻辑。三个场景共用物理时钟，每 5 ms 分任务采样一次。某个任务提前摔倒时，该任务只保存终止前的实际样本，其他任务继续各自的试次。
+
+日志出现 `BO_JOINT_MEASURING` 表示已开始一次联合评估。三份报告和原始轨迹哈希通过校验后，程序写入 `candidate/joint_measurements/accepted.json` 并输出 `BO_JOINT_ACCEPTED`。此标记表示测量有效，任务成败以各自的评估报告为准。重启时继续使用同一个搜索目录。如果旧候选已逐项验收了部分串行测量，程序复用这些证据，补齐剩余任务。新候选的联合评估发生异常时保留错误并停止，处理后可用原命令续跑。
+
 | 任务 | 20 秒工况 | 成功所需最小净行程 |
 |---|---|---:|
 | 上楼 | 从底部平地中央起步，距第一级 1 m，0.5 m/s；级高 7.5 cm，踏面深 30 cm | 2 m |
@@ -143,14 +147,14 @@ common=(search --root "$experiment" --shared-continuation "$continuation"
 型号核实例运行：
 
 ```bash
-conda run --no-capture-output -n robo_cjl python "$entry/bo.py" "${common[@]}" \
+conda run --no-capture-output -n robo_cjl python "$entry/bo_joint.py" "${common[@]}" \
   --surrogate categorical-price --output "$categorical"
 ```
 
 物理核实例运行：
 
 ```bash
-conda run --no-capture-output -n robo_cjl python "$entry/bo.py" "${common[@]}" \
+conda run --no-capture-output -n robo_cjl python "$entry/bo_joint.py" "${common[@]}" \
   --surrogate physical-matern --output "$physical"
 ```
 
@@ -181,7 +185,7 @@ python "$entry/bo_replay_search.py" --panel "$scoring/initial_observations.json"
 ### 旧版直接学习总代价的型号核搜索（历史运行）
 
 ```bash
-conda run --no-capture-output -n robo_cjl python "$entry/bo.py" search \
+conda run --no-capture-output -n robo_cjl python "$entry/bo_joint.py" search \
   --root "$experiment" --shared-continuation "$continuation" \
   --scoring "$scoring/scoring.json" --output "$search" --trials 100 --gpu 0
 ```
@@ -269,7 +273,7 @@ conda run --no-capture-output -n robo_cjl python start.py 微调 \
 
 ## 五指标电机价格对照实验（独立于四指标）
 
-在 `bo.py search` 中省略 `--output` 时，程序读取 `scoring.json` 的方法标识，为新版四指标和五指标分别选择搜索目录。显式提供 `--output` 时使用指定位置。早期版本可能把五指标结果写在四指标默认目录名下；续跑时按清单里的评分哈希识别历史五指标实验，不能仅看目录名判断用了哪套权重。
+在 `bo_joint.py search` 中省略 `--output` 时，程序读取 `scoring.json` 的方法标识，为新版四指标和五指标分别选择搜索目录。显式提供 `--output` 时使用指定位置。早期版本可能把五指标结果写在四指标默认目录名下；续跑时按清单里的评分哈希识别历史五指标实验，不能仅看目录名判断用了哪套权重。
 
 沿用已有50个结构的200代模型与200 Hz原始评估，不重复训练定标结构。以用户确认的《电机候选价格记录》为准，只计算两台膝电机和四台踝电机：总价为 2×膝单价 + 4×踝单价。原机使用10010L和4340P，基准5900元，总价除以5900得到无量纲价格代价。固定分母、单价表、权重、原始评估和原机身份全部写入独立评分文件。没有通过三项任务的结构仍为不可行观测，不产生综合代价。
 
@@ -283,4 +287,4 @@ conda run --no-capture-output -n robo_cjl python start.py 微调 \
 
 三任务总权重仍为0.4/0.3/0.3。价格总权重因此为0.05；原机各任务和综合代价均为1。价格只参与 BO 评分，不进入 PPO 奖励或动作学习。此处为仓库五指标默认权重；已完成五指标对照若另有冻结权重（如价格及扭矩各 0.075 的实验），严格按其原冻结评分复现，不改动历史。新版四指标与五指标分别使用各自评分，价格的计算规则相同。
 
-在同一个已完成50结构的面板目录上，用 `bo.py freeze-scoring --metric-profile five --measurements-root <面板> --original-rpo-reference <原机参考> --output <独立五指标评分目录>` 生成新评分，再用原有 `bo.py search --scoring <五指标评分目录>/scoring.json --output <独立五指标搜索目录> --trials 100`（其余训练、结构库、GPU和参考动作参数与四指标正式入口相同）。不要把不同指标定义或权重的历史综合代价混合用于 BO；两套方案只需复用同一50个初始结构的原始测量并按各自评分生成代价。新增50个候选仍独立200代微调、单种子200 Hz评估。新配置位于 `configs/bo_metric_weights_five.json` 和 `configs/bo_motor_prices_cny.json`。两条实验可分别比较性能、价格和各自代价值；如需公平的交叉比较，使用同一评分口径对两条最终候选集合复算。
+在同一个已完成50结构的面板目录上，用 `bo.py freeze-scoring --metric-profile five --measurements-root <面板> --original-rpo-reference <原机参考> --output <独立五指标评分目录>` 生成新评分，再用原有 `bo_joint.py search --scoring <五指标评分目录>/scoring.json --output <独立五指标搜索目录> --trials 100`（其余训练、结构库、GPU和参考动作参数与四指标正式入口相同）。不要把不同指标定义或权重的历史综合代价混合用于 BO；两套方案只需复用同一50个初始结构的原始测量并按各自评分生成代价。新增50个候选仍独立200代微调、单种子200 Hz评估。新配置位于 `configs/bo_metric_weights_five.json` 和 `configs/bo_motor_prices_cny.json`。两条实验可分别比较性能、价格和各自代价值；如需公平的交叉比较，使用同一评分口径对两条最终候选集合复算。

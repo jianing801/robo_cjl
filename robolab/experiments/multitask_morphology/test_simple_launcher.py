@@ -85,7 +85,7 @@ def test_bo_launcher_passes_continuous_search_options_without_preparing_banks(tm
                    '--history', str(history), '--history-budget', '100', '--trials', '110',
                    '--allowed-ankles', 'DM-J6216P-2EC', '--gpu', '2', '--resume-paused', '--dry-run'])
     (command, options), = commands
-    assert command[2:4] == [str(launcher.ENTRY/'bo.py'), 'search']
+    assert command[2:4] == [str(launcher.ENTRY/'bo_joint.py'), 'search']
     for flag, value in {'--root':tmp_path, '--scoring':score, '--shared-continuation':continuation,
                         '--output':output, '--history':history, '--history-budget':100,
                         '--trials':110, '--allowed-ankles':'DM-J6216P-2EC', '--gpu':2}.items():
