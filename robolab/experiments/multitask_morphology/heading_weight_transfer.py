@@ -158,11 +158,20 @@ def main():
          '-o','ServerAliveCountMax=3','-i',str(a.key),'-p','60767','root@xn-e.suanjiayun.com']
     pause=a.output.parent/'USER_PAUSED'
     if a.action=='pull-panel':return pull_panel(ssh,common,pause)
+    def verify_balanced(value):
+        if (len(value['rows'])!=10 or value['scoring_sha256']!=sha(common/'scoring_equal/scoring.json')
+                or [r['observation']['trial_number'] for r in value['rows']]!=list(range(51,61))):
+            raise ValueError('Balanced fixed-budget identity differs')
+    if a.output.is_file():
+        verify_balanced(read(a.output))
+        return
     wait(ssh,'balanced_ready',pause)
     value=pull_file(ssh,'balanced')
-    if len(value['rows'])!=10 or value['scoring_sha256']!=sha(common/'scoring_equal/scoring.json'):
-        raise ValueError('Balanced fixed-budget identity differs')
-    a.output.write_text(json.dumps(value,indent=2,allow_nan=False)+'\n',encoding='utf8')
+    verify_balanced(value)
+    tmp=a.output.with_suffix('.partial')
+    tmp.write_text(json.dumps(value,indent=2,allow_nan=False)+'\n',encoding='utf8')
+    os.replace(tmp,a.output)
+    print('HEADING_BALANCED_60_SYNC_VERIFIED',flush=True)
 
 if __name__=='__main__':
     main()

@@ -32,6 +32,10 @@ for attempt in 1 2 3; do
     echo "HEADING_PANEL_SYNC_RETRY $attempt"; sleep 30
 done
 [[ "$success" == 1 ]]
+# Collect the equal group's first ten new observations as soon as they exist,
+# even if the sensitivity run lasts longer than the source instance's lease.
+("${transfer[@]}" pull-balanced "${options[@]}" --output "$w/balanced_60.json") &
+balanced_pid=$!
 [[ -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)" ]]
 success=0
 for attempt in 1 2 3; do
@@ -41,5 +45,6 @@ for attempt in 1 2 3; do
     echo "HEADING_SENSITIVITY_RETRY $attempt"; sleep 30
 done
 [[ "$success" == 1 ]]
+wait "$balanced_pid" || true
 "${transfer[@]}" pull-balanced "${options[@]}" --output "$w/balanced_60.json"
 "$py" -B -u "$entry/heading_weight_report.py" --common "$common" --root "$w" --balanced "$w/balanced_60.json"
