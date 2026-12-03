@@ -55,6 +55,10 @@ def measured_round5_input(bo, root, continuation, reference):
     model, metadata = load_student(actor, 'cpu')
     if metadata['ppo_updates'] != 0 or model.schema != plan['schema'] or tuple(plan['schema']['tasks']) != bo.TASKS:
         raise ValueError('The BO starting Actor is not the un-finetuned three-task student')
+    heading_receipt = reference/'heading_reference.json'
+    if heading_receipt.is_file():
+        # The original frozen Actor lineage is independent of the evaluation command.
+        reference = Path(bo.read(heading_receipt)['source_reference']).resolve()
     measured = bo.read(reference/'reference_identity.json')
     benchmark = dict(initial_actor_sha256=complete['student_sha256'], source_plan_sha256=bo.sha(path),
                      updates=bo.DEFAULT_BO_UPDATES, ppo_algorithm=bo.CURRENT_PPO_ALGORITHM,

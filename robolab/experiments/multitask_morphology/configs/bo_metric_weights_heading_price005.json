@@ -1,0 +1,20 @@
+{
+  "stairs": {
+    "cot": 0.3,
+    "forward_rmse_mps": 0.2,
+    "roll_pitch_rms_rad_s": 0.45,
+    "motor_total_price_cny": 0.05
+  },
+  "backpack": {
+    "cot": 0.45,
+    "forward_rmse_mps": 0.3,
+    "roll_pitch_rms_rad_s": 0.2,
+    "motor_total_price_cny": 0.05
+  },
+  "run": {
+    "cot": 0.3,
+    "forward_rmse_mps": 0.45,
+    "roll_pitch_rms_rad_s": 0.2,
+    "motor_total_price_cny": 0.05
+  }
+}

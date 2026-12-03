@@ -11,13 +11,13 @@ import bo
 import bo_joint as joint
 
 
-@pytest.mark.parametrize("subcommand", ["search", "reference"])
+@pytest.mark.parametrize("subcommand", ["search", "initialize", "reference"])
 def test_entry_selects_joint_search_and_restores_native_callable(monkeypatch, subcommand):
     regular = bo.evaluate_native
 
     def cli(argv):
         assert argv == [subcommand]
-        expected = joint.evaluate_native if subcommand == "search" else regular
+        expected = joint.evaluate_native if subcommand in ("search", "initialize") else regular
         assert bo.evaluate_native is expected
         raise KeyboardInterrupt
 
@@ -211,3 +211,18 @@ def test_one_shared_physics_clock_and_one_observation_per_task_and_substep(candi
                             ("--bo-conditions", str(conditions_path)), ("--student", str(actor)),
                             ("--seed", "20261118"), ("--randomization-strength", "0")):
             assert argv[argv.index(flag) + 1] == value
+
+def test_calibration_joint_duration_counted_once(tmp_path):
+    candidate=tmp_path/'design_01'
+    joint=candidate/'joint_measurements/joint_trial'
+    (joint/'logs').mkdir(parents=True)
+    bo.write_new(joint/'logs/exit.json',{'returncode':0,'seconds':3.5})
+    entries={}
+    for task in bo.TASKS:
+        path=candidate/f'measurements/20261118_{task}/joint_trial/native/bo_trials.json'
+        path.parent.mkdir(parents=True)
+        bo.write_new(path,{})
+        entries[task]={'report':str(path),'sha256':bo.sha(path)}
+    bo.write_new(joint.parent/'accepted.json',{'attempt':'joint_trial','measurements':entries})
+    assert bo.calibration_evaluation_timing(tmp_path,list(entries.values()))=={
+        'accepted_measurements':3,'evaluation_seconds':3.5}

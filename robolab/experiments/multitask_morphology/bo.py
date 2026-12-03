@@ -55,6 +55,8 @@ PRE_INGEST_ALIGNMENT_BO_SHA256 = {
     'af10e96ee860c92e62f88f487d19d0d6984b4a32f4bbec27ef5e39f6703d336b',
 }
 PHYSICS_CONDITIONS = HERE/'configs/bo_conditions_physics_step.json'
+HEADING_PHYSICS_CONDITIONS = HERE/'configs/bo_conditions_heading_200hz.json'
+OFFICIAL_200HZ_CONDITIONS = (PHYSICS_CONDITIONS, HEADING_PHYSICS_CONDITIONS)
 FOUR_METRIC_WEIGHTS_PATH = HERE/'configs/bo_metric_weights_four.json'
 FIVE_METRIC_WEIGHTS_PATH = HERE/'configs/bo_metric_weights_five.json'
 MOTOR_PRICES_PATH = HERE/'configs/bo_motor_prices_cny.json'
@@ -156,7 +158,7 @@ def freeze_candidate_manifest(path, identity, *, fixed_reset=False):
 
 
 def official_conditions_path(conditions_sha256):
-    for path in (PHYSICS_CONDITIONS, FORMAL_CONDITIONS, LEGACY_FORMAL_CONDITIONS):
+    for path in (*OFFICIAL_200HZ_CONDITIONS, FORMAL_CONDITIONS, LEGACY_FORMAL_CONDITIONS):
         if digest(read_conditions(path)) == conditions_sha256:
             return path
     raise ValueError('Official BO requires the fixed three-task conditions or the archived three-seed conditions')
@@ -352,6 +354,13 @@ def check_native_measurement(report, path, conditions, *, task, seed, design_id,
                    or (row['status'] == 'success' and row['steps'] != full_count)
                    for row in report['trials'])):
         raise ValueError(f'Incomplete or mismatched BO telemetry: {path}')
+    if conditions.get('heading_control'):
+        audit = read(Path(path).with_name('randomization_audit.json'))['commands']
+        if (audit.get('heading_command') is not True or audit.get('rel_heading_envs') != 1.
+                or audit.get('heading_control_stiffness') != .5
+                or audit['ranges']['heading'] != [0., 0.]
+                or audit['ranges']['ang_vel_z'] != [-.4, .4]):
+            raise ValueError(f'Native heading control did not match the frozen conditions: {path}')
     if any(row.get('reason') == 'outside_stair_course' for row in report['trials']):
         raise ValueError(f'The timed stair course boundary was reached; extend the measurement course: {path}')
     if any(row['status'] not in ('success', 'failure') for row in report['trials']):
@@ -712,17 +721,27 @@ def initial_report(path, evidence, benchmark):
 def calibration_evaluation_timing(work, evidence):
     work = work.resolve()
     measured = {}
+    workers = {}
     for receipt in evidence:
         report = Path(receipt['report']).resolve()
         if not report.is_relative_to(work) or report in measured:
             raise ValueError(f'Duplicate or outside calibration measurement: {report}')
         if sha(report) != receipt['sha256']:
             raise ValueError(f'Calibration measurement changed: {report}')
-        elapsed = read(report.parent.parent/'logs/exit.json')
+        attempt = report.parent.parent
+        worker = attempt/'logs/exit.json'
+        if attempt.name.startswith('joint_'):
+            candidate = report.parents[4]
+            joint = read(candidate/'joint_measurements/accepted.json')
+            if joint['attempt'] != attempt.name or receipt not in joint['measurements'].values():
+                raise ValueError(f'Joint calibration receipt differs: {report}')
+            worker = candidate/'joint_measurements'/attempt.name/'logs/exit.json'
+        elapsed = read(worker)
         if elapsed['returncode'] != 0 or not positive(elapsed['seconds']):
             raise ValueError(f'Missing worker duration for accepted measurement: {report}')
         measured[report] = elapsed['seconds']
-    return dict(accepted_measurements=len(measured), evaluation_seconds=sum(measured.values()))
+        workers[worker] = elapsed['seconds']
+    return dict(accepted_measurements=len(measured), evaluation_seconds=sum(workers.values()))
 
 
 def checked_panel_candidate(work, index, evidence, benchmark, conditions, tuning_panel):
@@ -787,7 +806,7 @@ def checked_measurement_panel(work):
     manifest, evidence = read(manifest_path), read(evidence_path)
     conditions_hash = manifest['conditions_sha256']
     conditions_path = official_conditions_path(conditions_hash)
-    if conditions_path != PHYSICS_CONDITIONS:
+    if conditions_path not in OFFICIAL_200HZ_CONDITIONS:
         raise ValueError('Scoring can only be frozen from completed official 200 Hz measurements')
     conditions = read_conditions(conditions_path)
     keys = calibration_keys()
@@ -824,6 +843,11 @@ def checked_measurement_panel(work):
 
 
 def checked_original_rpo_reference(root, benchmark, conditions):
+    if (Path(root)/'heading_reference.json').is_file():
+        from heading_reference import checked_heading_reference
+        return checked_heading_reference(sys.modules[__name__], root, benchmark, conditions)
+    if conditions.get('heading_control'):
+        raise ValueError('Heading scoring requires a separately evaluated heading-controlled reference')
     if (Path(root)/'reference_identity.json').is_file():
         from prefix_reference import checked_prefix_reference
         return checked_prefix_reference(sys.modules[__name__], root, benchmark, conditions)
@@ -1032,7 +1056,7 @@ def read_search_benchmark(scoring_path, scoring, conditions):
 
 def initialize(a, work, source, plan, actor, conditions):
     """Create the fixed selected-scheme-B measurement panel."""
-    if a.updates != DEFAULT_BO_UPDATES or official_conditions_path(digest(conditions)) != PHYSICS_CONDITIONS:
+    if a.updates != DEFAULT_BO_UPDATES or official_conditions_path(digest(conditions)) not in OFFICIAL_200HZ_CONDITIONS:
         raise ValueError('New BO measurements require the 200-update, fixed 200 Hz protocol')
     keys=calibration_keys()
     lookup={tuple(row['key']):row for row in read(plan['shared_bank'])['structures']}
@@ -1298,7 +1322,7 @@ def main(argv=None):
     conditions_path = a.conditions or PHYSICS_CONDITIONS
     conditions = read_conditions(conditions_path)
     if a.command in ('initialize','evaluate','reference') and (a.updates != DEFAULT_BO_UPDATES or
-            official_conditions_path(digest(conditions)) != PHYSICS_CONDITIONS):
+            official_conditions_path(digest(conditions)) not in OFFICIAL_200HZ_CONDITIONS):
         raise ValueError('New BO measurements require the 200-update, fixed 200 Hz protocol')
     if (getattr(a, 'reuse_finetuned_panel', None) or getattr(a, 'measure_only', False)) and 'measurement_dt_s' not in conditions:
         parser.error('Panel reevaluation and measurement-only calibration require 200 Hz conditions')
@@ -1325,7 +1349,7 @@ def main(argv=None):
             conditions_path = official_conditions_path(scoring['conditions_sha256'])
             conditions = read_conditions(conditions_path)
         if (scoring.get('conditions_sha256') != digest(conditions)
-                or official_conditions_path(digest(conditions)) != PHYSICS_CONDITIONS):
+                or official_conditions_path(digest(conditions)) not in OFFICIAL_200HZ_CONDITIONS):
             raise ValueError('Continuous BO requires the same official 200 Hz conditions as the scoring and measurements')
     a.conditions = conditions_path.resolve()
     continuation = {}

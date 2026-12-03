@@ -114,10 +114,13 @@ def motor_total_price(key, prices):
 def read_conditions(path):
     value = json.loads(Path(path).read_text(encoding='utf8'))
     fields = {'kind', 'duration_s', 'seeds', 'copies', 'tasks'}
-    if (not fields <= value.keys() <= fields | {'reset_mode', 'min_forward_progress_ratio', 'measurement_dt_s'}
+    if (not fields <= value.keys() <= fields | {'reset_mode', 'min_forward_progress_ratio', 'measurement_dt_s', 'heading_control'}
             or ('reset_mode' in value and value['reset_mode'] != 'fixed')
             or value['kind'] != TRIAL_VERSION or set(value['tasks']) != set(TASKS)):
         raise ValueError('Invalid three-task conditions')
+    if 'heading_control' in value and (type(value['heading_control']) is not bool
+            or value.get('reset_mode') != 'fixed' or value.get('measurement_dt_s') != PHYSICS_DT):
+        raise ValueError('Explicit heading control requires fixed 200 Hz measurements')
     if 'measurement_dt_s' in value and value['measurement_dt_s'] != PHYSICS_DT:
         raise ValueError('Physics-step BO measurements require a 5 ms interval')
     if 'min_forward_progress_ratio' in value:

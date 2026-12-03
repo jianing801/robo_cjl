@@ -91,7 +91,7 @@ def evaluate_native(root, plan_path, plan, actor, conditions_path, conditions, g
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if argv[:1] != ['search']:
+    if not argv or argv[0] not in ('search', 'initialize'):
         return bo.main(argv)
     try:
         bo.evaluate_native = evaluate_native

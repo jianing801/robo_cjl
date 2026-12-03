@@ -930,3 +930,41 @@ def test_early_fall_capture_compatibility_preserves_candidate_manifest(tmp_path)
     assert bo.read(path) == old
     with pytest.raises(ValueError, match='Frozen BO identity'):
         bo.freeze_candidate_manifest(path, dict(current, updates=100), fixed_reset=True)
+
+
+@pytest.mark.parametrize("task", ["stairs", "backpack", "run"])
+def test_heading_bo_holds_world_zero_without_clamping_yaw_to_zero(task, monkeypatch):
+    import bo_capture
+    conditions = bo.read_conditions(bo.HEADING_PHYSICS_CONDITIONS)
+    assert bo.official_conditions_path(digest(conditions)) == bo.HEADING_PHYSICS_CONDITIONS
+    assert digest(conditions) != digest(bo.read_conditions(bo.PHYSICS_CONDITIONS))
+    terrains = SimpleNamespace(MeshPlaneTerrainCfg=SimpleNamespace, TerrainGeneratorCfg=SimpleNamespace)
+    monkeypatch.setitem(sys.modules, 'isaaclab', SimpleNamespace(terrains=terrains))
+    monkeypatch.setitem(sys.modules, 'isaaclab.terrains', terrains)
+    monkeypatch.setattr(bo_capture, 'flight_tile', lambda *_: None)
+    command = SimpleNamespace(ranges=SimpleNamespace(), heading_command=False, heading_control_stiffness=1.)
+    cfg = SimpleNamespace(commands=SimpleNamespace(base_velocity=command) if task == 'run' else command,
+        episode_length_s=10., scene=SimpleNamespace(terrain=SimpleNamespace(terrain_type='plane')),
+        scene_context=SimpleNamespace(), events=SimpleNamespace(
+            reset_base=SimpleNamespace(params=dict(pose_range={'yaw':(-.1,.1)},velocity_range={'yaw':(-.1,.1)})),
+            reset_robot_joints=SimpleNamespace(params={})))
+    audit = dict(reset={},commands={})
+    bo_capture.configure_conditions(cfg,task,conditions,20261118,audit)
+    assert command.heading_command and command.rel_heading_envs == 1.
+    assert command.heading_control_stiffness == .5
+    assert command.ranges.heading == (0.,0.)
+    assert command.ranges.ang_vel_z == (-.4,.4)
+    assert command.ranges.lin_vel_y == (0.,0.)
+    assert audit['commands']['heading_command'] is True
+    assert audit['commands']['rel_heading_envs'] == 1.
+
+def test_heading_capture_accepts_native_correction_only_in_heading_conditions():
+    from bo_capture import checked_forward_command
+    commands=np.array([[.5,0.,.2],[.5,0.,-.4]])
+    checked_forward_command(commands,.5,True)
+    with pytest.raises(ValueError):
+        checked_forward_command(commands,.5,False)
+    with pytest.raises(ValueError):
+        checked_forward_command(np.array([[.5,0.,.41]]),.5,True)
+    with pytest.raises(ValueError):
+        checked_forward_command(np.array([[.5,.01,0.]]),.5,True)
