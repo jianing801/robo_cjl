@@ -180,3 +180,17 @@ def test_prefix_checks_frozen_measured_denominators_independently_of_new_scoring
     norm['metrics']['run']['knee_ankle_max_rated_ratio']['inverse'] *= 2.
     with pytest.raises(ValueError, match='normalization'):
         check_archived_normalizer_metrics(bo, norm, pair)
+
+def test_heading_task_weights_change_objective_not_denominators():
+    reference, source = bo.checked_original_rpo_reference(bo.ORIGINAL_RPO_ARCHIVE, protocol(), conditions())
+    heading = bo.read_conditions(bo.HEADING_PHYSICS_CONDITIONS)
+    reference=dict(reference,conditions=heading,conditions_sha256=bo.digest(heading))
+    base=bo.original_rpo_scoring(reference,source,protocol(),{},heading)
+    for values in ((1/3,)*3,(.5,.25,.25),(.25,.5,.25),(.25,.25,.5),(.4,.4,.2),(.4,.2,.4),(.2,.4,.4)):
+        weights=dict(zip(bo.TASKS,values))
+        scoring=bo.original_rpo_scoring(reference,source,protocol(),{},heading,task_weights=weights)
+        assert scoring['task_weights']==weights
+        assert scoring['metrics']==base['metrics']
+        assert bo.objective(reference,scoring)['mean_objective']==pytest.approx(1.)
+    with pytest.raises(ValueError):
+        bo.original_rpo_scoring(reference,source,protocol(),{},heading,task_weights=dict(stairs=.5,backpack=.5,run=.5))

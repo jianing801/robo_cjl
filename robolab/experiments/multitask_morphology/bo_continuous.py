@@ -404,7 +404,6 @@ def scoring_protocol(bo, scoring, conditions):
             or conditions.get('measurement_dt_s') != bo.PHYSICS_DT
             or conditions.get('reset_mode') != 'fixed'
             or bo.scoring_cot_basis(scoring) != bo.ABSOLUTE_COT_BASIS
-            or scoring['task_weights'] != bo.FORMAL_TASK_WEIGHTS
             or len(bo.required_panel_pairs(conditions)) != 1):
         raise ValueError('Continuous extension needs the original fixed 200 Hz reference-ratio BO protocol')
 
@@ -753,6 +752,23 @@ def cutoff_for_search(bo, work, manifest, start, total, requested):
     return first
 
 
+def shared_measurement_trial(bo, cache, group_trial, key, donor_source, actor, conditions, updates):
+    # Task weights are deliberately absent: they never affect the trajectory.
+    identity = dict(kind='heading_exact_measurement_v1', structure_key=list(key),
+                    donor_plan_sha256=bo.sha(donor_source), initial_actor_sha256=bo.sha(actor),
+                    conditions_sha256=bo.digest(conditions), updates=updates, training_seed=20261104,
+                    algorithm=bo.CURRENT_PPO_ALGORITHM, native_settings=bo.candidate_settings(bo.CURRENT_PPO_ALGORITHM, 0),
+                    sources={p.name:bo.sha(p) for p in (Path(bo.__file__), Path(__file__),
+                        HERE/'bo_continuous_assets.py', HERE/'bo_joint.py',
+                        bo.SHARED/'mixed_finetune.py', bo.SHARED/'bo_capture.py', bo.SHARED/'joint_evaluation.py')})
+    token = bo.digest(identity)
+    path = cache/token
+    path.mkdir(parents=True, exist_ok=True)
+    bo.freeze(path/'identity.json', identity)
+    bo.freeze(group_trial/'measurement_cache.json', dict(identity_sha256=token, root=str(path)))
+    return path
+
+
 def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=None):
     """Run continuous BO; imported and already completed evidence stays read-only."""
     if prepare is None:
@@ -772,6 +788,14 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         raise ValueError('BO requires >=50 total structures with the current 200-update PPO protocol')
     scoring = bo.read(a.scoring)
     scoring_protocol(bo, scoring, conditions)
+    cache = getattr(a, 'measurement_cache', None)
+    if cache is not None:
+        cache = Path(cache).resolve()
+        if (not conditions.get('heading_control') or surrogate != 'physical-matern'
+                or a.trials != 60 or getattr(a,'history',None) is not None
+                or not getattr(a,'no_ankle_quota',False) or cache.is_relative_to(work)
+                or work.is_relative_to(cache)):
+            raise ValueError('Shared measurements require independent fresh 60-trial heading sensitivity groups')
     requested = getattr(a, 'no_critic_warmup_from', None)
     if surrogate in EXACT_PRICE_METHODS:
         if requested not in (None, INITIAL_PANEL_SIZE+1) or (existing_manifest is not None
@@ -832,6 +856,8 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
                     acquisition='sobol_local_refined_global_incumbent_constrained_EI',
                     coordinator_sha256=bo.sha(Path(__file__)),
                     asset_builder_sha256=bo.sha(HERE/'bo_continuous_assets.py'))
+    if cache is not None:
+        manifest['measurement_cache'] = str(cache)
     if price_identity is not None:
         manifest['search_surrogate'] = price_identity
     elif existing_manifest and existing_manifest.get('coordinator_sha256') in PRE_PHYSICAL_SOURCES:
@@ -958,17 +984,25 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
             bo.freeze(request, proposal)
         if (work/'USER_PAUSED').exists():
             raise KeyboardInterrupt
-        target = trial/'candidate'
+        material_trial = (shared_measurement_trial(bo,cache,trial,k,donor_source,actor,conditions,a.updates)
+                          if cache is not None else trial)
+        target = material_trial/'candidate'
+        cached = cache is not None and (material_trial/'measurement_completed.json').is_file()
+        if cached:
+            receipt = bo.read(material_trial/'measurement_completed.json')
+            if receipt['report_sha256'] != bo.sha(target/'bo_evaluation.json'):
+                raise ValueError('Shared measurement changed')
+            print('BO_SHARED_MEASUREMENT_REUSED',i+1,material_trial.name,flush=True)
         print('BO_TRIAL', i+1, '/', a.trials, list(k), flush=True)
-        if observation.is_file():
-            source, native_plan, design_id = verify_materialized(bo,trial,donor_source,donor_plan,k,grid)
+        if observation.is_file() or cached:
+            source, native_plan, design_id = verify_materialized(bo,material_trial,donor_source,donor_plan,k,grid)
         else:
-            source, native_plan, design_id = materialize(bo, a, trial, donor_source, donor_plan, k, grid, prepare)
+            source, native_plan, design_id = materialize(bo, a, material_trial, donor_source, donor_plan, k, grid, prepare)
         if native_plan['schema'] != schema or bo.load_plan(source) != native_plan:
             raise ValueError('Candidate preparation changed the original policy encoding')
         trial_args = trial_arguments(a, i+1, first_zero)
         benchmark = candidate_benchmark(bo, trial_args, source, actor)
-        if observation.is_file():
+        if observation.is_file() or cached:
             report = verify_candidate(bo, target, benchmark, conditions)
         else:
             report = bo.evaluate(trial_args, target, source, native_plan, actor, design_id, conditions)
@@ -979,11 +1013,17 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         if k not in grid:
             assets = target/'native_asset_evidence.json'
             checked = native_usd_evidence(bo,target,a.updates,design_ids)
-            if observation.is_file():
+            if observation.is_file() or cached:
                 if bo.read(assets) != checked:
                     raise ValueError('Committed native USD evidence changed')
             else:
                 bo.freeze(assets,checked)
+        if cache is not None:
+            tuning = bo.read(target/'tuning/manifest.json')
+            if tuning['seed'] != 20261104:
+                raise ValueError('Shared measurement training seed differs')
+            bo.freeze(material_trial/'measurement_completed.json',dict(report_sha256=bo.sha(target/'bo_evaluation.json'),
+                    actor_sha256=report['student_sha256']))
         result = dict(proposal, design_id=design_id, evaluation=str(target/'bo_evaluation.json'),
                       **score_report(bo, report, scoring, conditions))
         bo.freeze(observation, result)

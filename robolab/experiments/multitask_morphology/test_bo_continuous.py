@@ -711,3 +711,23 @@ def test_pending_price_aware_proposal_is_reused_and_bound_to_model(tmp_path, mon
     request.write_text(json.dumps(proposal))
     with pytest.raises(ValueError, match='surrogate'):
         extension.search(bo, a, out, source, plan, actor, conditions, prepare=interrupt)
+
+def test_heading_cache_reuses_exact_protocol_across_groups(tmp_path):
+    import bo
+    from bo_continuous import shared_measurement_trial
+    source=tmp_path/'plan.json';source.write_text('{}')
+    actor=tmp_path/'actor.pt';actor.write_bytes(b'actor')
+    cache=tmp_path/'cache'
+    group1=tmp_path/'g1';group1.mkdir()
+    group2=tmp_path/'g2';group2.mkdir()
+    group3=tmp_path/'g3';group3.mkdir()
+    key=(.4,.35,'knee','ankle')
+    conditions=bo.read_conditions(bo.HEADING_PHYSICS_CONDITIONS)
+    first=shared_measurement_trial(bo,cache,group1,key,source,actor,conditions,200)
+    second=shared_measurement_trial(bo,cache,group2,key,source,actor,conditions,200)
+    assert first==second
+    assert bo.read(group1/'measurement_cache.json')==bo.read(group2/'measurement_cache.json')
+    different=shared_measurement_trial(bo,cache,group3,(.4,.36,'knee','ankle'),source,actor,conditions,200)
+    assert different!=first
+    with pytest.raises(ValueError):
+        shared_measurement_trial(bo,cache,group1,(.4,.36,'knee','ankle'),source,actor,conditions,200)

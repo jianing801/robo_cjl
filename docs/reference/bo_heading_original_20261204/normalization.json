@@ -1,0 +1,103 @@
+{
+  "status": "VERIFIED_ORIGINAL_REFERENCE",
+  "reference_sha256": "8f6ddaf13f9736e6623b995c7692d1db1b5293ed36a25035869217cb9c2e060e",
+  "actor_sha256": "8497f80a21decc652f0d16cdfb38ce0243b99808fecdcf7cf360b38937ebb174",
+  "conditions_sha256": "beac153ac778d6f2a2c53ce194d0f9ef7c364c965194b8aafa3ec5ba650fb4d2",
+  "task_weights": {
+    "stairs": 0.3333333333333333,
+    "backpack": 0.3333333333333333,
+    "run": 0.3333333333333333
+  },
+  "metrics": {
+    "stairs": {
+      "cot": {
+        "baseline": 1.3692673963266746,
+        "inverse": 0.7303175425652388,
+        "weight": 0.3,
+        "old_baseline": 1.6339461890458669,
+        "weighted_coefficient": 0.21909526276957167
+      },
+      "forward_rmse_mps": {
+        "baseline": 0.12948283476107625,
+        "inverse": 7.723031410651579,
+        "weight": 0.2,
+        "old_baseline": 0.2135287151828671,
+        "weighted_coefficient": 1.544606282130316
+      },
+      "roll_pitch_rms_rad_s": {
+        "baseline": 0.4528108926460046,
+        "inverse": 2.208427439005477,
+        "weight": 0.45,
+        "old_baseline": 0.4894866422899162,
+        "weighted_coefficient": 0.9937923475524647
+      },
+      "motor_total_price_cny": {
+        "baseline": 5900,
+        "inverse": 0.00016949152542372882,
+        "weight": 0.05,
+        "old_baseline": 5900,
+        "weighted_coefficient": 8.47457627118644e-06
+      }
+    },
+    "backpack": {
+      "cot": {
+        "baseline": 0.8106837722694548,
+        "inverse": 1.2335266033518435,
+        "weight": 0.45,
+        "old_baseline": 0.8805535421994529,
+        "weighted_coefficient": 0.5550869715083296
+      },
+      "forward_rmse_mps": {
+        "baseline": 0.05755292853378527,
+        "inverse": 17.375310439901774,
+        "weight": 0.3,
+        "old_baseline": 0.07827207834246032,
+        "weighted_coefficient": 5.212593131970532
+      },
+      "roll_pitch_rms_rad_s": {
+        "baseline": 0.3506390835941546,
+        "inverse": 2.8519353568623997,
+        "weight": 0.2,
+        "old_baseline": 0.3532552333628596,
+        "weighted_coefficient": 0.5703870713724799
+      },
+      "motor_total_price_cny": {
+        "baseline": 5900,
+        "inverse": 0.00016949152542372882,
+        "weight": 0.05,
+        "old_baseline": 5900,
+        "weighted_coefficient": 8.47457627118644e-06
+      }
+    },
+    "run": {
+      "cot": {
+        "baseline": 0.8497115358091633,
+        "inverse": 1.1768699821730912,
+        "weight": 0.3,
+        "old_baseline": 0.8717647223587466,
+        "weighted_coefficient": 0.35306099465192736
+      },
+      "forward_rmse_mps": {
+        "baseline": 0.2272883976946683,
+        "inverse": 4.399696641547743,
+        "weight": 0.45,
+        "old_baseline": 0.23491149977115516,
+        "weighted_coefficient": 1.9798634886964845
+      },
+      "roll_pitch_rms_rad_s": {
+        "baseline": 0.42620870924818577,
+        "inverse": 2.34626833826075,
+        "weight": 0.2,
+        "old_baseline": 0.4337562533395885,
+        "weighted_coefficient": 0.46925366765215004
+      },
+      "motor_total_price_cny": {
+        "baseline": 5900,
+        "inverse": 0.00016949152542372882,
+        "weight": 0.05,
+        "old_baseline": 5900,
+        "weighted_coefficient": 8.47457627118644e-06
+      }
+    }
+  }
+}

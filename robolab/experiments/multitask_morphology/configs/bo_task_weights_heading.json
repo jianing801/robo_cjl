@@ -1,0 +1,37 @@
+{
+  "equal": {
+    "stairs": 0.3333333333333333,
+    "backpack": 0.3333333333333333,
+    "run": 0.3333333333333333
+  },
+  "stairs_priority": {
+    "stairs": 0.5,
+    "backpack": 0.25,
+    "run": 0.25
+  },
+  "backpack_priority": {
+    "stairs": 0.25,
+    "backpack": 0.5,
+    "run": 0.25
+  },
+  "run_priority": {
+    "stairs": 0.25,
+    "backpack": 0.25,
+    "run": 0.5
+  },
+  "stairs_backpack": {
+    "stairs": 0.4,
+    "backpack": 0.4,
+    "run": 0.2
+  },
+  "stairs_run": {
+    "stairs": 0.4,
+    "backpack": 0.2,
+    "run": 0.4
+  },
+  "backpack_run": {
+    "stairs": 0.2,
+    "backpack": 0.4,
+    "run": 0.4
+  }
+}

@@ -285,9 +285,10 @@ def validate_scoring(value, report):
     if not weights(value['task_weights'], TASKS) or set(value['metrics']) != set(TASKS):
         raise ValueError('Task weights must be nonnegative and sum to one')
     cot_basis = scoring_cot_basis(value)
+    custom_heading_weights = four and ('conditions' not in report or report['conditions'].get('heading_control') is True)
     if ratio and (value.get('domain') != 'simulation' or cot_basis != ABSOLUTE_COT_BASIS
-                 or value['task_weights'] != FORMAL_TASK_WEIGHTS):
-        raise ValueError('Four-metric Original RPO scoring requires absolute mechanical CoT and 0.4/0.3/0.3 task weights')
+                 or (not custom_heading_weights and value['task_weights'] != FORMAL_TASK_WEIGHTS)):
+        raise ValueError('Original RPO scoring requires absolute mechanical CoT and the frozen task-weight protocol')
     if ratio:
         validator = (validate_five_metric_weights if five else validate_four_metric_weights if four
                      else validate_legacy_four_metric_weights)

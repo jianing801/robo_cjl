@@ -907,7 +907,7 @@ def checked_original_rpo_reference(root, benchmark, conditions):
                         report_sha256=sha(path), protocol_sha256=sha(protocol_path))
 
 
-def original_rpo_scoring(reference, source, benchmark, panel, conditions, *, metric_profile='four', metric_weights=None, motor_prices=None):
+def original_rpo_scoring(reference, source, benchmark, panel, conditions, *, metric_profile='four', metric_weights=None, motor_prices=None, task_weights=None):
     expected = required_panel_pairs(conditions)
     check_panel_pairs(reference['pairs'], expected)
     (pair,) = reference['pairs']
@@ -950,13 +950,17 @@ def original_rpo_scoring(reference, source, benchmark, panel, conditions, *, met
                                     metric_profile='four' if ratio else 'three'), weight=weight)
             for name, weight in zip(names, weights, strict=True)
         }
+    if task_weights is None:
+        task_weights = FORMAL_TASK_WEIGHTS
+    elif task_weights != FORMAL_TASK_WEIGHTS and (not four or conditions.get('heading_control') is not True):
+        raise ValueError('Custom task weights require the heading-controlled four-metric protocol')
     scoring = dict(kind=FIVE_METRIC_SCORING_VERSION if five else FOUR_METRIC_SCORING_VERSION if four else
                    LEGACY_FOUR_METRIC_SCORING_VERSION if legacy_four else SCORING_VERSION,
                    method=ORIGINAL_RPO_FIVE_METRIC_METHOD if five else ORIGINAL_RPO_FOUR_METRIC_METHOD if four else
                    ARCHIVED_FOUR_METRIC_METHOD if legacy_four else ORIGINAL_RPO_SCORING_METHOD,
                    domain='simulation',
                    conditions_sha256=digest(conditions), cot_basis=ABSOLUTE_COT_BASIS,
-                   task_weights=FORMAL_TASK_WEIGHTS, metrics=metrics, benchmark=benchmark,
+                   task_weights=dict(task_weights), metrics=metrics, benchmark=benchmark,
                    measurement_panel=panel, original_rpo_reference=source)
     if price_profile:
         scoring['motor_prices_cny'] = motor_prices
@@ -990,7 +994,7 @@ def measurement_panel_source(root):
                 measurements_completed_sha256=sha(root/'measurements_completed.json'))
 
 
-def freeze_original_rpo_scoring(measurements_root, reference_root, output, *, metric_profile='four', metric_weights=None, motor_prices=None):
+def freeze_original_rpo_scoring(measurements_root, reference_root, output, *, metric_profile='four', metric_weights=None, motor_prices=None, task_weights=None):
     if metric_profile == 'legacy_four':
         raise ValueError('Historical four-metric torque scoring is read-only')
     panel, reference_root, output = (Path(path).resolve() for path in (measurements_root, reference_root, output))
@@ -1000,7 +1004,7 @@ def freeze_original_rpo_scoring(measurements_root, reference_root, output, *, me
     reports, _, benchmark, conditions = checked_measurement_panel(panel)
     reference, source = checked_original_rpo_reference(reference_root, benchmark, conditions)
     scoring = original_rpo_scoring(reference, source, benchmark, panel_source, conditions,
-                                   metric_profile=metric_profile, metric_weights=metric_weights, motor_prices=motor_prices)
+                                   metric_profile=metric_profile, metric_weights=metric_weights, motor_prices=motor_prices, task_weights=task_weights)
     candidates = original_rpo_initial_scores(reports, benchmark['reports'], scoring, conditions)
     if measurement_panel_source(panel) != panel_source:
         raise ValueError('Measurement panel changed while freezing Original RPO scoring')
@@ -1046,7 +1050,7 @@ def read_search_benchmark(scoring_path, scoring, conditions):
                 for task, items in scoring['metrics'].items()} if metric_profile in ('four', 'five', 'legacy_four') else None)
     if original_rpo_scoring(reference, source, benchmark, panel_source, conditions,
                             metric_profile=metric_profile, metric_weights=weights,
-                            motor_prices=scoring.get('motor_prices_cny')) != scoring:
+                            motor_prices=scoring.get('motor_prices_cny'), task_weights=scoring['task_weights']) != scoring:
         raise ValueError('Frozen Original RPO scoring differs from the reference and measured panel')
     records = original_rpo_initial_scores(reports, benchmark['reports'], scoring, conditions)
     if read(observations_path) != dict(scoring_sha256=sha(scoring_path), reference_objective=1.0, candidates=records):
@@ -1163,6 +1167,12 @@ def search(a, work, source, plan, actor, conditions):
     a.ppo_algorithm = CURRENT_PPO_ALGORITHM
     from bo_continuous import search as continuous_search
     from bo_continuous_assets import prepare_candidate
+    cache = getattr(a, 'measurement_cache', None)
+    if cache is not None:
+        cache=cache.resolve()
+        with run_lock(cache):
+            return continuous_search(sys.modules[__name__], a, work, source, plan, actor,
+                                     conditions, prepare=prepare_candidate)
     return continuous_search(sys.modules[__name__], a, work, source, plan, actor,
                              conditions, prepare=prepare_candidate)
 
@@ -1243,6 +1253,7 @@ def main(argv=None):
             p.add_argument('--allowed-knees', nargs='+', help='Permitted new knee motor IDs (default: all five)')
             p.add_argument('--no-critic-warmup-from', type=int, metavar='TRIAL',
                            help='First new trial that starts PPO immediately with inherited expert critics')
+            p.add_argument('--measurement-cache', type=Path, help='Shared exact verified measurements across heading sensitivity groups')
             p.add_argument('--no-ankle-quota', action='store_true', help='Disable the formal ankle candidate count quota for this search')
             p.add_argument('--knee-motor-cap', action='append', metavar='MOTOR=MAX', help='Explicit maximum count for new knee observations (no minimum)')
             p.add_argument('--ankle-motor-cap', action='append', metavar='MOTOR=MAX', help='Explicit maximum count for new ankle observations (no minimum)')
@@ -1264,6 +1275,7 @@ def main(argv=None):
                    help='Measured round-5, all-fixed-std, update-200 original RPO reference directory (required)')
     p.add_argument('--metric-profile', choices=('four','five'), default='four',
                    help='Original-RPO four metrics (including price), or five metrics adding torque utilization')
+    p.add_argument('--task-weights', type=Path, help='Task weight JSON for heading-controlled four-metric BO')
     p.add_argument('--metric-weights', type=Path,
                    help='Optional weights JSON for the selected metric profile')
     p.add_argument('--output', type=Path, required=True, help='Separate output directory for original RPO scoring')
@@ -1289,7 +1301,8 @@ def main(argv=None):
             resume_pause(output, a.resume_paused)
             freeze_original_rpo_scoring(work, a.original_rpo_reference, output,
                                         metric_profile=a.metric_profile,
-                                        metric_weights=read(a.metric_weights) if a.metric_weights is not None else None)
+                                        metric_weights=read(a.metric_weights) if a.metric_weights is not None else None,
+                                        task_weights=read(a.task_weights) if a.task_weights is not None else None)
         return
     if a.command == 'ingest':
         write_new(a.output, ingest_measurements(a.spec, a.conditions))
@@ -1308,7 +1321,8 @@ def main(argv=None):
                    for task,items in scoring['metrics'].items()}
         expected = original_rpo_scoring(reference, source, scoring['benchmark'], scoring['measurement_panel'],
                                         report['conditions'], metric_profile=profile_for_method(scoring['method']),
-                                        metric_weights=weights, motor_prices=scoring.get('motor_prices_cny'))
+                                        metric_weights=weights, motor_prices=scoring.get('motor_prices_cny'),
+                                        task_weights=scoring['task_weights'])
         if expected != scoring:
             raise ValueError('Scoring differs from the measured original-RPO normalization')
         print(json.dumps(objective(report, scoring), indent=2, allow_nan=False))
