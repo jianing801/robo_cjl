@@ -1,0 +1,35 @@
+{
+  "task": "amp",
+  "output": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/amp",
+  "first_started_at": "2026-11-20T01:00:18+08:00",
+  "completed_at": "2026-11-20T10:27:16+08:00",
+  "status": "completed",
+  "accumulated_run_seconds": 34017.49651169777,
+  "launch_count": 1,
+  "history_before_timer_unknown": false,
+  "includes_preparation_and_scene_loading": true,
+  "updated_at": "2026-11-20T10:27:16+08:00",
+  "sessions": [
+    {
+      "task": "amp",
+      "root": "/root/sj-tmp/amp-2500",
+      "output": "/root/sj-tmp/amp-2500/experts/amp",
+      "target_updates": 5000,
+      "pid": 2132,
+      "pid_create_time": 1795103040.06,
+      "started_epoch": 1795107618.6492856,
+      "started_at": "2026-11-20T01:00:18+08:00",
+      "started_monotonic": 11697863.894336369,
+      "elapsed_seconds": 34017.49651169777,
+      "updated_epoch": 1795141636.1457973,
+      "status": "completed",
+      "completed_at_start": false,
+      "history_before_timer_unknown": false,
+      "start_source": "start.py",
+      "ended_epoch": 1795141636.1457973
+    }
+  ],
+  "accumulated_run_hms": "09:26:57",
+  "source_host": "suanjiayun",
+  "source_output": "/root/sj-tmp/amp-2500/experts/amp"
+}

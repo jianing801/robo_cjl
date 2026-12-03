@@ -1,0 +1,33 @@
+{
+  "task": "rough-spatial",
+  "output": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/spatial_rough_all2500_20261123_232827_057219",
+  "first_started_at": "2026-11-23T23:28:26+08:00",
+  "completed_at": "2026-11-24T20:42:58+08:00",
+  "status": "completed",
+  "accumulated_run_seconds": 76471.83619403839,
+  "launch_count": 1,
+  "history_before_timer_unknown": false,
+  "includes_preparation_and_scene_loading": true,
+  "updated_at": "2026-11-24T20:42:58+08:00",
+  "sessions": [
+    {
+      "task": "rough-spatial",
+      "root": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated",
+      "output": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/spatial_rough_all2500_20261123_232827_057219",
+      "target_updates": 12000,
+      "pid": 2248271,
+      "pid_create_time": 1795447706.28,
+      "started_epoch": 1795447706.9668658,
+      "started_at": "2026-11-23T23:28:26+08:00",
+      "started_monotonic": 372178.372644182,
+      "elapsed_seconds": 76471.83619403839,
+      "updated_epoch": 1795524178.8030598,
+      "status": "completed",
+      "completed_at_start": false,
+      "history_before_timer_unknown": false,
+      "start_source": "start.py",
+      "ended_epoch": 1795524178.8030598
+    }
+  ],
+  "accumulated_run_hms": "21:14:31"
+}

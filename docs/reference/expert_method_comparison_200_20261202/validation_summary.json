@@ -1,0 +1,21 @@
+{
+  "verified": true,
+  "episodes": 1800,
+  "identity_receipts": 12,
+  "raw_hashes_checked": 300,
+  "reward_trace_batches": 36,
+  "native_urdfs": {
+    "stairs": 100,
+    "backpack": 100,
+    "run": 100
+  },
+  "native_usd": {
+    "stairs": 100,
+    "backpack": 100,
+    "run": 100
+  },
+  "native_reference_directories": 100,
+  "unique_reference_clip_files_checked": 800,
+  "statistics_hash": "3740d298d75d924e2780fee8123de18afe497ccd8b66223c86ff10899f8b567f",
+  "parallel_pilot": true
+}

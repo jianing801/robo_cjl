@@ -1,0 +1,5 @@
+{"it": 5, "section": "rollout", "seconds": {"policy_action": 0.03534403216838837, "sim_step": 6.150350051879882, "process_step": 0.014778367966413498, "rollout_logging": 0.010061792016029355}}
+{"it": 15, "section": "rollout", "seconds": {"policy_action": 0.03376009619235992, "sim_step": 7.020986694335937, "process_step": 0.011900928020477295, "rollout_logging": 0.01022515204548836}}
+{"it": 25, "section": "rollout", "seconds": {"policy_action": 0.03411964797973632, "sim_step": 7.512030548095702, "process_step": 0.0138397761285305, "rollout_logging": 0.01032297596335411}}
+{"it": 35, "section": "rollout", "seconds": {"policy_action": 0.035598464012145996, "sim_step": 7.645273406982421, "process_step": 0.013522879898548128, "rollout_logging": 0.009958208024501801}}
+{"it": 45, "section": "rollout", "seconds": {"policy_action": 0.03607641613483429, "sim_step": 7.5558586730957025, "process_step": 0.014815583884716032, "rollout_logging": 0.010047296047210693}}

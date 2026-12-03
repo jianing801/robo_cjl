@@ -1,0 +1,87 @@
+{
+  "units": "hours unless key ends in _seconds",
+  "method": "combined estimate using rental measured durations, extrapolated durations, and the lower of historical and first-50 extrapolation for spatial tasks",
+  "interpretation": "Exploratory time-cost accounting. The minimum selection may bias totals downward; full training hardware and load differ.",
+  "serial": {
+    "rough_rental_seconds": 218194.13955020905,
+    "backpack_original_total_seconds": 291792.1312417984,
+    "backpack_rental_seconds": 121127.09781646729,
+    "backpack_rental_updates": 6650,
+    "backpack_rental_structures": 1430,
+    "backpack_rental_mean_update_seconds": 2.8600842105263156,
+    "backpack_inferred_group_overhead_seconds": 71.40387259892817,
+    "amp_original_total_seconds": 232554.3568532467,
+    "amp_school_seconds": 88944.38762187958,
+    "amp_rental_structures": 1706,
+    "amp_rental_updates": 3412,
+    "amp_rental_logged_span_hours": 40.16074361218347,
+    "amp_rental_logged_updates": 3412,
+    "amp_max_inter_update_gap_seconds": 110.23,
+    "full_estimate_components": {
+      "rough": 60.61,
+      "backpack": 59.12,
+      "amp": 58.46
+    }
+  },
+  "spatial": {
+    "measured": {
+      "rough": 21.24217672056622,
+      "backpack": 36.969767094386945,
+      "amp": 18.076207945677968
+    },
+    "first_50_extrapolated": {
+      "rough": 29.406389836877352,
+      "backpack": 22.318026891823393,
+      "amp": 24.11738790014144
+    },
+    "selected_components": {
+      "rough": 21.24,
+      "backpack": 22.32,
+      "amp": 18.08
+    }
+  },
+  "hybrid": {
+    "rough_rental_seconds": 82042.52616357803,
+    "amp_rental_seconds": 34017.49651169777,
+    "backpack_first50_relative_model": {
+      "rough": 44.36467763905937,
+      "backpack": 36.18298657530841
+    },
+    "recurring_phase_keys": [
+      "usd_and_scene_config",
+      "create_sim_environment",
+      "verify_routing_geometry",
+      "initialize_runner",
+      "write_manifest",
+      "apply_payload",
+      "motor_audit_and_summary",
+      "scene_teardown",
+      "usd_spawn_and_tags",
+      "layout_and_identity"
+    ],
+    "backpack_over_rough_ratio": 0.8155809644259047,
+    "selected_components": {
+      "rough": 22.79,
+      "backpack": 18.59,
+      "amp": 9.45
+    }
+  },
+  "final_totals": {
+    "serial": 178.19,
+    "spatial": 61.64,
+    "hybrid": 50.83
+  },
+  "source_root": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts",
+  "source_timing_files": {
+    "serial_rough": "serial_rough/provenance/timing.json",
+    "serial_backpack": "serial_backpack/cloud_completed_20261130/provenance/timing.json",
+    "serial_amp_school": "serial_amp/timing.json",
+    "serial_amp_total": "docs/reference/serial_morphology_comparison/amp/summary.json",
+    "spatial_rough": "spatial_rough_all2500_20261123_232827_057219/timing.json",
+    "spatial_backpack": "spatial_backpack_all2500_20261124_225331_232446/timing.json",
+    "spatial_amp": "spatial_amp_all2500_20261122_230808_621822/timing.json",
+    "hybrid_rough": "rough/timing.json",
+    "hybrid_backpack": "backpack/timing.json",
+    "hybrid_amp": "amp/timing.json"
+  }
+}

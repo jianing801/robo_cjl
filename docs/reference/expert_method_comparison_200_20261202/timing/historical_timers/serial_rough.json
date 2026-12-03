@@ -1,0 +1,33 @@
+{
+  "task": "rough-serial",
+  "output": "/root/sj-tmp/rough-2500/experts/serial_rough",
+  "first_started_at": "2026-11-24T23:10:08+08:00",
+  "completed_at": "2026-11-27T11:46:42+08:00",
+  "status": "completed",
+  "accumulated_run_seconds": 218194.13955020905,
+  "launch_count": 1,
+  "history_before_timer_unknown": false,
+  "includes_preparation_and_scene_loading": true,
+  "updated_at": "2026-11-27T11:46:42+08:00",
+  "sessions": [
+    {
+      "task": "rough-serial",
+      "root": "/root/sj-tmp/rough-2500",
+      "output": "/root/sj-tmp/rough-2500/experts/serial_rough",
+      "target_updates": 12000,
+      "pid": 1124,
+      "pid_create_time": 1795533006.12,
+      "started_epoch": 1795533008.4237866,
+      "started_at": "2026-11-24T23:10:08+08:00",
+      "started_monotonic": 32620861.920991648,
+      "elapsed_seconds": 218194.13955020905,
+      "updated_epoch": 1795751202.5633368,
+      "status": "completed",
+      "completed_at_start": false,
+      "history_before_timer_unknown": false,
+      "start_source": "start.py",
+      "ended_epoch": 1795751202.5633368
+    }
+  ],
+  "accumulated_run_hms": "60:36:34"
+}

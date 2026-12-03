@@ -1,0 +1,35 @@
+{
+  "task": "rough",
+  "output": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/rough",
+  "first_started_at": "2026-11-19T21:48:13+08:00",
+  "completed_at": "2026-11-20T20:35:36+08:00",
+  "status": "completed",
+  "accumulated_run_seconds": 82042.52616357803,
+  "launch_count": 1,
+  "history_before_timer_unknown": false,
+  "includes_preparation_and_scene_loading": true,
+  "updated_at": "2026-11-20T20:35:36+08:00",
+  "sessions": [
+    {
+      "task": "rough",
+      "root": "/root/sj-tmp/rough-2500",
+      "output": "/root/sj-tmp/rough-2500/experts/rough",
+      "target_updates": 12000,
+      "pid": 4452,
+      "pid_create_time": 1795095970.74,
+      "started_epoch": 1795096093.9979963,
+      "started_at": "2026-11-19T21:48:13+08:00",
+      "started_monotonic": 11686339.243046725,
+      "elapsed_seconds": 82042.52616357803,
+      "updated_epoch": 1795178136.52416,
+      "status": "completed",
+      "completed_at_start": false,
+      "history_before_timer_unknown": false,
+      "start_source": "start.py",
+      "ended_epoch": 1795178136.52416
+    }
+  ],
+  "accumulated_run_hms": "22:47:22",
+  "source_host": "suanjiayun",
+  "source_output": "/root/sj-tmp/rough-2500/experts/rough"
+}

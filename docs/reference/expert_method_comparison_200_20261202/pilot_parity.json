@@ -1,0 +1,47 @@
+{
+  "comparisons": [
+    {
+      "task": "stairs",
+      "number": 1,
+      "joint": 38.854152833577245,
+      "independent": 38.854152833577245,
+      "passed": true
+    },
+    {
+      "task": "stairs",
+      "number": 2,
+      "joint": 40.79827540088445,
+      "independent": 40.79827540088445,
+      "passed": true
+    },
+    {
+      "task": "backpack",
+      "number": 1,
+      "joint": 44.72295294934884,
+      "independent": 44.72295294934884,
+      "passed": true
+    },
+    {
+      "task": "backpack",
+      "number": 2,
+      "joint": 45.85855248849839,
+      "independent": 45.85855248849839,
+      "passed": true
+    },
+    {
+      "task": "run",
+      "number": 1,
+      "joint": 46.44061468914151,
+      "independent": 46.44061468914151,
+      "passed": true
+    },
+    {
+      "task": "run",
+      "number": 2,
+      "joint": 46.50618020631373,
+      "independent": 46.50618020631373,
+      "passed": true
+    }
+  ],
+  "parallel_verified": true
+}

@@ -1,0 +1,33 @@
+{
+  "task": "backpack-spatial",
+  "output": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/spatial_backpack_all2500_20261124_225331_232446",
+  "first_started_at": "2026-11-24T22:53:31+08:00",
+  "completed_at": "2026-11-26T11:51:42+08:00",
+  "status": "completed",
+  "accumulated_run_seconds": 133091.161539793,
+  "launch_count": 1,
+  "history_before_timer_unknown": false,
+  "includes_preparation_and_scene_loading": true,
+  "updated_at": "2026-11-26T11:51:42+08:00",
+  "sessions": [
+    {
+      "task": "backpack-spatial",
+      "root": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated",
+      "output": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/spatial_backpack_all2500_20261124_225331_232446",
+      "target_updates": 12000,
+      "pid": 3962829,
+      "pid_create_time": 1795532010.47,
+      "started_epoch": 1795532011.1329424,
+      "started_at": "2026-11-24T22:53:31+08:00",
+      "started_monotonic": 456482.538720379,
+      "elapsed_seconds": 133091.161539793,
+      "updated_epoch": 1795665102.2944822,
+      "status": "completed",
+      "completed_at_start": false,
+      "history_before_timer_unknown": false,
+      "start_source": "start.py",
+      "ended_epoch": 1795665102.2944822
+    }
+  ],
+  "accumulated_run_hms": "36:58:11"
+}

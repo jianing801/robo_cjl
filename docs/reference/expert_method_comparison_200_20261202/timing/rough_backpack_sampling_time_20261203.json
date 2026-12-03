@@ -1,0 +1,134 @@
+{
+  "hybrid_rough": {
+    "task_run": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/rough",
+    "sessions": [
+      {
+        "pid": 65864,
+        "gpu": "0",
+        "accepted": 12000,
+        "log": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/rough/attempts/session_20261119_230437_596715/train/stdout.log"
+      }
+    ],
+    "excluded_noncommitted_updates": 0,
+    "steps": 24,
+    "envs": 4096,
+    "stats": {
+      "first50": {
+        "n": 50,
+        "mean": 5.78178,
+        "median": 5.9665,
+        "sum": 289.08899999999994,
+        "learn_mean": 0.75424
+      },
+      "all": {
+        "n": 12000,
+        "mean": 3.5935341666666667,
+        "median": 3.452,
+        "sum": 43122.41000000005,
+        "learn_mean": 0.75563875
+      }
+    }
+  },
+  "hybrid_backpack": {
+    "task_run": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/backpack",
+    "sessions": [
+      {
+        "pid": 2184298,
+        "gpu": "1",
+        "accepted": 750,
+        "log": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/backpack/attempts/session_20261119_120455_792331/train/stdout.log"
+      },
+      {
+        "pid": 2602332,
+        "gpu": "4",
+        "accepted": 9750,
+        "log": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/backpack/attempts/session_20261119_173642_880376/train/stdout.log"
+      },
+      {
+        "pid": 2855626,
+        "gpu": "3",
+        "accepted": 1500,
+        "log": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/backpack/attempts/session_20261120_230123_725998/train/stdout.log"
+      }
+    ],
+    "excluded_noncommitted_updates": 1,
+    "steps": 24,
+    "envs": 4096,
+    "stats": {
+      "first50": {
+        "n": 50,
+        "mean": 8.70994,
+        "median": 8.658999999999999,
+        "sum": 435.49700000000007,
+        "learn_mean": 0.3947
+      },
+      "all": {
+        "n": 12000,
+        "mean": 6.7577049166666665,
+        "median": 6.319,
+        "sum": 81092.45899999951,
+        "learn_mean": 0.3783275
+      }
+    }
+  },
+  "spatial_rough": {
+    "task_run": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/spatial_rough_all2500_20261123_232827_057219",
+    "sessions": [
+      {
+        "pid": 2286123,
+        "gpu": "2",
+        "accepted": 12000,
+        "log": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/spatial_rough_all2500_20261123_232827_057219/attempts/session_20261123_233011_286148/train/stdout.log"
+      }
+    ],
+    "excluded_noncommitted_updates": 0,
+    "steps": 24,
+    "envs": 4096,
+    "stats": {
+      "first50": {
+        "n": 50,
+        "mean": 7.4911,
+        "median": 7.516,
+        "sum": 374.555,
+        "learn_mean": 0.82386
+      },
+      "all": {
+        "n": 12000,
+        "mean": 4.815765916666667,
+        "median": 4.641,
+        "sum": 57789.19100000018,
+        "learn_mean": 0.74711075
+      }
+    }
+  },
+  "spatial_backpack": {
+    "task_run": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/spatial_backpack_all2500_20261124_225331_232446",
+    "sessions": [
+      {
+        "pid": 3970852,
+        "gpu": "2",
+        "accepted": 12000,
+        "log": "/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated/experts/spatial_backpack_all2500_20261124_225331_232446/attempts/session_20261124_225422_092322/train/stdout.log"
+      }
+    ],
+    "excluded_noncommitted_updates": 0,
+    "steps": 24,
+    "envs": 4096,
+    "stats": {
+      "first50": {
+        "n": 50,
+        "mean": 15.4209,
+        "median": 15.3045,
+        "sum": 771.0450000000001,
+        "learn_mean": 0.48168
+      },
+      "all": {
+        "n": 12000,
+        "mean": 10.153859666666667,
+        "median": 8.2925,
+        "sum": 121846.31599999986,
+        "learn_mean": 0.3838183333333333
+      }
+    }
+  }
+}
