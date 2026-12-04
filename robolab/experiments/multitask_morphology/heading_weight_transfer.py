@@ -25,17 +25,22 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-def status(root):
+def digest(value):
+    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+
+
+def status(root, panel=None):
+    panel = panel or root/'panel'
     scoring=root/'scoring_equal/scoring.json'
     search=root/'search_equal'
     done=sorted(search.glob('trial_*/observation.json'))
     first=search/'trial_0050/candidate/tuning/mean_reward.csv'
-    ready=(root/'panel/measurements_completed.json').is_file() and scoring.is_file() and first.is_file()
+    ready=(panel/'measurements_completed.json').is_file() and scoring.is_file() and first.is_file()
     if ready:
         value=read(scoring)
         ready=value['task_weights']==dict.fromkeys(('stairs','backpack','run'),1/3) and len(first.read_text().splitlines())>1
     return dict(ready=ready,balanced_ready=len(done)>=10,completed=len(done),
-                paused=any((root/p).exists() for p in ('USER_PAUSED','panel/USER_PAUSED','search_equal/USER_PAUSED')))
+                paused=any(p.exists() for p in (root/'USER_PAUSED',panel/'USER_PAUSED',search/'USER_PAUSED')))
 
 
 def selection(root):
@@ -58,6 +63,7 @@ def manifest(root):
 
 
 def balanced(root):
+    scoring=read(root/'scoring_equal/scoring.json')
     rows=[]
     for i in range(50,60):
         trial=root/'search_equal'/f'trial_{i:04d}'
@@ -66,17 +72,19 @@ def balanced(root):
         if p.resolve()!=p or p.parent!=trial/'candidate' or observation['trial_number']!=i+1:
             raise ValueError('Balanced search observation identity differs')
         report=read(p)
-        if observation['structure_key']!=report['candidate']['structure_key'] or not report['conditions']['heading_control']:
+        if (observation['structure_key']!=report['candidate']['structure_key']
+                or report['conditions_sha256']!=scoring['conditions_sha256']
+                or digest(report['conditions'])!=scoring['conditions_sha256']):
             raise ValueError('Balanced evaluation protocol differs')
         rows.append(dict(observation=observation,report_sha256=sha(p),tasks=report['pairs'][0]['tasks']))
     return dict(scoring_sha256=sha(root/'scoring_equal/scoring.json'),rows=rows)
 
 
-def export(root):
+def export(root, panel=None):
     command=os.environ.get('SSH_ORIGINAL_COMMAND','')
     if command=='status':
-        print(json.dumps(status(root)));return
-    state=status(root)
+        print(json.dumps(status(root, panel)));return
+    state=status(root, panel)
     if command=='balanced' and state['balanced_ready']:
         print(json.dumps(balanced(root),allow_nan=False));return
     if not state['ready'] or command not in ('manifest','pack'):
@@ -147,12 +155,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('action',choices=('export','pull-panel','pull-balanced'))
     p.add_argument('--common',type=Path,required=True)
+    p.add_argument('--panel',type=Path,help='Verified panel path, required for a standalone restored-panel export')
     p.add_argument('--key',type=Path)
     p.add_argument('--known-hosts',type=Path)
     p.add_argument('--output',type=Path)
     a=p.parse_args()
     common=a.common.resolve()
-    if a.action=='export':return export(common)
+    if a.action=='export':return export(common,a.panel.resolve() if a.panel else None)
     ssh=['ssh','-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes',
          '-o','UserKnownHostsFile='+str(a.known_hosts),'-o','ConnectTimeout=15','-o','ServerAliveInterval=15',
          '-o','ServerAliveCountMax=3','-i',str(a.key),'-p','60767','root@xn-e.suanjiayun.com']

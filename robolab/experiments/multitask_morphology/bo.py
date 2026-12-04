@@ -952,8 +952,8 @@ def original_rpo_scoring(reference, source, benchmark, panel, conditions, *, met
         }
     if task_weights is None:
         task_weights = FORMAL_TASK_WEIGHTS
-    elif task_weights != FORMAL_TASK_WEIGHTS and (not four or conditions.get('heading_control') is not True):
-        raise ValueError('Custom task weights require the heading-controlled four-metric protocol')
+    elif task_weights != FORMAL_TASK_WEIGHTS and not four:
+        raise ValueError('Custom task weights require the official four-metric protocol')
     scoring = dict(kind=FIVE_METRIC_SCORING_VERSION if five else FOUR_METRIC_SCORING_VERSION if four else
                    LEGACY_FOUR_METRIC_SCORING_VERSION if legacy_four else SCORING_VERSION,
                    method=ORIGINAL_RPO_FIVE_METRIC_METHOD if five else ORIGINAL_RPO_FOUR_METRIC_METHOD if four else

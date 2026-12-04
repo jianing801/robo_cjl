@@ -731,3 +731,20 @@ def test_heading_cache_reuses_exact_protocol_across_groups(tmp_path):
     assert different!=first
     with pytest.raises(ValueError):
         shared_measurement_trial(bo,cache,group1,(.4,.36,'knee','ankle'),source,actor,conditions,200)
+
+
+@pytest.mark.parametrize('condition_file', [bo.HEADING_PHYSICS_CONDITIONS, bo.PHYSICS_CONDITIONS])
+def test_shared_sensitivity_search_accepts_official_200hz_conditions(tmp_path, monkeypatch, condition_file):
+    a, source, plan, actor, _, _, _ = synthetic_initial(tmp_path, monkeypatch)
+    a.surrogate = 'physical-matern'
+    a.trials = 60
+    a.no_ankle_quota = True
+    a.measurement_cache = tmp_path/'cache'
+    conditions = bo.read_conditions(condition_file)
+    monkeypatch.setattr(extension, 'scoring_protocol', lambda *args: None)
+    def reached_grid(*args):
+        raise KeyboardInterrupt('accepted compatible cache')
+    monkeypatch.setattr(extension, 'grid_lookup', reached_grid)
+    out = tmp_path/'fresh';out.mkdir()
+    with pytest.raises(KeyboardInterrupt, match='accepted compatible cache'):
+        extension.search(bo, a, out, source, plan, actor, conditions)

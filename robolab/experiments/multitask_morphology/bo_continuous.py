@@ -791,11 +791,12 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
     cache = getattr(a, 'measurement_cache', None)
     if cache is not None:
         cache = Path(cache).resolve()
-        if (not conditions.get('heading_control') or surrogate != 'physical-matern'
+        if (bo.official_conditions_path(bo.digest(conditions)) not in bo.OFFICIAL_200HZ_CONDITIONS
+                or surrogate != 'physical-matern'
                 or a.trials != 60 or getattr(a,'history',None) is not None
                 or not getattr(a,'no_ankle_quota',False) or cache.is_relative_to(work)
                 or work.is_relative_to(cache)):
-            raise ValueError('Shared measurements require independent fresh 60-trial heading sensitivity groups')
+            raise ValueError('Shared measurements require independent fresh official 200 Hz 60-trial sensitivity groups')
     requested = getattr(a, 'no_critic_warmup_from', None)
     if surrogate in EXACT_PRICE_METHODS:
         if requested not in (None, INITIAL_PANEL_SIZE+1) or (existing_manifest is not None

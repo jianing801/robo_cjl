@@ -44,7 +44,8 @@ def row(number,item,tasks,scoring):
     return result
 
 
-def collect(common,root,name,balanced):
+def collect(common,root,name,balanced,panel=None):
+    panel=panel or common/'panel'
     group=root/'groups'/name
     score_dir=common/'scoring_equal' if name=='equal' else group/'scoring'
     scoring=bo.read(score_dir/'scoring.json')
@@ -53,7 +54,10 @@ def collect(common,root,name,balanced):
         raise ValueError('Wrong initial scoring')
     rows=[]
     for n,item in enumerate(init['candidates'],1):
-        report=bo.read(common/'panel'/f'design_{n:02d}'/'bo_evaluation.json')
+        report=bo.read(panel/f'design_{n:02d}'/'bo_evaluation.json')
+        if (report['conditions_sha256']!=scoring['conditions_sha256']
+                or bo.digest(report['conditions'])!=scoring['conditions_sha256']):
+            raise ValueError('Initial measurement conditions differ')
         rows.append(row(n,item,report['pairs'][0]['tasks'],scoring))
     if name=='equal':
         evidence=bo.read(balanced)
@@ -69,6 +73,9 @@ def collect(common,root,name,balanced):
         for n,item in enumerate(budget['candidates'][50:],51):
             obs=bo.read(group/'search'/f'trial_{n-1:04d}'/'observation.json')
             report=bo.read(Path(item['evaluation']))
+            if (report['conditions_sha256']!=scoring['conditions_sha256']
+                    or bo.digest(report['conditions'])!=scoring['conditions_sha256']):
+                raise ValueError('Sensitivity measurement conditions differ')
             if obs['trial_number']!=n or obs['structure_key']!=item['structure_key'] or obs['mean_objective']!=item['mean_objective']:
                 raise ValueError('Sensitivity observation differs')
             rows.append(row(n,item,report['pairs'][0]['tasks'],scoring))
@@ -110,12 +117,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--common',type=Path,required=True)
     p.add_argument('--root',type=Path,required=True)
+    p.add_argument('--panel',type=Path,help='Verified measurement panel at its original absolute path')
     p.add_argument('--balanced',type=Path,required=True)
     a=p.parse_args()
     out=a.root/'report';out.mkdir(exist_ok=True)
     groups={};best=[]
     for name in NAMES:
-        rows,scoring=collect(a.common,a.root,name,a.balanced)
+        rows,scoring=collect(a.common,a.root,name,a.balanced,a.panel)
         groups[name]=rows
         ranks=sorted(rows,key=lambda r:(not r['success'],r['objective'] if r['success'] else math.inf))
         table(out/(name+'_ranking.csv'),[dict(rank=i+1 if r['success'] else None,**r) for i,r in enumerate(ranks)])

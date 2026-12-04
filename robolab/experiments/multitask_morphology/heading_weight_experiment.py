@@ -1,10 +1,7 @@
 """Run the equal-weight formal search or the six fixed-budget sensitivity searches."""
 import argparse
-import csv
-import json
 from pathlib import Path
 import shutil
-import sys
 
 import bo
 import bo_joint
@@ -64,15 +61,15 @@ def group_paths(mode, root, name):
 def run_group(a, name, weights, prepared=False):
     task_file, scoring, search=group_paths(a.mode,a.output,name)
     bo.freeze(task_file,weights)
-    bo.main(['freeze-scoring','--measurements-root',str(a.common/'panel'),
-             '--original-rpo-reference',str(a.common/'reference'),'--metric-profile','four',
+    bo.main(['freeze-scoring','--measurements-root',str(a.panel),
+             '--original-rpo-reference',str(a.reference),'--metric-profile','four',
              '--metric-weights',str(METRIC_CONFIG),'--task-weights',str(task_file),'--output',str(scoring)])
     if a.cleanup_legacy and not prepared:
-        cleanup_old_measurements(a.common/'panel',a.output)
+        cleanup_old_measurements(a.panel,a.output)
     check_pause(a.output)
     budget=100 if a.mode=='equal' else 60
     args=['search','--root',str(a.root),'--shared-continuation',str(a.root/'shared_policy_round5'),
-        '--round5-reference',str(a.common/'reference'),'--conditions',str(bo.HEADING_PHYSICS_CONDITIONS),
+        '--round5-reference',str(a.reference),'--conditions',str(a.conditions),
         '--updates','200','--scoring',str(scoring/'scoring.json'),'--output',str(search),
         '--trials',str(budget),'--seed','42','--surrogate','physical-matern','--no-ankle-quota',
         '--no-critic-warmup-from','51','--gpu',str(a.gpu),'--reference-python',str(a.reference_python),
@@ -92,7 +89,10 @@ def run_group(a, name, weights, prepared=False):
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode',choices=('equal','sensitivity'),required=True)
-    p.add_argument('--common',type=Path,required=True,help='Folder with the verified heading original and measurement panel')
+    p.add_argument('--common',type=Path,required=True,help='Common experiment directory for reporting and default panel/reference')
+    p.add_argument('--panel',type=Path,help='Verified measurement panel, retained at its original absolute path')
+    p.add_argument('--reference',type=Path,help='Verified original RPO reference, retained at its original absolute path')
+    p.add_argument('--conditions',type=Path,default=bo.HEADING_PHYSICS_CONDITIONS,help='Official 200 Hz conditions (default: historical heading protocol)')
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--root',type=Path,required=True,help='Shared 2500-structure bank')
     p.add_argument('--reference-python',type=Path,required=True)
@@ -100,6 +100,15 @@ def main(argv=None):
     p.add_argument('--cleanup-legacy',action='store_true')
     a=p.parse_args(argv)
     a.common,a.output,a.root=(v.resolve() for v in (a.common,a.output,a.root))
+    a.panel=(a.panel or a.common/'panel').resolve()
+    a.reference=(a.reference or a.common/'reference').resolve()
+    a.conditions=a.conditions.resolve()
+    conditions=bo.read_conditions(a.conditions)
+    if (bo.official_conditions_path(bo.digest(conditions)) not in bo.OFFICIAL_200HZ_CONDITIONS
+            or bo.read(a.panel/'manifest.json')['conditions_sha256']!=bo.digest(conditions)):
+        p.error('Conditions must match the verified official 200 Hz measurement panel')
+    if a.cleanup_legacy and not conditions.get('heading_control'):
+        p.error('Do not prune restored no-heading measurements')
     a.output.mkdir(parents=True,exist_ok=True)
     (a.output/'warp_cache').mkdir(exist_ok=True)
     weights=bo.read(TASK_WEIGHT_CONFIG)
