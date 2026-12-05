@@ -83,7 +83,15 @@ def run_group(a, name, weights, prepared=False):
     result=bo.read(complete)
     if result['trials']!=budget or len(result['candidates'])!=budget:
         raise ValueError('Incomplete group budget')
-    print('HEADING_WEIGHT_GROUP_COMPLETE',name,result['best_observed']['trial_number'] if result['best_observed'] else None,flush=True)
+    best=result['best_observed']
+    best_number=None
+    if best is not None:
+        matches=[n for n,row in enumerate(result['candidates'],1)
+                 if row['structure_key']==best['structure_key']]
+        if len(matches)!=1 or ('trial_number' in best and best['trial_number']!=matches[0]):
+            raise ValueError('Best observation does not match a unique budget candidate')
+        best_number=matches[0]
+    print('HEADING_WEIGHT_GROUP_COMPLETE',name,best_number,flush=True)
 
 
 def main(argv=None):

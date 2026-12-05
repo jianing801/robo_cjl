@@ -72,3 +72,18 @@ def test_balanced_export_rejects_other_condition(tmp_path,conditions_path):
     value=bo.read(p);value['conditions_sha256']='wrong';p.write_text(json.dumps(value))
     with pytest.raises(ValueError,match='protocol'):
         transfer.balanced(tmp_path)
+
+
+def test_initial_best_does_not_abort_remaining_groups(tmp_path, monkeypatch, capsys):
+    args=args_for(tmp_path,bo.PHYSICS_CONDITIONS,'sensitivity')
+    monkeypatch.setattr(bo,'main',lambda a:None)
+    calls=[]
+    def search(a):
+        out=Path(a[a.index('--output')+1]);out.mkdir(parents=True,exist_ok=True)
+        rows=[dict(structure_key=[.2+i*.001,.3,'knee','ankle']) for i in range(60)]
+        bo.freeze(out/'budget_0060.json',dict(trials=60,candidates=rows,best_observed=rows[9]))
+        calls.append(out)
+    monkeypatch.setattr(suite.bo_joint,'main',search)
+    suite.main(args)
+    assert len(calls)==6
+    assert 'HEADING_WEIGHT_GROUP_COMPLETE run_priority 10' in capsys.readouterr().out
