@@ -36,3 +36,8 @@ docs/reference/original_rpo_experts/rough/*.csv whitespace=cr-at-eol
 # Byte-exact archived evaluation and timing evidence with SHA-256 manifest.
 docs/reference/expert_method_comparison_200_20261202/** -text whitespace=cr-at-eol
 docs/reference/expert_method_comparison_200_20261202/*.svg whitespace=-blank-at-eol,cr-at-eol
+
+# Byte-exact BO result evidence and frozen scoring receipts.
+docs/reference/bo_no_heading_equal_100_20261205/*.json -text whitespace=cr-at-eol
+docs/reference/bo_no_heading_equal_100_20261205/*.csv -text whitespace=cr-at-eol
+docs/reference/bo_no_heading_equal_100_20261205/*.md -text whitespace=cr-at-eol

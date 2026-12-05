@@ -1,0 +1,16 @@
+{
+  "status": "VERIFIED",
+  "source_port": 60767,
+  "count": 100,
+  "successes": 99,
+  "best_number": 94,
+  "best_cost": 0.7488747629062673,
+  "conditions_sha256": "eb95982acf56edd218fa9310c8147fa19ab04661944d4a1493364529fd276694",
+  "source_commit": "111dedb6648625d2d446720776b1482076ec3838",
+  "reused_initial_packages": 50,
+  "raw_measurements": 300,
+  "package_count": 101,
+  "metadata_sha256": "1590e347aff1f0dc17c37f9ab90a6f22a7f4f9be4c55ea78fa437338046f56c4",
+  "metadata_bytes": 39826774,
+  "total_package_bytes": 31745786654
+}
