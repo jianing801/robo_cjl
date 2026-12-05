@@ -1,0 +1,378 @@
+{
+  "kind": "rpo_three_task_bo_scoring_v4",
+  "method": "post_finetune_original_rpo_four_price_metrics",
+  "domain": "simulation",
+  "conditions_sha256": "eb95982acf56edd218fa9310c8147fa19ab04661944d4a1493364529fd276694",
+  "cot_basis": "absolute_mechanical",
+  "task_weights": {
+    "stairs": 0.5,
+    "backpack": 0.25,
+    "run": 0.25
+  },
+  "metrics": {
+    "stairs": {
+      "cot": {
+        "baseline": 1.6339461890458669,
+        "weight": 0.3
+      },
+      "forward_rmse_mps": {
+        "baseline": 0.2135287151828671,
+        "weight": 0.2
+      },
+      "roll_pitch_rms_rad_s": {
+        "baseline": 0.4894866422899162,
+        "weight": 0.45
+      },
+      "motor_total_price_cny": {
+        "baseline": 5900,
+        "weight": 0.05
+      }
+    },
+    "backpack": {
+      "cot": {
+        "baseline": 0.8805535421994529,
+        "weight": 0.45
+      },
+      "forward_rmse_mps": {
+        "baseline": 0.07827207834246032,
+        "weight": 0.3
+      },
+      "roll_pitch_rms_rad_s": {
+        "baseline": 0.3532552333628596,
+        "weight": 0.2
+      },
+      "motor_total_price_cny": {
+        "baseline": 5900,
+        "weight": 0.05
+      }
+    },
+    "run": {
+      "cot": {
+        "baseline": 0.8717647223587466,
+        "weight": 0.3
+      },
+      "forward_rmse_mps": {
+        "baseline": 0.23491149977115516,
+        "weight": 0.45
+      },
+      "roll_pitch_rms_rad_s": {
+        "baseline": 0.4337562533395885,
+        "weight": 0.2
+      },
+      "motor_total_price_cny": {
+        "baseline": 5900,
+        "weight": 0.05
+      }
+    }
+  },
+  "benchmark": {
+    "initial_actor_sha256": "ccc8fae759cf0eff5db8df43b908fd29eb8cc12ce4216c467ed1d2a8759d4c90",
+    "source_plan_sha256": "6be54ff434b89da4ffab8b4a67ff0658f3cd9f053ffecf67641b8ab2614e3c3e",
+    "updates": 200,
+    "selection_velocity_frame": "horizontal_heading",
+    "ppo_schedule": {
+      "epochs": 5,
+      "minibatches": 4
+    },
+    "init_at_random_ep_len": true,
+    "envs_per_task": {
+      "stairs": 1366,
+      "backpack": 1365,
+      "run": 1365
+    },
+    "ppo_algorithm": "shared_native_ppoamp_expert_prior_pcgrad_fixed_all_std",
+    "native_ppo_settings": {
+      "steps_per_env": 24,
+      "epochs": 5,
+      "minibatches": 4,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "clip_param": 0.2,
+      "value_loss_coef": 1.0,
+      "use_clipped_value_loss": true,
+      "schedule": "adaptive",
+      "desired_kl": 0.01,
+      "initial_learning_rate": 0.0001,
+      "adaptive_learning_rate_bounds": [
+        1e-05,
+        0.01
+      ],
+      "max_grad_norm": 1.0,
+      "learn_noise_std": true,
+      "entropy_coefficients": {
+        "stairs": 0.005,
+        "backpack": 0.005,
+        "run": 0.01
+      },
+      "symmetry_augmentation": true,
+      "symmetry_tasks": [
+        "stairs",
+        "run"
+      ],
+      "mirror_loss_coef": 0.2,
+      "critic_warmup_updates": 10,
+      "critic_observation_normalization": {
+        "stairs": "identity",
+        "backpack": "identity",
+        "run": "teacher_native_prefix"
+      },
+      "amp_discriminator_training": true,
+      "amp_disc_learning_rate": 0.0001,
+      "amp_disc_buffer_size": 100,
+      "amp_style_reward_scale": 1.5,
+      "amp_task_style_lerp": 0.6,
+      "amp_loss_type": "LSGAN",
+      "amp_gradient_penalty": 10.0,
+      "amp_disc_trunk_weight_decay": 0.001,
+      "amp_disc_linear_weight_decay": 0.1,
+      "actor_initialization": "frozen_round5_shared_actor",
+      "noise_initialization": "frozen_expert_learned_std",
+      "noise_std_shape": [
+        3,
+        23
+      ],
+      "critic_initialization": "frozen_expert_critic",
+      "critic_architecture": "three_independent_teacher_native",
+      "ppo_optimizer_initialization": "fresh_adam",
+      "amp_disc_optimizer_initialization": "fresh_adam",
+      "fixed_expert_std_tasks": [
+        "stairs",
+        "backpack",
+        "run"
+      ],
+      "actor_gradient_projection": "pcgrad_cyclic",
+      "training_conditions": "native_expert"
+    },
+    "reports": [
+      {
+        "report": "design_01/bo_evaluation.json",
+        "sha256": "c69a979afc317e52bedda0ec646d857590e81029f4476d699fae3c4588cebb37"
+      },
+      {
+        "report": "design_02/bo_evaluation.json",
+        "sha256": "f4fe7d251371c8b029bcbf66032a40a305c6100c8cb32da81ce6d696c5f48612"
+      },
+      {
+        "report": "design_03/bo_evaluation.json",
+        "sha256": "1e58757a43c6b0f9be9f6bb75467e7d316fbf6f3cd61a55292dc221c2b2fe819"
+      },
+      {
+        "report": "design_04/bo_evaluation.json",
+        "sha256": "7c5137da9a302a7e989b8630b4cec5cf308b746bdb6ea130fad40e104a13899a"
+      },
+      {
+        "report": "design_05/bo_evaluation.json",
+        "sha256": "cc23351b2cd6b8ce47dea0359180c3a35b6b571b995ce808f7730444c079b1de"
+      },
+      {
+        "report": "design_06/bo_evaluation.json",
+        "sha256": "058140ce575679bda3bfd7c7bae8d481a9986459c3f7e94a63f37f95f20b2009"
+      },
+      {
+        "report": "design_07/bo_evaluation.json",
+        "sha256": "18a29013f941495de9cf843d8728a4ce44afa47621c02011208affe9a845cbdd"
+      },
+      {
+        "report": "design_08/bo_evaluation.json",
+        "sha256": "f5c1b5374ab590b0cf3ec97e3d88c138f1af0199c26c83696ade669c3c7e960f"
+      },
+      {
+        "report": "design_09/bo_evaluation.json",
+        "sha256": "459c340649ad383eec1315edf6e484a4f8a88d34adbfdd7015e994c63a48ee9e"
+      },
+      {
+        "report": "design_10/bo_evaluation.json",
+        "sha256": "26152b5b0cd0a3ec63c2976d2070beb5ee7420298e6c11d21b25b793166a05b3"
+      },
+      {
+        "report": "design_11/bo_evaluation.json",
+        "sha256": "19407b862bf437073f54509f5cdaf1a5aafe1647e273b2ac4b7489829b62f630"
+      },
+      {
+        "report": "design_12/bo_evaluation.json",
+        "sha256": "47092014c673f8535309de250dddb582961288d50712b053a2a19bf475448f15"
+      },
+      {
+        "report": "design_13/bo_evaluation.json",
+        "sha256": "b566b812eaa0087d522c3f579cd50b952042281d0476048f4c8652b1162b2ddb"
+      },
+      {
+        "report": "design_14/bo_evaluation.json",
+        "sha256": "12cc6a2f510883fe420d08b7c1f06d2ed46a75477f4eca788ff76bd59108c979"
+      },
+      {
+        "report": "design_15/bo_evaluation.json",
+        "sha256": "9c955cb918aa1f48fc70559de7d856d45b768da260275da7f3b70d4fa471cbd1"
+      },
+      {
+        "report": "design_16/bo_evaluation.json",
+        "sha256": "70e29726fe2a5843893e7ac6a8a4a3439de236b1c0a58cd2b95a88d3293eab8e"
+      },
+      {
+        "report": "design_17/bo_evaluation.json",
+        "sha256": "11cd6ccfcb9ee0fc4aa5845945760e5c2d364ddfe5aff29ac11e3ce5ebabc34c"
+      },
+      {
+        "report": "design_18/bo_evaluation.json",
+        "sha256": "e2ba3f57fc005df2e80ad761b3e231a4e5d7125886cb0413ce56a930ae90168d"
+      },
+      {
+        "report": "design_19/bo_evaluation.json",
+        "sha256": "e891cc0dd44f7d8846c571c40e011fc1abf4ca3950a060fc65e8973cf3a13a16"
+      },
+      {
+        "report": "design_20/bo_evaluation.json",
+        "sha256": "9052811e48bfd9fd7cea42fb45cc4a9a6b63403c5f78e17afd85d3639806f91e"
+      },
+      {
+        "report": "design_21/bo_evaluation.json",
+        "sha256": "4f2e33eb7aa099297cfe008ca925af0575885c44b119da418a8ac8107651ca03"
+      },
+      {
+        "report": "design_22/bo_evaluation.json",
+        "sha256": "a63c19aba368ec6dbacb4c23abfae068f89f2c8ab158b2b09289ccacea0fa37e"
+      },
+      {
+        "report": "design_23/bo_evaluation.json",
+        "sha256": "2e1952474cb34db2e7dcec5627d85fb0657a2dfaa91aaaf222123601efa44789"
+      },
+      {
+        "report": "design_24/bo_evaluation.json",
+        "sha256": "09fbbbd11fd7f28e69322246c3c1f5a15d81f8791f779a151499ccbbec4b60d8"
+      },
+      {
+        "report": "design_25/bo_evaluation.json",
+        "sha256": "0177839e25ae2cb6a83f88cba9ab40d9ccea7463093cb3e20be1075303dc6a8d"
+      },
+      {
+        "report": "design_26/bo_evaluation.json",
+        "sha256": "a414c9372085bd0c61f22e4b686133a714fa25b054f7dbf47b55b0c4c08e5b6b"
+      },
+      {
+        "report": "design_27/bo_evaluation.json",
+        "sha256": "cb35f8f734ed55065b078db88940d01e74b52c31ab570a3f9879cd8cc12fd5f3"
+      },
+      {
+        "report": "design_28/bo_evaluation.json",
+        "sha256": "6d1ad436357f1d2a8f21a965aff79b62f8b68292c6e6911635bae0223fafb969"
+      },
+      {
+        "report": "design_29/bo_evaluation.json",
+        "sha256": "3eb4424b35e717246eddb6f128bfedbe41a3632bd03337680da97fb8e2887c12"
+      },
+      {
+        "report": "design_30/bo_evaluation.json",
+        "sha256": "a40bcc591a69d1494a334d6a85e06a1dab69ba7a568fe8c9908d6056998d5a12"
+      },
+      {
+        "report": "design_31/bo_evaluation.json",
+        "sha256": "d2f9c98710a0479faaeca37895e9b999832afdd36fabcb9a2fced6532c332ac5"
+      },
+      {
+        "report": "design_32/bo_evaluation.json",
+        "sha256": "6121f5581568d7443a8cfcce33cc65ebb9d093b6ead9b9b3dfa7de2031f98aca"
+      },
+      {
+        "report": "design_33/bo_evaluation.json",
+        "sha256": "2fe08f0f2a5a083bb06ac7b48c4613cfcb9f80ae740f3b4f408c4ffc12e46748"
+      },
+      {
+        "report": "design_34/bo_evaluation.json",
+        "sha256": "be1ec3126016619318ff9ed4ad31cb1933e1716dbc73876a90e4fa337ac1a73f"
+      },
+      {
+        "report": "design_35/bo_evaluation.json",
+        "sha256": "5ff5878c49a971a9d538813df26dbe0b3104df1647e15cf39a6fc60d141814e3"
+      },
+      {
+        "report": "design_36/bo_evaluation.json",
+        "sha256": "1f0e0abeef40422602fb1cf33fcb11c67f5d00db3bed3e4b111096711d7bd37f"
+      },
+      {
+        "report": "design_37/bo_evaluation.json",
+        "sha256": "5f155ab711a4fac0002ecbbaead6d667226515cadd041dfd955cb41a14b830dc"
+      },
+      {
+        "report": "design_38/bo_evaluation.json",
+        "sha256": "0ad9f02eca879ffe9ae762f8bf956046701bb3a1841df82dbf0edf8bb74214f2"
+      },
+      {
+        "report": "design_39/bo_evaluation.json",
+        "sha256": "2e79c019640e069c77dbff3298ff90b714d08254fd8cc67b150b0fe0df629cba"
+      },
+      {
+        "report": "design_40/bo_evaluation.json",
+        "sha256": "7432f45d85117501704120dd594812d9b1fc6b07b323059a9ab556bc003c60f3"
+      },
+      {
+        "report": "design_41/bo_evaluation.json",
+        "sha256": "60e5006adc1ec530f3f5a72aaf23f4e459a73bdec6c65a4ab43efdba6ebb4931"
+      },
+      {
+        "report": "design_42/bo_evaluation.json",
+        "sha256": "e03b67f0313d772869bb59f2137ed8c942b030f4917bce48bb0ceccd83ded0f1"
+      },
+      {
+        "report": "design_43/bo_evaluation.json",
+        "sha256": "22223f90629e79bc867886b13775d95457c43db5ced8959877a677f93ce87036"
+      },
+      {
+        "report": "design_44/bo_evaluation.json",
+        "sha256": "9a5e6903685b1cb45d2e3d6f97e270e276249e0e8e927e5511441169a90bb8e8"
+      },
+      {
+        "report": "design_45/bo_evaluation.json",
+        "sha256": "7d729be0d2f69df50d195880b4aaecc3a8f0c73fcee3bda3322d56069dea219d"
+      },
+      {
+        "report": "design_46/bo_evaluation.json",
+        "sha256": "fc40e323dd74a0a49fb7d9e4a498253c849a63a154f2614f794092132cd0e10f"
+      },
+      {
+        "report": "design_47/bo_evaluation.json",
+        "sha256": "db0992da12d269d4215668b4e2b3f2dd62c3c56fc239666762a7153ad4dfd8c1"
+      },
+      {
+        "report": "design_48/bo_evaluation.json",
+        "sha256": "18a8a5975e3055e375b66c985e8b9273c4c4e60c72604a9cfba68d0f5d72d9b9"
+      },
+      {
+        "report": "design_49/bo_evaluation.json",
+        "sha256": "fba72cb615e593677139bf8762589d8f1d614b26a7f53c7a2d4d532e5b7b0b73"
+      },
+      {
+        "report": "design_50/bo_evaluation.json",
+        "sha256": "3a2fd5db5c1abb1f6695de1cb4c6e8c89c0f1bcf772c6b1d513212973ce3c207"
+      }
+    ]
+  },
+  "measurement_panel": {
+    "root": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel",
+    "manifest_sha256": "a9180cd2b0599137b9ef47581d753fadf0744473c47e8943af2102172fb0abba",
+    "measurements_completed_sha256": "10c3765f11bd7923265f7addfe421a171c7032f97d8874486bb45de37f66a743"
+  },
+  "original_rpo_reference": {
+    "root": "/root/sj-tmp/rpo_native_conditions_all_fixed_std200_reference_20261127",
+    "source_type": "round5_update200_prefix",
+    "report_sha256": "1c47ad93418882371439fb36eeea24d7fabb9cd42943788520f135814eacf2fd",
+    "identity_sha256": "349b1b37f99f3c662f2f4012176924d2f03518260359429e64f47865378567ba",
+    "normalization_sha256": "e29f9680651db7619865ef27e3fbc67435d1d76ce6c4b7dd62c192c3ece6ccae",
+    "source_checkpoint_sha256": "7b1987f8783b8df858b35f523810598b267427669375998e8d5693abb2787ce4"
+  },
+  "motor_prices_cny": {
+    "knee": {
+      "RS04": 1600,
+      "DM-J10010L-2EC": 1150,
+      "DM-J10010-2EC": 2000,
+      "DM-J6248P-2EC": 1250,
+      "DM-J10422P-2EC": 2000
+    },
+    "ankle": {
+      "RS06": 850,
+      "DM-J4340P-2EC": 900,
+      "DM-J8009P-2EC-V1.1": 1700,
+      "DM-J4340P-2EC-V1.1-48V": 900,
+      "DM-J6216P-2EC": 600
+    }
+  }
+}

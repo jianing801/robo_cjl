@@ -41,3 +41,6 @@ docs/reference/expert_method_comparison_200_20261202/*.svg whitespace=-blank-at-
 docs/reference/bo_no_heading_equal_100_20261205/*.json -text whitespace=cr-at-eol
 docs/reference/bo_no_heading_equal_100_20261205/*.csv -text whitespace=cr-at-eol
 docs/reference/bo_no_heading_equal_100_20261205/*.md -text whitespace=cr-at-eol
+
+# Byte-exact task-weight sensitivity result evidence.
+docs/reference/bo_task_weight_sensitivity_20261205/** -text whitespace=cr-at-eol

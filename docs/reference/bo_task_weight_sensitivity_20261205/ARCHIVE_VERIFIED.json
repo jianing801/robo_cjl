@@ -1,0 +1,15 @@
+{
+  "status": "VERIFIED",
+  "source_port": 53427,
+  "groups": 7,
+  "budget_per_group": 60,
+  "new_observations": 70,
+  "new_successes": 70,
+  "local_unique_measurements": 42,
+  "reused_formal_packages": 60,
+  "source_commit": "0ac88f00d8c4269986940913e4bcf2e88adb1ce7",
+  "package_count": 103,
+  "metadata_sha256": "63be42458b813ae8e77dee146d0b6425ce29121a74491814be7d1a70ede3781c",
+  "metadata_bytes": 489461,
+  "total_package_bytes": 32476719082
+}

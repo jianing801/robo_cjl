@@ -1,0 +1,2431 @@
+{
+  "scoring_sha256": "88c9dce9b52c5d312f85ccc90eb6d74a5682f5e37e7336a9c1e52388d20388b3",
+  "reference_objective": 1.0,
+  "candidates": [
+    {
+      "design_id": "tr_c7b74a795560",
+      "structure_key": [
+        0.2222222222,
+        0.3166666667,
+        "DM-J10422P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "report": "design_01/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.9915038851086144,
+          "motor_total_price_cny": 7600,
+          "normalized": {
+            "stairs": {
+              "cot": 1.4189898742127582,
+              "forward_rmse_mps": 1.461929661292254,
+              "roll_pitch_rms_rad_s": 1.1416749448291388,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "backpack": {
+              "cot": 1.0320503737566415,
+              "forward_rmse_mps": 0.8660077957322843,
+              "roll_pitch_rms_rad_s": 1.1725489509185787,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "run": {
+              "cot": 0.6247248852370275,
+              "forward_rmse_mps": 0.8823626127534733,
+              "roll_pitch_rms_rad_s": 0.7930450768361851,
+              "motor_total_price_cny": 1.2881355932203389
+            }
+          },
+          "task_objectives": {
+            "stairs": 1.296243399356408,
+            "backpack": 1.0231415767549068,
+            "run": 0.8074964363384252
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.9915038851086144
+    },
+    {
+      "design_id": "tr_f9db7ca80fd8",
+      "structure_key": [
+        0.3333333333,
+        0.4277777778,
+        "DM-J10422P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "report": "design_02/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.941217287932745,
+          "motor_total_price_cny": 7600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8841664939429997,
+              "forward_rmse_mps": 1.2063626409966237,
+              "roll_pitch_rms_rad_s": 1.1231758109281764,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "backpack": {
+              "cot": 0.7551433757211635,
+              "forward_rmse_mps": 0.9953297893903682,
+              "roll_pitch_rms_rad_s": 1.2188922495516894,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "run": {
+              "cot": 0.5559455737903732,
+              "forward_rmse_mps": 1.1416055840581683,
+              "roll_pitch_rms_rad_s": 0.6167619213205406,
+              "motor_total_price_cny": 1.2881355932203389
+            }
+          },
+          "task_objectives": {
+            "stairs": 1.076358370960921,
+            "backpack": 0.946598685462989,
+            "run": 0.8682653488884128
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.941217287932745
+    },
+    {
+      "design_id": "tr_cc647fda2f34",
+      "structure_key": [
+        0.2888888889,
+        0.2722222222,
+        "RS04",
+        "RS06"
+      ],
+      "report": "design_03/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8736920415944897,
+          "motor_total_price_cny": 6600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8154683364624141,
+              "forward_rmse_mps": 0.76821462459846,
+              "roll_pitch_rms_rad_s": 1.0496424599705727,
+              "motor_total_price_cny": 1.11864406779661
+            },
+            "backpack": {
+              "cot": 0.8479010196860163,
+              "forward_rmse_mps": 0.8315290587222616,
+              "roll_pitch_rms_rad_s": 1.0287814176939154,
+              "motor_total_price_cny": 1.11864406779661
+            },
+            "run": {
+              "cot": 0.488913189533355,
+              "forward_rmse_mps": 1.019366157355367,
+              "roll_pitch_rms_rad_s": 0.8346457070248502,
+              "motor_total_price_cny": 1.11864406779661
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9265547362350045,
+            "backpack": 0.8927026634039994,
+            "run": 0.8282500724647223
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8736920415944897
+    },
+    {
+      "design_id": "tr_401a649ca267",
+      "structure_key": [
+        0.4,
+        0.3833333333,
+        "RS04",
+        "RS06"
+      ],
+      "report": "design_04/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.7996574235962346,
+          "motor_total_price_cny": 6600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.6315030774998982,
+              "forward_rmse_mps": 0.5193910710607303,
+              "roll_pitch_rms_rad_s": 0.8045068365613912,
+              "motor_total_price_cny": 1.11864406779661
+            },
+            "backpack": {
+              "cot": 0.6534991420986712,
+              "forward_rmse_mps": 0.8475327371173624,
+              "roll_pitch_rms_rad_s": 1.09263196642942,
+              "motor_total_price_cny": 1.11864406779661
+            },
+            "run": {
+              "cot": 0.45350131659501536,
+              "forward_rmse_mps": 1.1062764600105695,
+              "roll_pitch_rms_rad_s": 0.6544940660494183,
+              "motor_total_price_cny": 1.11864406779661
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.7112894173045722,
+            "backpack": 0.8227930317553253,
+            "run": 0.8207058185829751
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.7996574235962346
+    },
+    {
+      "design_id": "tr_87ef42db178d",
+      "structure_key": [
+        0.2,
+        0.2944444444,
+        "DM-J10422P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "report": "design_05/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8836841114392555,
+          "motor_total_price_cny": 6400,
+          "normalized": {
+            "stairs": {
+              "cot": 1.1344940806834556,
+              "forward_rmse_mps": 0.72744331266631,
+              "roll_pitch_rms_rad_s": 1.092183512176572,
+              "motor_total_price_cny": 1.0847457627118644
+            },
+            "backpack": {
+              "cot": 0.9596678365307943,
+              "forward_rmse_mps": 0.7980667208278394,
+              "roll_pitch_rms_rad_s": 1.086219757819654,
+              "motor_total_price_cny": 1.0847457627118644
+            },
+            "run": {
+              "cot": 0.5437744505386624,
+              "forward_rmse_mps": 0.8757269736877057,
+              "roll_pitch_rms_rad_s": 0.6961667853903558,
+              "motor_total_price_cny": 1.0847457627118644
+            }
+          },
+          "task_objectives": {
+            "stairs": 1.0315567553533493,
+            "backpack": 0.9427517823867333,
+            "run": 0.7506801185347306
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8836841114392555
+    },
+    {
+      "design_id": "tr_e60fd36c78d0",
+      "structure_key": [
+        0.3111111111,
+        0.4055555556,
+        "DM-J10422P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "report": "design_06/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8278348375650755,
+          "motor_total_price_cny": 6400,
+          "normalized": {
+            "stairs": {
+              "cot": 0.9685671593075534,
+              "forward_rmse_mps": 0.7036941697407905,
+              "roll_pitch_rms_rad_s": 0.9514915764527042,
+              "motor_total_price_cny": 1.0847457627118644
+            },
+            "backpack": {
+              "cot": 0.6768210910133421,
+              "forward_rmse_mps": 0.8386466754015073,
+              "roll_pitch_rms_rad_s": 1.1391006063211886,
+              "motor_total_price_cny": 1.0847457627118644
+            },
+            "run": {
+              "cot": 0.48364869465599347,
+              "forward_rmse_mps": 0.9190309359626303,
+              "roll_pitch_rms_rad_s": 0.8080581679047963,
+              "motor_total_price_cny": 1.0847457627118644
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9137174792797342,
+            "backpack": 0.838220902976287,
+            "run": 0.7745074512965342
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8278348375650755
+    },
+    {
+      "design_id": "tr_c68f592cd0be",
+      "structure_key": [
+        0.2444444444,
+        0.3611111111,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "report": "design_07/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8456054108999738,
+          "motor_total_price_cny": 6100,
+          "normalized": {
+            "stairs": {
+              "cot": 0.7907779972416504,
+              "forward_rmse_mps": 0.5336787514115169,
+              "roll_pitch_rms_rad_s": 0.9957980976983325,
+              "motor_total_price_cny": 1.0338983050847457
+            },
+            "backpack": {
+              "cot": 0.8907033984986903,
+              "forward_rmse_mps": 0.782944805177424,
+              "roll_pitch_rms_rad_s": 0.9948740025578523,
+              "motor_total_price_cny": 1.0338983050847457
+            },
+            "run": {
+              "cot": 0.5803466745403647,
+              "forward_rmse_mps": 0.9281653581198518,
+              "roll_pitch_rms_rad_s": 0.8114195374978299,
+              "motor_total_price_cny": 1.0338983050847457
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8437732086732854,
+            "backpack": 0.8863696866434456,
+            "run": 0.8057572362698461
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8456054108999738
+    },
+    {
+      "design_id": "tr_3b1c389026b5",
+      "structure_key": [
+        0.3555555556,
+        0.25,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "report": "design_08/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8824524524030528,
+          "motor_total_price_cny": 6100,
+          "normalized": {
+            "stairs": {
+              "cot": 0.9859981662162532,
+              "forward_rmse_mps": 0.7702753755993996,
+              "roll_pitch_rms_rad_s": 1.0445964927838145,
+              "motor_total_price_cny": 1.0338983050847457
+            },
+            "backpack": {
+              "cot": 0.7558509961562846,
+              "forward_rmse_mps": 0.867329042813376,
+              "roll_pitch_rms_rad_s": 1.032203610647941,
+              "motor_total_price_cny": 1.0338983050847457
+            },
+            "run": {
+              "cot": 0.5567870112694143,
+              "forward_rmse_mps": 1.1376129614882546,
+              "roll_pitch_rms_rad_s": 0.6559902510441719,
+              "motor_total_price_cny": 1.0338983050847457
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9716178619917096,
+            "backpack": 0.8584672984981664,
+            "run": 0.8618549015136105
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8824524524030528
+    },
+    {
+      "design_id": "tr_da4f18c8ed96",
+      "structure_key": [
+        0.2666666667,
+        0.3388888889,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "report": "design_09/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8267275564581699,
+          "motor_total_price_cny": 6100,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8991715730799529,
+              "forward_rmse_mps": 0.6932920556253107,
+              "roll_pitch_rms_rad_s": 0.9702541203346581,
+              "motor_total_price_cny": 1.0338983050847457
+            },
+            "backpack": {
+              "cot": 0.8099583891721165,
+              "forward_rmse_mps": 0.7505456232324204,
+              "roll_pitch_rms_rad_s": 0.9221416441874313,
+              "motor_total_price_cny": 1.0338983050847457
+            },
+            "run": {
+              "cot": 0.4578985561162537,
+              "forward_rmse_mps": 1.0176512508476256,
+              "roll_pitch_rms_rad_s": 0.7284178187951839,
+              "motor_total_price_cny": 1.0338983050847457
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8967191524538815,
+            "backpack": 0.8257682061889021,
+            "run": 0.7926911087295817
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8267275564581699
+    },
+    {
+      "design_id": "tr_c1569f1b5001",
+      "structure_key": [
+        0.3777777778,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "report": "design_10/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.7801867661694175,
+          "motor_total_price_cny": 6100,
+          "normalized": {
+            "stairs": {
+              "cot": 0.71240862381416,
+              "forward_rmse_mps": 0.6455904687052462,
+              "roll_pitch_rms_rad_s": 0.820975162322181,
+              "motor_total_price_cny": 1.0338983050847457
+            },
+            "backpack": {
+              "cot": 0.6279117874360107,
+              "forward_rmse_mps": 0.8763616335894472,
+              "roll_pitch_rms_rad_s": 0.9933606547035754,
+              "motor_total_price_cny": 1.0338983050847457
+            },
+            "run": {
+              "cot": 0.4624827175676012,
+              "forward_rmse_mps": 0.9894404387237999,
+              "roll_pitch_rms_rad_s": 0.6847796863153331,
+              "motor_total_price_cny": 1.0338983050847457
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.763974419184516,
+            "backpack": 0.7958358406179914,
+            "run": 0.7726438652132943
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.7801867661694175
+    },
+    {
+      "design_id": "tr_1ba0652f0407",
+      "structure_key": [
+        0.2222222222,
+        0.3166666667,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "report": "design_11/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8466467299219277,
+          "motor_total_price_cny": 5900,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8759000454551675,
+              "forward_rmse_mps": 0.7824161382524614,
+              "roll_pitch_rms_rad_s": 0.9835183179745837,
+              "motor_total_price_cny": 1.0
+            },
+            "backpack": {
+              "cot": 0.8387171000229648,
+              "forward_rmse_mps": 0.7885942150404505,
+              "roll_pitch_rms_rad_s": 1.0329307284359106,
+              "motor_total_price_cny": 1.0
+            },
+            "run": {
+              "cot": 0.521264069587991,
+              "forward_rmse_mps": 0.921575582016238,
+              "roll_pitch_rms_rad_s": 0.8451162231183024,
+              "motor_total_price_cny": 1.0
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9118364843756053,
+            "backpack": 0.8705871052096515,
+            "run": 0.790111477407365
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8466467299219277
+    },
+    {
+      "design_id": "tr_472d70b8eeb6",
+      "structure_key": [
+        0.3333333333,
+        0.4277777778,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "report": "design_12/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8342119620045297,
+          "motor_total_price_cny": 5900,
+          "normalized": {
+            "stairs": {
+              "cot": 0.7350277609973538,
+              "forward_rmse_mps": 0.6533562905815155,
+              "roll_pitch_rms_rad_s": 0.9321555638715344,
+              "motor_total_price_cny": 1.0
+            },
+            "backpack": {
+              "cot": 0.7119473854810724,
+              "forward_rmse_mps": 0.961522755525963,
+              "roll_pitch_rms_rad_s": 1.0389566439709546,
+              "motor_total_price_cny": 1.0
+            },
+            "run": {
+              "cot": 0.45201148849662853,
+              "forward_rmse_mps": 1.0062041013845415,
+              "roll_pitch_rms_rad_s": 0.8509266942098985,
+              "motor_total_price_cny": 1.0
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8206495901576998,
+            "backpack": 0.8666244789184624,
+            "run": 0.808580631014012
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8342119620045297
+    },
+    {
+      "design_id": "tr_7e38f47e2897",
+      "structure_key": [
+        0.2666666667,
+        0.3388888889,
+        "DM-J10010-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "report": "design_13/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8349798318030603,
+          "motor_total_price_cny": 7600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.7508730813690652,
+              "forward_rmse_mps": 0.7320770203502869,
+              "roll_pitch_rms_rad_s": 0.9266114457916241,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "backpack": {
+              "cot": 0.776707119331551,
+              "forward_rmse_mps": 0.7617402627522957,
+              "roll_pitch_rms_rad_s": 0.9690901003938311,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "run": {
+              "cot": 0.5160794717341944,
+              "forward_rmse_mps": 0.9368188197720969,
+              "roll_pitch_rms_rad_s": 0.919278888951248,
+              "motor_total_price_cny": 1.2881355932203389
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8530592587480247,
+            "backpack": 0.8362650822646699,
+            "run": 0.8246548678689685
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8349798318030603
+    },
+    {
+      "design_id": "tr_dd5e1b95287e",
+      "structure_key": [
+        0.3777777778,
+        0.45,
+        "DM-J10010-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "report": "design_14/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.7846140856797357,
+          "motor_total_price_cny": 7600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.6891312929899077,
+              "forward_rmse_mps": 0.5351102598862632,
+              "roll_pitch_rms_rad_s": 0.8243171876547671,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "backpack": {
+              "cot": 0.6045673753135671,
+              "forward_rmse_mps": 0.888230208002035,
+              "roll_pitch_rms_rad_s": 0.9905713782946444,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "run": {
+              "cot": 0.4690661894668664,
+              "forward_rmse_mps": 0.950447473957807,
+              "roll_pitch_rms_rad_s": 0.7655315040782192,
+              "motor_total_price_cny": 1.2881355932203389
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.7491109539798871,
+            "backpack": 0.8010454366116615,
+            "run": 0.7859343005977338
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.7846140856797357
+    },
+    {
+      "design_id": "tr_bcf9e6771127",
+      "structure_key": [
+        0.2444444444,
+        0.3833333333,
+        "RS04",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "report": "design_15/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8700621863961838,
+          "motor_total_price_cny": 6800,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8307929328715238,
+              "forward_rmse_mps": 0.7197902004987919,
+              "roll_pitch_rms_rad_s": 1.0856539606997606,
+              "motor_total_price_cny": 1.152542372881356
+            },
+            "backpack": {
+              "cot": 0.8215316289533099,
+              "forward_rmse_mps": 0.7826849470082431,
+              "roll_pitch_rms_rad_s": 0.9936139378608655,
+              "motor_total_price_cny": 1.152542372881356
+            },
+            "run": {
+              "cot": 0.5158932257778226,
+              "forward_rmse_mps": 1.0427933553907207,
+              "roll_pitch_rms_rad_s": 0.814875429397147,
+              "motor_total_price_cny": 1.152542372881356
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9393673209201756,
+            "backpack": 0.8608446233477033,
+            "run": 0.8446271821826683
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8700621863961838
+    },
+    {
+      "design_id": "tr_5953f3a1ccbc",
+      "structure_key": [
+        0.3555555556,
+        0.2722222222,
+        "RS04",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "report": "design_16/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8600913011850558,
+          "motor_total_price_cny": 6800,
+          "normalized": {
+            "stairs": {
+              "cot": 0.827307441435293,
+              "forward_rmse_mps": 0.7540174509102014,
+              "roll_pitch_rms_rad_s": 0.9807129530739543,
+              "motor_total_price_cny": 1.152542372881356
+            },
+            "backpack": {
+              "cot": 0.7154245605983276,
+              "forward_rmse_mps": 0.808218641914799,
+              "roll_pitch_rms_rad_s": 1.0029281687610263,
+              "motor_total_price_cny": 1.152542372881356
+            },
+            "run": {
+              "cot": 0.5020576602272455,
+              "forward_rmse_mps": 1.0621803880070115,
+              "roll_pitch_rms_rad_s": 0.9620571466864748,
+              "motor_total_price_cny": 1.152542372881356
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8979436701399754,
+            "backpack": 0.8226193972399601,
+            "run": 0.8786370206526916
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8600913011850558
+    },
+    {
+      "design_id": "tr_294ee13039eb",
+      "structure_key": [
+        0.2,
+        0.3611111111,
+        "DM-J10422P-2EC",
+        "RS06"
+      ],
+      "report": "design_17/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": false,
+          "objective": null,
+          "motor_total_price_cny": 7400
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 0,
+      "invalid_pairs": 0,
+      "complete_objectives": 0,
+      "mean_objective": null
+    },
+    {
+      "design_id": "tr_ebc27ae99871",
+      "structure_key": [
+        0.3111111111,
+        0.25,
+        "DM-J10422P-2EC",
+        "RS06"
+      ],
+      "report": "design_18/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.9096442209169061,
+          "motor_total_price_cny": 7400,
+          "normalized": {
+            "stairs": {
+              "cot": 1.1303444235244655,
+              "forward_rmse_mps": 0.683257768411458,
+              "roll_pitch_rms_rad_s": 1.0047900633069418,
+              "motor_total_price_cny": 1.2542372881355932
+            },
+            "backpack": {
+              "cot": 0.8019829446182872,
+              "forward_rmse_mps": 0.8099466652295145,
+              "roll_pitch_rms_rad_s": 1.0446552626971501,
+              "motor_total_price_cny": 1.2542372881355932
+            },
+            "run": {
+              "cot": 0.5555807473644242,
+              "forward_rmse_mps": 1.1557841060045113,
+              "roll_pitch_rms_rad_s": 0.7689561878178373,
+              "motor_total_price_cny": 1.2542372881355932
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9906222736345347,
+            "backpack": 0.8755192415932933,
+            "run": 0.9032801738817045
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.9096442209169061
+    },
+    {
+      "design_id": "tr_15d68686ba56",
+      "structure_key": [
+        0.2888888889,
+        0.4055555556,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "report": "design_19/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8123624060001814,
+          "motor_total_price_cny": 5700,
+          "normalized": {
+            "stairs": {
+              "cot": 0.7475301520616121,
+              "forward_rmse_mps": 0.6586675624809374,
+              "roll_pitch_rms_rad_s": 0.9069532661199821,
+              "motor_total_price_cny": 0.9661016949152542
+            },
+            "backpack": {
+              "cot": 0.7109365342674098,
+              "forward_rmse_mps": 0.8429343530462285,
+              "roll_pitch_rms_rad_s": 0.8766026387608746,
+              "motor_total_price_cny": 0.9661016949152542
+            },
+            "run": {
+              "cot": 0.6881114932760823,
+              "forward_rmse_mps": 0.9523277405299548,
+              "roll_pitch_rms_rad_s": 0.7248966694701627,
+              "motor_total_price_cny": 0.9661016949152542
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8124266126144257,
+            "backpack": 0.7964273588321407,
+            "run": 0.8282653498610997
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8123624060001814
+    },
+    {
+      "design_id": "tr_f32dcb4ed485",
+      "structure_key": [
+        0.4,
+        0.2944444444,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "report": "design_20/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8197837469847854,
+          "motor_total_price_cny": 5700,
+          "normalized": {
+            "stairs": {
+              "cot": 0.6500638538061245,
+              "forward_rmse_mps": 0.5539340727228653,
+              "roll_pitch_rms_rad_s": 0.8424753376765258,
+              "motor_total_price_cny": 0.9661016949152542
+            },
+            "backpack": {
+              "cot": 0.6859899663673478,
+              "forward_rmse_mps": 0.8011477095078502,
+              "roll_pitch_rms_rad_s": 1.0439394795776042,
+              "motor_total_price_cny": 0.9661016949152542
+            },
+            "run": {
+              "cot": 0.45463950322957075,
+              "forward_rmse_mps": 1.1320222490958323,
+              "roll_pitch_rms_rad_s": 0.9130358129097762,
+              "motor_total_price_cny": 0.9661016949152542
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.7332249573866096,
+            "backpack": 0.806132778378945,
+            "run": 0.8767141103897136
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8197837469847854
+    },
+    {
+      "design_id": "tr_dd99659bdae1",
+      "structure_key": [
+        0.2,
+        0.3611111111,
+        "DM-J10010-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "report": "design_21/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8720404227644487,
+          "motor_total_price_cny": 6400,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8374397327984937,
+              "forward_rmse_mps": 0.9685888187072584,
+              "roll_pitch_rms_rad_s": 1.1639984630578881,
+              "motor_total_price_cny": 1.0847457627118644
+            },
+            "backpack": {
+              "cot": 0.8535107463847914,
+              "forward_rmse_mps": 0.7981577449840513,
+              "roll_pitch_rms_rad_s": 1.0392156477658885,
+              "motor_total_price_cny": 1.0847457627118644
+            },
+            "run": {
+              "cot": 0.518805640369894,
+              "forward_rmse_mps": 0.8679257196296504,
+              "roll_pitch_rms_rad_s": 0.9127739286387679,
+              "motor_total_price_cny": 1.0847457627118644
+            }
+          },
+          "task_objectives": {
+            "stairs": 1.0229862800926428,
+            "backpack": 0.8856075770571425,
+            "run": 0.7830003398076577
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8720404227644487
+    },
+    {
+      "design_id": "tr_8e8b972e2497",
+      "structure_key": [
+        0.3111111111,
+        0.25,
+        "DM-J10010-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "report": "design_22/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8496933471733825,
+          "motor_total_price_cny": 6400,
+          "normalized": {
+            "stairs": {
+              "cot": 0.91279110711303,
+              "forward_rmse_mps": 0.8693565936177707,
+              "roll_pitch_rms_rad_s": 0.9939863255453906,
+              "motor_total_price_cny": 1.0847457627118644
+            },
+            "backpack": {
+              "cot": 0.7538687981268597,
+              "forward_rmse_mps": 0.7755257695811865,
+              "roll_pitch_rms_rad_s": 1.0563871566364582,
+              "motor_total_price_cny": 1.0847457627118644
+            },
+            "run": {
+              "cot": 0.47155556980637686,
+              "forward_rmse_mps": 1.0367267626858605,
+              "roll_pitch_rms_rad_s": 0.7498453170437195,
+              "motor_total_price_cny": 1.0847457627118644
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9492397854884822,
+            "backpack": 0.8374134094943277,
+            "run": 0.8122000656948875
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8496933471733825
+    },
+    {
+      "design_id": "tr_06b0e4641a5b",
+      "structure_key": [
+        0.2888888889,
+        0.4055555556,
+        "RS04",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "report": "design_23/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.86500486165022,
+          "motor_total_price_cny": 10000,
+          "normalized": {
+            "stairs": {
+              "cot": 0.7769541712809885,
+              "forward_rmse_mps": 0.731993199599167,
+              "roll_pitch_rms_rad_s": 0.9458074720136149,
+              "motor_total_price_cny": 1.694915254237288
+            },
+            "backpack": {
+              "cot": 0.7342282740893177,
+              "forward_rmse_mps": 0.8344663517431218,
+              "roll_pitch_rms_rad_s": 1.1483236104771974,
+              "motor_total_price_cny": 1.694915254237288
+            },
+            "run": {
+              "cot": 0.5024174719057726,
+              "forward_rmse_mps": 0.9187731615144963,
+              "roll_pitch_rms_rad_s": 0.8675905263946823,
+              "motor_total_price_cny": 1.694915254237288
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8898440164221211,
+            "backpack": 0.8951531136704334,
+            "run": 0.822437032244056
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.86500486165022
+    },
+    {
+      "design_id": "tr_a38d10304555",
+      "structure_key": [
+        0.4,
+        0.2944444444,
+        "RS04",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "report": "design_24/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.859404952068286,
+          "motor_total_price_cny": 10000,
+          "normalized": {
+            "stairs": {
+              "cot": 0.6767797740062643,
+              "forward_rmse_mps": 0.45626124651639677,
+              "roll_pitch_rms_rad_s": 0.9528362758374974,
+              "motor_total_price_cny": 1.694915254237288
+            },
+            "backpack": {
+              "cot": 0.7034750020647479,
+              "forward_rmse_mps": 0.8758297111019971,
+              "roll_pitch_rms_rad_s": 1.0317664335816152,
+              "motor_total_price_cny": 1.694915254237288
+            },
+            "run": {
+              "cot": 0.49850719408147987,
+              "forward_rmse_mps": 1.0576992207011018,
+              "roll_pitch_rms_rad_s": 0.8196698102951977,
+              "motor_total_price_cny": 1.694915254237288
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8078082683438969,
+            "backpack": 0.8704117136879231,
+            "run": 0.8741965323108437
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.859404952068286
+    },
+    {
+      "design_id": "tr_5afe6e47c980",
+      "structure_key": [
+        0.2222222222,
+        0.3166666667,
+        "DM-J6248P-2EC",
+        "RS06"
+      ],
+      "report": "design_25/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.853299216168194,
+          "motor_total_price_cny": 5900,
+          "normalized": {
+            "stairs": {
+              "cot": 0.9504896186069661,
+              "forward_rmse_mps": 1.0255117511123713,
+              "roll_pitch_rms_rad_s": 1.0402316850404245,
+              "motor_total_price_cny": 1.0
+            },
+            "backpack": {
+              "cot": 0.9433119734372245,
+              "forward_rmse_mps": 0.7345460024682336,
+              "roll_pitch_rms_rad_s": 0.887509732590008,
+              "motor_total_price_cny": 1.0
+            },
+            "run": {
+              "cot": 0.5221776663891982,
+              "forward_rmse_mps": 0.9405229945840345,
+              "roll_pitch_rms_rad_s": 0.6341325529965487,
+              "motor_total_price_cny": 1.0
+            }
+          },
+          "task_objectives": {
+            "stairs": 1.0083534940727552,
+            "backpack": 0.8723561353052227,
+            "run": 0.7567151580788848
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.853299216168194
+    },
+    {
+      "design_id": "tr_68cf2cdcd6f2",
+      "structure_key": [
+        0.3333333333,
+        0.4277777778,
+        "DM-J6248P-2EC",
+        "RS06"
+      ],
+      "report": "design_26/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8067957224810003,
+          "motor_total_price_cny": 5900,
+          "normalized": {
+            "stairs": {
+              "cot": 0.7761037108199313,
+              "forward_rmse_mps": 0.6845299694375787,
+              "roll_pitch_rms_rad_s": 0.844955189507029,
+              "motor_total_price_cny": 1.0
+            },
+            "backpack": {
+              "cot": 0.7110789405047871,
+              "forward_rmse_mps": 0.8680114329054512,
+              "roll_pitch_rms_rad_s": 1.0147070532967954,
+              "motor_total_price_cny": 1.0
+            },
+            "run": {
+              "cot": 0.4943964922858855,
+              "forward_rmse_mps": 1.0336217137393369,
+              "roll_pitch_rms_rad_s": 0.6011337618502772,
+              "motor_total_price_cny": 1.0
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.7999669424116582,
+            "backpack": 0.8333303637581487,
+            "run": 0.7836754712385227
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8067957224810003
+    },
+    {
+      "design_id": "tr_19d824cd2f40",
+      "structure_key": [
+        0.2666666667,
+        0.3833333333,
+        "DM-J10010-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "report": "design_27/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8567403007629577,
+          "motor_total_price_cny": 7600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8174643867350851,
+              "forward_rmse_mps": 0.6277267663491348,
+              "roll_pitch_rms_rad_s": 1.147030266478096,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "backpack": {
+              "cot": 0.804196125984341,
+              "forward_rmse_mps": 0.824680068247113,
+              "roll_pitch_rms_rad_s": 1.0487961066796305,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "run": {
+              "cot": 0.549941467010435,
+              "forward_rmse_mps": 0.9169978099187495,
+              "roll_pitch_rms_rad_s": 0.7033835254126144,
+              "motor_total_price_cny": 1.2881355932203389
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9513550688665127,
+            "backpack": 0.8834582781640304,
+            "run": 0.7827149393101075
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8567403007629577
+    },
+    {
+      "design_id": "tr_25caa6308078",
+      "structure_key": [
+        0.3777777778,
+        0.2722222222,
+        "DM-J10010-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "report": "design_28/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8860002582227144,
+          "motor_total_price_cny": 7600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8373615644514147,
+              "forward_rmse_mps": 0.5878332565513582,
+              "roll_pitch_rms_rad_s": 1.0612633058321845,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "backpack": {
+              "cot": 0.7827672241055071,
+              "forward_rmse_mps": 0.8218678682919379,
+              "roll_pitch_rms_rad_s": 1.129867026023556,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "run": {
+              "cot": 0.5526240039903648,
+              "forward_rmse_mps": 1.1153436046990375,
+              "roll_pitch_rms_rad_s": 0.691705262088535,
+              "motor_total_price_cny": 1.2881355932203389
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9107503879311961,
+            "backpack": 0.8891857962007877,
+            "run": 0.8704396553904002
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8860002582227144
+    },
+    {
+      "design_id": "tr_1133114d34db",
+      "structure_key": [
+        0.2444444444,
+        0.3388888889,
+        "DM-J10422P-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "report": "design_29/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.890764215475893,
+          "motor_total_price_cny": 10800,
+          "normalized": {
+            "stairs": {
+              "cot": 0.9631049863099943,
+              "forward_rmse_mps": 0.5865258624725861,
+              "roll_pitch_rms_rad_s": 0.9776584356115628,
+              "motor_total_price_cny": 1.8305084745762712
+            },
+            "backpack": {
+              "cot": 0.8362633288970859,
+              "forward_rmse_mps": 0.810571627272217,
+              "roll_pitch_rms_rad_s": 1.049851368566685,
+              "motor_total_price_cny": 1.8305084745762712
+            },
+            "run": {
+              "cot": 0.5482698103559519,
+              "forward_rmse_mps": 0.9372570131897594,
+              "roll_pitch_rms_rad_s": 0.7964931911023555,
+              "motor_total_price_cny": 1.8305084745762712
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9377083881415323,
+            "backpack": 0.9209856836275043,
+            "run": 0.8370706609914619
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.890764215475893
+    },
+    {
+      "design_id": "tr_86c7398124f5",
+      "structure_key": [
+        0.3555555556,
+        0.45,
+        "DM-J10422P-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "report": "design_30/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8441988764681313,
+          "motor_total_price_cny": 10800,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8080340378250619,
+              "forward_rmse_mps": 0.6127600472571653,
+              "roll_pitch_rms_rad_s": 0.833093611141462,
+              "motor_total_price_cny": 1.8305084745762712
+            },
+            "backpack": {
+              "cot": 0.6251946283568208,
+              "forward_rmse_mps": 0.9544685518263589,
+              "roll_pitch_rms_rad_s": 1.0771655769694743,
+              "motor_total_price_cny": 1.8305084745762712
+            },
+            "run": {
+              "cot": 0.48176033009166913,
+              "forward_rmse_mps": 0.9766822473680872,
+              "roll_pitch_rms_rad_s": 0.7230504244823883,
+              "motor_total_price_cny": 1.8305084745762712
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.831379769541423,
+            "backpack": 0.8746366874311854,
+            "run": 0.8201706189684312
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8441988764681313
+    },
+    {
+      "design_id": "tr_650041ee470b",
+      "structure_key": [
+        0.2,
+        0.3833333333,
+        "DM-J6248P-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "report": "design_31/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8946792772791168,
+          "motor_total_price_cny": 9300,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8817155995125058,
+              "forward_rmse_mps": 0.629235893056744,
+              "roll_pitch_rms_rad_s": 1.1095339514131908,
+              "motor_total_price_cny": 1.576271186440678
+            },
+            "backpack": {
+              "cot": 0.8649490291574018,
+              "forward_rmse_mps": 0.7873371186515511,
+              "roll_pitch_rms_rad_s": 1.1881457513527585,
+              "motor_total_price_cny": 1.576271186440678
+            },
+            "run": {
+              "cot": 0.5208781248225414,
+              "forward_rmse_mps": 0.9128934545920043,
+              "roll_pitch_rms_rad_s": 0.8235769279608823,
+              "motor_total_price_cny": 1.576271186440678
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9684656959230703,
+            "backpack": 0.9418709083088818,
+            "run": 0.8105944369273748
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8946792772791168
+    },
+    {
+      "design_id": "tr_4cbbdbb77f85",
+      "structure_key": [
+        0.3111111111,
+        0.2722222222,
+        "DM-J6248P-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "report": "design_32/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8568511766642264,
+          "motor_total_price_cny": 9300,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8535341777776225,
+              "forward_rmse_mps": 0.6836649204520648,
+              "roll_pitch_rms_rad_s": 0.9358187002565928,
+              "motor_total_price_cny": 1.576271186440678
+            },
+            "backpack": {
+              "cot": 0.8296188750110427,
+              "forward_rmse_mps": 0.786604580634646,
+              "roll_pitch_rms_rad_s": 1.04836373681539,
+              "motor_total_price_cny": 1.576271186440678
+            },
+            "run": {
+              "cot": 0.5000328877225476,
+              "forward_rmse_mps": 0.9792479253446368,
+              "roll_pitch_rms_rad_s": 0.6424208452780297,
+              "motor_total_price_cny": 1.576271186440678
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8927252118612005,
+            "backpack": 0.8977961746304749,
+            "run": 0.7979691610994907
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8568511766642264
+    },
+    {
+      "design_id": "tr_b6a69e898b8d",
+      "structure_key": [
+        0.2444444444,
+        0.3166666667,
+        "RS04",
+        "DM-J4340P-2EC"
+      ],
+      "report": "design_33/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8413194828955307,
+          "motor_total_price_cny": 6800,
+          "normalized": {
+            "stairs": {
+              "cot": 0.9115004824600466,
+              "forward_rmse_mps": 0.7338011184434681,
+              "roll_pitch_rms_rad_s": 1.0293303511843157,
+              "motor_total_price_cny": 1.152542372881356
+            },
+            "backpack": {
+              "cot": 0.8353656896955737,
+              "forward_rmse_mps": 0.7786635697605518,
+              "roll_pitch_rms_rad_s": 0.9393899493826313,
+              "motor_total_price_cny": 1.152542372881356
+            },
+            "run": {
+              "cot": 0.583030349738869,
+              "forward_rmse_mps": 0.9282857962788802,
+              "roll_pitch_rms_rad_s": 0.6374853149198776,
+              "motor_total_price_cny": 1.152542372881356
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9410361451037175,
+            "backpack": 0.8550187398117678,
+            "run": 0.7777618948752001
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8413194828955307
+    },
+    {
+      "design_id": "tr_fdc3f19b0e3c",
+      "structure_key": [
+        0.3555555556,
+        0.4277777778,
+        "RS04",
+        "DM-J4340P-2EC"
+      ],
+      "report": "design_34/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8170571996110282,
+          "motor_total_price_cny": 6800,
+          "normalized": {
+            "stairs": {
+              "cot": 0.74810491815724,
+              "forward_rmse_mps": 0.8463195161900806,
+              "roll_pitch_rms_rad_s": 0.9545961268546455,
+              "motor_total_price_cny": 1.152542372881356
+            },
+            "backpack": {
+              "cot": 0.6707641000757121,
+              "forward_rmse_mps": 0.8807878494592685,
+              "roll_pitch_rms_rad_s": 1.006410316945168,
+              "motor_total_price_cny": 1.152542372881356
+            },
+            "run": {
+              "cot": 0.5231412203726151,
+              "forward_rmse_mps": 0.9782142531290393,
+              "roll_pitch_rms_rad_s": 0.6122117062588737,
+              "motor_total_price_cny": 1.152542372881356
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8808907544138463,
+            "backpack": 0.8249893819049523,
+            "run": 0.7772082399156948
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8170571996110282
+    },
+    {
+      "design_id": "tr_47642a4d1ceb",
+      "structure_key": [
+        0.2666666667,
+        0.2944444444,
+        "RS04",
+        "DM-J6216P-2EC"
+      ],
+      "report": "design_35/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8343912387201908,
+          "motor_total_price_cny": 5600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8533114662153257,
+              "forward_rmse_mps": 0.9112066435103126,
+              "roll_pitch_rms_rad_s": 1.0006503423403932,
+              "motor_total_price_cny": 0.9491525423728814
+            },
+            "backpack": {
+              "cot": 0.8359122263580175,
+              "forward_rmse_mps": 0.7843807531109365,
+              "roll_pitch_rms_rad_s": 0.9670295168939594,
+              "motor_total_price_cny": 0.9491525423728814
+            },
+            "run": {
+              "cot": 0.4595535921913084,
+              "forward_rmse_mps": 0.9834690671872904,
+              "roll_pitch_rms_rad_s": 0.6888126431454716,
+              "motor_total_price_cny": 0.9491525423728814
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9359850497384813,
+            "backpack": 0.8523382582918249,
+            "run": 0.7656473136394116
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8343912387201908
+    },
+    {
+      "design_id": "tr_d127f6892180",
+      "structure_key": [
+        0.3777777778,
+        0.4055555556,
+        "RS04",
+        "DM-J6216P-2EC"
+      ],
+      "report": "design_36/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8416921644449269,
+          "motor_total_price_cny": 5600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.6991752133382949,
+              "forward_rmse_mps": 0.63649448211093,
+              "roll_pitch_rms_rad_s": 0.8816017842572061,
+              "motor_total_price_cny": 0.9491525423728814
+            },
+            "backpack": {
+              "cot": 0.6506180053418965,
+              "forward_rmse_mps": 0.9982825185578905,
+              "roll_pitch_rms_rad_s": 1.203328790152089,
+              "motor_total_price_cny": 0.9491525423728814
+            },
+            "run": {
+              "cot": 0.4645709063110706,
+              "forward_rmse_mps": 1.0470349133548515,
+              "roll_pitch_rms_rad_s": 0.8761730637067776,
+              "motor_total_price_cny": 0.9491525423728814
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.7812298904580613,
+            "backpack": 0.8803862431202825,
+            "run": 0.833229222763004
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8416921644449269
+    },
+    {
+      "design_id": "tr_109a4013680e",
+      "structure_key": [
+        0.2222222222,
+        0.3611111111,
+        "DM-J10010-2EC",
+        "RS06"
+      ],
+      "report": "design_37/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8373115397399666,
+          "motor_total_price_cny": 7400,
+          "normalized": {
+            "stairs": {
+              "cot": 0.7903243011682357,
+              "forward_rmse_mps": 0.7193383028057383,
+              "roll_pitch_rms_rad_s": 0.9748470763883723,
+              "motor_total_price_cny": 1.2542372881355932
+            },
+            "backpack": {
+              "cot": 0.8440463993771703,
+              "forward_rmse_mps": 0.7718442358973646,
+              "roll_pitch_rms_rad_s": 0.9003220946306684,
+              "motor_total_price_cny": 1.2542372881355932
+            },
+            "run": {
+              "cot": 0.5208389997986974,
+              "forward_rmse_mps": 0.9569585521144982,
+              "roll_pitch_rms_rad_s": 0.7417725144178555,
+              "motor_total_price_cny": 1.2542372881355932
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8823579996931656,
+            "backpack": 0.8541504338218494,
+            "run": 0.7979494156814841
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8373115397399666
+    },
+    {
+      "design_id": "tr_874f5a9092e3",
+      "structure_key": [
+        0.3333333333,
+        0.25,
+        "DM-J10010-2EC",
+        "RS06"
+      ],
+      "report": "design_38/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.875088902552925,
+          "motor_total_price_cny": 7400,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8923748394130867,
+              "forward_rmse_mps": 0.7847508936326907,
+              "roll_pitch_rms_rad_s": 1.091388919817899,
+              "motor_total_price_cny": 1.2542372881355932
+            },
+            "backpack": {
+              "cot": 0.7595627325899581,
+              "forward_rmse_mps": 0.7840145940780813,
+              "roll_pitch_rms_rad_s": 1.0421666031797945,
+              "motor_total_price_cny": 1.2542372881355932
+            },
+            "run": {
+              "cot": 0.508382657779055,
+              "forward_rmse_mps": 1.0899127514850098,
+              "roll_pitch_rms_rad_s": 0.7231615455213429,
+              "motor_total_price_cny": 1.2542372881355932
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9784995088752984,
+            "backpack": 0.848152792931644,
+            "run": 0.8503197090130192
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.875088902552925
+    },
+    {
+      "design_id": "tr_103c533bbc62",
+      "structure_key": [
+        0.2888888889,
+        0.45,
+        "DM-J10422P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "report": "design_39/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8342125998920786,
+          "motor_total_price_cny": 7600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8993557266765617,
+              "forward_rmse_mps": 0.7084389373754104,
+              "roll_pitch_rms_rad_s": 0.9541156630126434,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "backpack": {
+              "cot": 0.6844399162546722,
+              "forward_rmse_mps": 0.8593507680045548,
+              "roll_pitch_rms_rad_s": 1.0367881242550503,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "run": {
+              "cot": 0.4758867320118647,
+              "forward_rmse_mps": 0.9493504621886025,
+              "roll_pitch_rms_rad_s": 0.804783642526874,
+              "motor_total_price_cny": 1.2881355932203389
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9052533334947571,
+            "backpack": 0.8375675972279959,
+            "run": 0.7953372357548223
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8342125998920786
+    },
+    {
+      "design_id": "tr_2a22931666f6",
+      "structure_key": [
+        0.4,
+        0.3388888889,
+        "DM-J10422P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "report": "design_40/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8339225835811935,
+          "motor_total_price_cny": 7600,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8235770158562915,
+              "forward_rmse_mps": 0.5809846305146855,
+              "roll_pitch_rms_rad_s": 0.911541287015578,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "backpack": {
+              "cot": 0.6518890197549775,
+              "forward_rmse_mps": 0.8732633679388506,
+              "roll_pitch_rms_rad_s": 1.1418530381843983,
+              "motor_total_price_cny": 1.2881355932203389
+            },
+            "run": {
+              "cot": 0.49293773856529854,
+              "forward_rmse_mps": 1.050636399913032,
+              "roll_pitch_rms_rad_s": 0.6634516317664767,
+              "motor_total_price_cny": 1.2881355932203389
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8378703896778515,
+            "backpack": 0.8481064565692916,
+            "run": 0.8177648075447662
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8339225835811935
+    },
+    {
+      "design_id": "tr_9da0e846c9b1",
+      "structure_key": [
+        0.2,
+        0.3833333333,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "report": "design_41/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8765649422866953,
+          "motor_total_price_cny": 5900,
+          "normalized": {
+            "stairs": {
+              "cot": 0.9574566519293127,
+              "forward_rmse_mps": 0.6757296176960065,
+              "roll_pitch_rms_rad_s": 1.1928377774362549,
+              "motor_total_price_cny": 1.0
+            },
+            "backpack": {
+              "cot": 0.9030925493563647,
+              "forward_rmse_mps": 0.8556972649702748,
+              "roll_pitch_rms_rad_s": 0.9111512740428767,
+              "motor_total_price_cny": 1.0
+            },
+            "run": {
+              "cot": 0.5965879937491251,
+              "forward_rmse_mps": 0.8837656442604339,
+              "roll_pitch_rms_rad_s": 0.8241518834131439,
+              "motor_total_price_cny": 1.0
+            }
+          },
+          "task_objectives": {
+            "stairs": 1.0091599189643097,
+            "backpack": 0.8953310815100219,
+            "run": 0.7915013147245616
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8765649422866953
+    },
+    {
+      "design_id": "tr_abc290f70f47",
+      "structure_key": [
+        0.3111111111,
+        0.2722222222,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "report": "design_42/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8811080228984632,
+          "motor_total_price_cny": 5900,
+          "normalized": {
+            "stairs": {
+              "cot": 0.9300764649196586,
+              "forward_rmse_mps": 0.890375956990482,
+              "roll_pitch_rms_rad_s": 1.0719193075985018,
+              "motor_total_price_cny": 1.0
+            },
+            "backpack": {
+              "cot": 0.8893034851137349,
+              "forward_rmse_mps": 0.7796385592959056,
+              "roll_pitch_rms_rad_s": 0.969163503395592,
+              "motor_total_price_cny": 1.0
+            },
+            "run": {
+              "cot": 0.5977104550881512,
+              "forward_rmse_mps": 1.0255413538027374,
+              "roll_pitch_rms_rad_s": 0.69660782546375,
+              "motor_total_price_cny": 1.0
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9894618192933199,
+            "backpack": 0.8779108367690708,
+            "run": 0.8301283108304272
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8811080228984632
+    },
+    {
+      "design_id": "tr_2032aaa9bd0f",
+      "structure_key": [
+        0.2888888889,
+        0.4277777778,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "report": "design_43/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8035735146145779,
+          "motor_total_price_cny": 4900,
+          "normalized": {
+            "stairs": {
+              "cot": 0.7926922406708056,
+              "forward_rmse_mps": 0.7650475144797163,
+              "roll_pitch_rms_rad_s": 0.8652631631452696,
+              "motor_total_price_cny": 0.8305084745762712
+            },
+            "backpack": {
+              "cot": 0.6905648823869641,
+              "forward_rmse_mps": 0.7943254288272518,
+              "roll_pitch_rms_rad_s": 1.0274321353086344,
+              "motor_total_price_cny": 0.8305084745762712
+            },
+            "run": {
+              "cot": 0.4651608462447874,
+              "forward_rmse_mps": 0.9595100217865776,
+              "roll_pitch_rms_rad_s": 0.9458070574835026,
+              "motor_total_price_cny": 0.8305084745762712
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.8217110222413698,
+            "backpack": 0.7960636765128498,
+            "run": 0.8020145989029102
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8035735146145779
+    },
+    {
+      "design_id": "tr_fbf07e1e4a89",
+      "structure_key": [
+        0.4,
+        0.3166666667,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "report": "design_44/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.7940041077972569,
+          "motor_total_price_cny": 4900,
+          "normalized": {
+            "stairs": {
+              "cot": 0.7251998880172533,
+              "forward_rmse_mps": 0.5908256448383735,
+              "roll_pitch_rms_rad_s": 0.8049190071479244,
+              "motor_total_price_cny": 0.8305084745762712
+            },
+            "backpack": {
+              "cot": 0.7092355997284748,
+              "forward_rmse_mps": 0.7893518602825974,
+              "roll_pitch_rms_rad_s": 0.9900395088133893,
+              "motor_total_price_cny": 0.8305084745762712
+            },
+            "run": {
+              "cot": 0.4264456619858294,
+              "forward_rmse_mps": 1.1464742185565888,
+              "roll_pitch_rms_rad_s": 0.6720540460245775,
+              "motor_total_price_cny": 0.8305084745762712
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.7394640723182303,
+            "backpack": 0.7954949034540842,
+            "run": 0.8197833298799428
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.7940041077972569
+    },
+    {
+      "design_id": "tr_b97f69a1df13",
+      "structure_key": [
+        0.2222222222,
+        0.3611111111,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "report": "design_45/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8498419514453343,
+          "motor_total_price_cny": 4700,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8616626588714779,
+              "forward_rmse_mps": 0.6720672425809721,
+              "roll_pitch_rms_rad_s": 1.1247061596241317,
+              "motor_total_price_cny": 0.7966101694915254
+            },
+            "backpack": {
+              "cot": 0.8356919439163971,
+              "forward_rmse_mps": 0.7848509355890871,
+              "roll_pitch_rms_rad_s": 1.0086266894750522,
+              "motor_total_price_cny": 0.7966101694915254
+            },
+            "run": {
+              "cot": 0.5493934284440917,
+              "forward_rmse_mps": 1.017301057087863,
+              "roll_pitch_rms_rad_s": 0.6983405043288259,
+              "motor_total_price_cny": 0.7966101694915254
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9388605264830733,
+            "backpack": 0.8530725018086915,
+            "run": 0.8021021135631072
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8498419514453343
+    },
+    {
+      "design_id": "tr_70f578762b8c",
+      "structure_key": [
+        0.3333333333,
+        0.25,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "report": "design_46/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8425676945827043,
+          "motor_total_price_cny": 4700,
+          "normalized": {
+            "stairs": {
+              "cot": 0.9067916400920516,
+              "forward_rmse_mps": 0.8729542393605607,
+              "roll_pitch_rms_rad_s": 1.055743236583167,
+              "motor_total_price_cny": 0.7966101694915254
+            },
+            "backpack": {
+              "cot": 0.799357513754037,
+              "forward_rmse_mps": 0.7196385745098332,
+              "roll_pitch_rms_rad_s": 0.9252376125226327,
+              "motor_total_price_cny": 0.7966101694915254
+            },
+            "run": {
+              "cot": 0.4910536241817386,
+              "forward_rmse_mps": 1.1221394719416518,
+              "roll_pitch_rms_rad_s": 0.6652887070709291,
+              "motor_total_price_cny": 0.7966101694915254
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.961543304836729,
+            "backpack": 0.8004804845213693,
+            "run": 0.8251670995170269
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8425676945827043
+    },
+    {
+      "design_id": "tr_8cacc93edc96",
+      "structure_key": [
+        0.2444444444,
+        0.3388888889,
+        "DM-J10010L-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "report": "design_47/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8682722499696875,
+          "motor_total_price_cny": 9100,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8119563477372493,
+              "forward_rmse_mps": 0.6321693078200329,
+              "roll_pitch_rms_rad_s": 1.0595608773809524,
+              "motor_total_price_cny": 1.5423728813559323
+            },
+            "backpack": {
+              "cot": 0.8458356201906643,
+              "forward_rmse_mps": 0.8676760051935147,
+              "roll_pitch_rms_rad_s": 0.9127854308864028,
+              "motor_total_price_cny": 1.5423728813559323
+            },
+            "run": {
+              "cot": 0.4864657182013494,
+              "forward_rmse_mps": 0.9266407290048323,
+              "roll_pitch_rms_rad_s": 0.8402923703385445,
+              "motor_total_price_cny": 1.5423728813559323
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9239418047744066,
+            "backpack": 0.9006045608889306,
+            "run": 0.808105161648085
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8682722499696875
+    },
+    {
+      "design_id": "tr_6736a0eec306",
+      "structure_key": [
+        0.3555555556,
+        0.45,
+        "DM-J10010L-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "report": "design_48/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.809673907257709,
+          "motor_total_price_cny": 9100,
+          "normalized": {
+            "stairs": {
+              "cot": 0.6818388226135071,
+              "forward_rmse_mps": 0.5357978661061022,
+              "roll_pitch_rms_rad_s": 0.8995216560170283,
+              "motor_total_price_cny": 1.5423728813559323
+            },
+            "backpack": {
+              "cot": 0.6257954299228822,
+              "forward_rmse_mps": 0.905754221056696,
+              "roll_pitch_rms_rad_s": 1.0230625669969855,
+              "motor_total_price_cny": 1.5423728813559323
+            },
+            "run": {
+              "cot": 0.48763279000636184,
+              "forward_rmse_mps": 0.9770309126360944,
+              "roll_pitch_rms_rad_s": 0.6461985224922981,
+              "motor_total_price_cny": 1.5423728813559323
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.7936146092807319,
+            "backpack": 0.8350653672494994,
+            "run": 0.7923120962544072
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.809673907257709
+    },
+    {
+      "design_id": "tr_7d1e46bd14dc",
+      "structure_key": [
+        0.2666666667,
+        0.2944444444,
+        "DM-J10010-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "report": "design_49/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8807051846409079,
+          "motor_total_price_cny": 10800,
+          "normalized": {
+            "stairs": {
+              "cot": 0.8294398733855871,
+              "forward_rmse_mps": 0.5914694401794434,
+              "roll_pitch_rms_rad_s": 1.0509738792125916,
+              "motor_total_price_cny": 1.8305084745762712
+            },
+            "backpack": {
+              "cot": 0.8131955419692224,
+              "forward_rmse_mps": 0.8440245062600537,
+              "roll_pitch_rms_rad_s": 1.043802497791823,
+              "motor_total_price_cny": 1.8305084745762712
+            },
+            "run": {
+              "cot": 0.484006331916323,
+              "forward_rmse_mps": 0.9557421443489967,
+              "roll_pitch_rms_rad_s": 0.7486282228857195,
+              "motor_total_price_cny": 1.8305084745762712
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.9315895194260445,
+            "backpack": 0.9194312690513443,
+            "run": 0.8165369328379029
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8807051846409079
+    },
+    {
+      "design_id": "tr_201b58f58e4e",
+      "structure_key": [
+        0.3777777778,
+        0.4055555556,
+        "DM-J10010-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "report": "design_50/bo_evaluation.json",
+      "observations": [
+        {
+          "seed": 20261118,
+          "replica": 0,
+          "feasible": true,
+          "objective": 0.8158054329709175,
+          "motor_total_price_cny": 10800,
+          "normalized": {
+            "stairs": {
+              "cot": 0.6203275968832583,
+              "forward_rmse_mps": 0.5855182854707502,
+              "roll_pitch_rms_rad_s": 0.8808869067689725,
+              "motor_total_price_cny": 1.8305084745762712
+            },
+            "backpack": {
+              "cot": 0.6367147114005913,
+              "forward_rmse_mps": 0.8405667262296007,
+              "roll_pitch_rms_rad_s": 0.9566342334351611,
+              "motor_total_price_cny": 1.8305084745762712
+            },
+            "run": {
+              "cot": 0.4378488169740918,
+              "forward_rmse_mps": 1.0164334672962918,
+              "roll_pitch_rms_rad_s": 0.7106565547046972,
+              "motor_total_price_cny": 1.8305084745762712
+            }
+          },
+          "task_objectives": {
+            "stairs": 0.7911264679339788,
+            "backpack": 0.8215439084149921,
+            "run": 0.8224064400453118
+          }
+        }
+      ],
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "invalid_pairs": 0,
+      "complete_objectives": 1,
+      "mean_objective": 0.8158054329709175
+    }
+  ]
+}

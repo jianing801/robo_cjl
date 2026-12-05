@@ -1,0 +1,277 @@
+{
+  "kind": "rpo_shared_continuous_bo_search_v2",
+  "history_sha256": "2744d05bc9d0f27042c92b7d75b48deaa1d31e4c132b770923b1de126167ee5d",
+  "historical_trials": 50,
+  "total_trials": 60,
+  "original_protocol": {
+    "kind": "rpo_shared_bo_search_v1",
+    "source_plan_sha256": "6be54ff434b89da4ffab8b4a67ff0658f3cd9f053ffecf67641b8ab2614e3c3e",
+    "initial_actor_sha256": "ccc8fae759cf0eff5db8df43b908fd29eb8cc12ce4216c467ed1d2a8759d4c90",
+    "conditions_sha256": "eb95982acf56edd218fa9310c8147fa19ab04661944d4a1493364529fd276694",
+    "scoring_sha256": "62700bb93cbd9e911bb1c8a1a159bd392d0183679c95a79a32cd48cdb2020a48",
+    "coordinator_sha256": "d0c05bfa505a3a0385159dcc7ca8468f43b8d095063a78d54274399b706ce162",
+    "surrogate_sha256": "4d8bbea8e19ce3ab6c6f9aabf421c5d41899e13b4e8715e729fdc247e02e725a",
+    "updates": 200,
+    "seed": 42,
+    "ppo_algorithm": "shared_native_ppoamp_expert_prior_pcgrad_fixed_all_std"
+  },
+  "search_schema": {
+    "ranges_m": {
+      "thigh": [
+        0.2,
+        0.4
+      ],
+      "calf": [
+        0.25,
+        0.45
+      ]
+    },
+    "knees": [
+      "DM-J10010-2EC",
+      "DM-J10010L-2EC",
+      "DM-J10422P-2EC",
+      "DM-J6248P-2EC",
+      "RS04"
+    ],
+    "ankles": [
+      "DM-J4340P-2EC",
+      "DM-J4340P-2EC-V1.1-48V",
+      "DM-J6216P-2EC",
+      "DM-J8009P-2EC-V1.1",
+      "RS06"
+    ]
+  },
+  "allowed_ankles": [
+    "DM-J4340P-2EC",
+    "DM-J4340P-2EC-V1.1-48V",
+    "DM-J6216P-2EC",
+    "DM-J8009P-2EC-V1.1",
+    "RS06"
+  ],
+  "acquisition": "sobol_local_refined_global_incumbent_constrained_EI",
+  "coordinator_sha256": "e17384baf598cadfff8916c1e47ff32cd94c149051697db296bb689135efe2e3",
+  "asset_builder_sha256": "579f0e8476380f60fd8b005531d868d5877cc9dadab24850a45eea35dfed0675",
+  "measurement_cache": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache",
+  "search_surrogate": {
+    "method": "physical-matern",
+    "version": 1,
+    "descriptor": {
+      "features": [
+        "mass_kg",
+        "peak_torque_nm",
+        "max_speed_rpm",
+        "armature_kgm2"
+      ],
+      "motors": {
+        "knee": {
+          "ids": [
+            "DM-J10010-2EC",
+            "DM-J10010L-2EC",
+            "DM-J10422P-2EC",
+            "DM-J6248P-2EC",
+            "RS04"
+          ],
+          "prices_cny": [
+            2000,
+            1150,
+            2000,
+            1250,
+            1600
+          ],
+          "raw": [
+            [
+              1.485,
+              150.0,
+              150.0,
+              0.055
+            ],
+            [
+              1.375,
+              120.0,
+              200.0,
+              0.05556
+            ],
+            [
+              2.7,
+              400.0,
+              120.0,
+              0.272976
+            ],
+            [
+              0.628,
+              97.0,
+              115.0,
+              0.124416
+            ],
+            [
+              1.42,
+              120.0,
+              200.0,
+              0.04
+            ]
+          ],
+          "minimum": [
+            0.628,
+            97.0,
+            115.0,
+            0.04
+          ],
+          "maximum": [
+            2.7,
+            400.0,
+            200.0,
+            0.272976
+          ],
+          "normalized": [
+            [
+              0.41361003861003864,
+              0.17491749174917492,
+              0.4117647058823529,
+              0.06438431426413022
+            ],
+            [
+              0.3605212355212355,
+              0.07590759075907591,
+              1.0,
+              0.06678799532999107
+            ],
+            [
+              1.0,
+              1.0,
+              0.058823529411764705,
+              1.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.36233775152805436
+            ],
+            [
+              0.3822393822393822,
+              0.07590759075907591,
+              1.0,
+              0.0
+            ]
+          ]
+        },
+        "ankle": {
+          "ids": [
+            "DM-J4340P-2EC",
+            "DM-J4340P-2EC-V1.1-48V",
+            "DM-J6216P-2EC",
+            "DM-J8009P-2EC-V1.1",
+            "RS06"
+          ],
+          "prices_cny": [
+            900,
+            900,
+            600,
+            1700,
+            850
+          ],
+          "raw": [
+            [
+              0.381,
+              27.0,
+              100.0,
+              0.032
+            ],
+            [
+              0.381,
+              40.0,
+              112.0,
+              0.03152
+            ],
+            [
+              0.74,
+              45.0,
+              260.0,
+              0.0125696
+            ],
+            [
+              0.95,
+              40.0,
+              335.0,
+              0.015795
+            ],
+            [
+              0.621,
+              36.0,
+              480.0,
+              0.012
+            ]
+          ],
+          "minimum": [
+            0.381,
+            27.0,
+            100.0,
+            0.012
+          ],
+          "maximum": [
+            0.95,
+            45.0,
+            480.0,
+            0.032
+          ],
+          "normalized": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.0,
+              0.7222222222222222,
+              0.031578947368421054,
+              0.976
+            ],
+            [
+              0.6309314586994728,
+              1.0,
+              0.42105263157894735,
+              0.02848
+            ],
+            [
+              1.0,
+              0.7222222222222222,
+              0.618421052631579,
+              0.18974999999999997
+            ],
+            [
+              0.421792618629174,
+              0.5,
+              1.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "price_terms": {
+        "stairs": {
+          "task_weight": 0.25,
+          "price_weight": 0.05,
+          "reference_cny": 5900
+        },
+        "backpack": {
+          "task_weight": 0.25,
+          "price_weight": 0.05,
+          "reference_cny": 5900
+        },
+        "run": {
+          "task_weight": 0.5,
+          "price_weight": 0.05,
+          "reference_cny": 5900
+        }
+      },
+      "quantities": {
+        "knee": 2,
+        "ankle": 4
+      }
+    },
+    "implementation_sha256": "9e13a7d143d8f9998bc5708b761a30362d88c64b8735317432e8b992a4c5ef19"
+  },
+  "ankle_quota_disabled": true,
+  "first_zero_warmup_trial": 51
+}
