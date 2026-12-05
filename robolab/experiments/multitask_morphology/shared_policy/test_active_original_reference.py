@@ -181,10 +181,9 @@ def test_prefix_checks_frozen_measured_denominators_independently_of_new_scoring
     with pytest.raises(ValueError, match='normalization'):
         check_archived_normalizer_metrics(bo, norm, pair)
 
-@pytest.mark.parametrize("conditions_file", [bo.HEADING_PHYSICS_CONDITIONS, bo.PHYSICS_CONDITIONS])
-def test_task_weights_change_objective_not_denominators(conditions_file):
+def test_task_weights_change_objective_not_denominators():
     reference, source = bo.checked_original_rpo_reference(bo.ORIGINAL_RPO_ARCHIVE, protocol(), conditions())
-    heading = bo.read_conditions(conditions_file)
+    heading = bo.read_conditions(bo.PHYSICS_CONDITIONS)
     reference=dict(reference,conditions=heading,conditions_sha256=bo.digest(heading))
     base=bo.original_rpo_scoring(reference,source,protocol(),{},heading)
     for values in ((1/3,)*3,(.5,.25,.25),(.25,.5,.25),(.25,.25,.5),(.4,.4,.2),(.4,.2,.4),(.2,.4,.4)):

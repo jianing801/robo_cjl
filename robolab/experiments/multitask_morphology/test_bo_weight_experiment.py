@@ -7,8 +7,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bo
-import heading_weight_experiment as suite
-import heading_weight_transfer as transfer
+import task_weight_experiment as suite
+import task_weight_transfer as transfer
 
 
 def args_for(tmp_path, conditions_path, mode):
@@ -48,15 +48,16 @@ def test_noheading_rejects_cleanup_and_condition_mismatch(tmp_path):
     args=args_for(tmp_path,bo.PHYSICS_CONDITIONS,'equal')
     with pytest.raises(SystemExit):
         suite.main(args+['--cleanup-legacy'])
-    args[args.index('--conditions')+1]=str(bo.HEADING_PHYSICS_CONDITIONS)
+    archived=dict(bo.read_conditions(bo.PHYSICS_CONDITIONS),heading_control=True)
+    old=tmp_path/'retired_conditions.json';bo.freeze(old,archived)
+    args[args.index('--conditions')+1]=str(old)
     with pytest.raises(SystemExit):
         suite.main(args)
     assert not (tmp_path/'out').exists()
 
 
-@pytest.mark.parametrize('conditions_path',[bo.PHYSICS_CONDITIONS,bo.HEADING_PHYSICS_CONDITIONS])
-def test_balanced_export_rejects_other_condition(tmp_path,conditions_path):
-    conditions=bo.read_conditions(conditions_path)
+def test_balanced_export_rejects_other_condition(tmp_path):
+    conditions=bo.read_conditions(bo.PHYSICS_CONDITIONS)
     conditions_hash=bo.digest(conditions)
     scoring=tmp_path/'scoring_equal';scoring.mkdir()
     bo.freeze(scoring/'scoring.json',dict(conditions_sha256=conditions_hash))
@@ -69,6 +70,11 @@ def test_balanced_export_rejects_other_condition(tmp_path,conditions_path):
                          conditions_sha256=conditions_hash,pairs=[dict(tasks={})]))
         bo.freeze(trial/'observation.json',dict(evaluation=str(p.resolve()),trial_number=i+1,structure_key=key))
     assert len(transfer.balanced(tmp_path)['rows'])==10
+    legacy=dict(conditions,heading_control=True)
+    with pytest.raises(ValueError,match='official fixed-forward'):
+        old=bo.read(scoring/'scoring.json');old['conditions_sha256']=bo.digest(legacy)
+        (scoring/'scoring.json').write_text(json.dumps(old));transfer.balanced(tmp_path)
+    (scoring/'scoring.json').write_text(json.dumps(dict(conditions_sha256=conditions_hash)))
     value=bo.read(p);value['conditions_sha256']='wrong';p.write_text(json.dumps(value))
     with pytest.raises(ValueError,match='protocol'):
         transfer.balanced(tmp_path)
@@ -86,4 +92,16 @@ def test_initial_best_does_not_abort_remaining_groups(tmp_path, monkeypatch, cap
     monkeypatch.setattr(suite.bo_joint,'main',search)
     suite.main(args)
     assert len(calls)==6
-    assert 'HEADING_WEIGHT_GROUP_COMPLETE run_priority 10' in capsys.readouterr().out
+    assert 'TASK_WEIGHT_GROUP_COMPLETE run_priority 10' in capsys.readouterr().out
+
+
+def test_default_suite_uses_only_restored_fixed_forward_conditions(tmp_path, monkeypatch):
+    args=args_for(tmp_path,bo.PHYSICS_CONDITIONS,'equal')
+    i=args.index('--conditions');del args[i:i+2]
+    monkeypatch.setattr(bo,'main',lambda a:None)
+    def search(a):
+        assert a[a.index('--conditions')+1]==str(bo.PHYSICS_CONDITIONS.resolve())
+        out=Path(a[a.index('--output')+1]);out.mkdir(parents=True,exist_ok=True)
+        bo.freeze(out/'budget_0100.json',dict(trials=100,candidates=[{}]*100,best_observed=None))
+    monkeypatch.setattr(suite.bo_joint,'main',search)
+    suite.main(args)

@@ -1,17 +1,13 @@
-"""Read-only export and authenticated pull of the completed heading panel."""
+"""Read-only export and authenticated pull of the fixed-budget equal-weight observations."""
 import argparse
-import gzip
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
-import shutil
+from pathlib import Path
 import subprocess
-import sys
-import tarfile
 import time
 
-MEMBERS=('panel','reference','scoring_equal','heading_normalization_reference.json')
+CONDITIONS=Path(__file__).resolve().parent/'configs/bo_conditions_physics_step.json'
 
 
 def sha(path):
@@ -43,27 +39,10 @@ def status(root, panel=None):
                 paused=any(p.exists() for p in (root/'USER_PAUSED',panel/'USER_PAUSED',search/'USER_PAUSED')))
 
 
-def selection(root):
-    for member in MEMBERS:
-        p=root/member
-        if not p.exists():raise ValueError('Missing bundle member '+str(p))
-        paths=[p] if p.is_file() else sorted(x for x in p.rglob('*') if x.is_file())
-        for x in paths:
-            if x.is_symlink() or not x.resolve().is_relative_to(root):
-                raise ValueError('Unexpected source link '+str(x))
-            if x.suffix=='.pyc':
-                continue
-            if x.suffix=='.pt' and x.name!='initial_state.pt':
-                raise ValueError('Unexpected binary model in measurement transfer '+str(x))
-            yield x.relative_to(root).as_posix(),x
-
-
-def manifest(root):
-    return {name:{'sha256':sha(p),'size':p.stat().st_size} for name,p in selection(root)}
-
-
 def balanced(root):
     scoring=read(root/'scoring_equal/scoring.json')
+    if scoring['conditions_sha256']!=digest(read(CONDITIONS)):
+        raise ValueError('Balanced evaluation protocol is not the official fixed-forward protocol')
     rows=[]
     for i in range(50,60):
         trial=root/'search_equal'/f'trial_{i:04d}'
@@ -87,15 +66,7 @@ def export(root, panel=None):
     state=status(root, panel)
     if command=='balanced' and state['balanced_ready']:
         print(json.dumps(balanced(root),allow_nan=False));return
-    if not state['ready'] or command not in ('manifest','pack'):
-        raise ValueError('Invalid export request or formal search has not started')
-    if command=='manifest':
-        print(json.dumps(manifest(root),sort_keys=True));return
-    with gzip.GzipFile(fileobj=sys.stdout.buffer,mode='wb',compresslevel=1,mtime=0) as gz:
-        with tarfile.open(fileobj=gz,mode='w|',dereference=True) as archive:
-            for name,p in selection(root):
-                archive.add(p,arcname=name,recursive=False)
-
+    raise ValueError('Invalid export request or equal-weight observations are incomplete')
 
 def pull_file(ssh, op):
     return json.loads(subprocess.check_output(ssh+[op],timeout=600))
@@ -109,64 +80,30 @@ def wait(ssh, key, pause):
             if state[key]:return
             if state['paused']:raise RuntimeError('Source experiment paused; waiting for explicit recovery')
         except (subprocess.SubprocessError,OSError) as exc:
-            print('HEADING_SOURCE_RETRY',str(exc)[:160],flush=True)
+            print('TASK_WEIGHT_SOURCE_RETRY',str(exc)[:160],flush=True)
         time.sleep(60)
-
-
-def verify_files(root, expected):
-    actual={p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
-    if actual!=set(expected):raise ValueError('Transferred file set differs')
-    for n,row in expected.items():
-        p=root/n
-        if p.resolve()!=p or p.stat().st_size!=row['size'] or sha(p)!=row['sha256']:
-            raise ValueError('Transferred content differs: '+n)
-
-
-def pull_panel(ssh, common, pause):
-    wait(ssh,'ready',pause)
-    expected=pull_file(ssh,'manifest')
-    if not expected:raise ValueError('Empty heading panel')
-    if common.exists():
-        verify_files(common,expected)
-        return
-    stage=common.with_name(common.name+'.incoming')
-    if stage.exists():shutil.rmtree(stage)
-    stage.mkdir(parents=True)
-    with subprocess.Popen(ssh+['pack'],stdout=subprocess.PIPE) as proc:
-        seen=set()
-        with gzip.GzipFile(fileobj=proc.stdout,mode='rb') as gz:
-            with tarfile.open(fileobj=gz,mode='r|') as archive:
-                for item in archive:
-                    name=PurePosixPath(item.name)
-                    if not item.isfile() or name.is_absolute() or '..' in name.parts or name.as_posix() not in expected or name in seen:
-                        raise ValueError('Unexpected transfer entry')
-                    seen.add(name)
-                    path=stage/name
-                    path.parent.mkdir(parents=True,exist_ok=True)
-                    with archive.extractfile(item) as src,path.open('wb') as dst:shutil.copyfileobj(src,dst)
-            while gz.read(1<<20):pass
-        if proc.wait()!=0:raise RuntimeError('Measurement transfer failed')
-    verify_files(stage,expected)
-    stage.rename(common)
-    print('HEADING_PANEL_SYNC_VERIFIED',len(expected),flush=True)
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action',choices=('export','pull-panel','pull-balanced'))
+    p.add_argument('action',choices=('export','pull-balanced'))
     p.add_argument('--common',type=Path,required=True)
-    p.add_argument('--panel',type=Path,help='Verified panel path, required for a standalone restored-panel export')
+    p.add_argument('--panel',type=Path,help='Verified original measurement panel path for a standalone export')
     p.add_argument('--key',type=Path)
     p.add_argument('--known-hosts',type=Path)
     p.add_argument('--output',type=Path)
+    p.add_argument('--host',default='root@xn-e.suanjiayun.com')
+    p.add_argument('--port',type=int,default=60767)
     a=p.parse_args()
     common=a.common.resolve()
     if a.action=='export':return export(common,a.panel.resolve() if a.panel else None)
+    if not (a.key and a.known_hosts and a.output):p.error('pull-balanced requires --key, --known-hosts and --output')
+    if read(common/'scoring_equal/scoring.json')['conditions_sha256']!=digest(read(CONDITIONS)):
+        raise ValueError('Local equal-weight scoring does not use the official fixed-forward protocol')
     ssh=['ssh','-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes',
          '-o','UserKnownHostsFile='+str(a.known_hosts),'-o','ConnectTimeout=15','-o','ServerAliveInterval=15',
-         '-o','ServerAliveCountMax=3','-i',str(a.key),'-p','60767','root@xn-e.suanjiayun.com']
+         '-o','ServerAliveCountMax=3','-i',str(a.key),'-p',str(a.port),a.host]
     pause=a.output.parent/'USER_PAUSED'
-    if a.action=='pull-panel':return pull_panel(ssh,common,pause)
     def verify_balanced(value):
         if (len(value['rows'])!=10 or value['scoring_sha256']!=sha(common/'scoring_equal/scoring.json')
                 or [r['observation']['trial_number'] for r in value['rows']]!=list(range(51,61))):
@@ -180,7 +117,7 @@ def main():
     tmp=a.output.with_suffix('.partial')
     tmp.write_text(json.dumps(value,indent=2,allow_nan=False)+'\n',encoding='utf8')
     os.replace(tmp,a.output)
-    print('HEADING_BALANCED_60_SYNC_VERIFIED',flush=True)
+    print('TASK_WEIGHT_BALANCED_60_SYNC_VERIFIED',flush=True)
 
 if __name__=='__main__':
     main()

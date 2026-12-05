@@ -35,16 +35,15 @@ def configure_conditions(cfg, task, conditions, seed, audit=None):
     spec = conditions['tasks'][task]
     command = cfg.commands.base_velocity if task == 'run' else cfg.commands
     command.rel_standing_envs = 0.
-    heading = conditions.get('heading_control', False)
-    command.rel_heading_envs = 1. if heading else 0.
+    if conditions.get('heading_control', False):
+        raise ValueError('Historical heading evaluation is not available in the formal BO runtime')
+    command.rel_heading_envs = 0.
     if hasattr(command, 'heading_command'):
-        command.heading_command = heading
-    if heading:
-        command.heading_control_stiffness = .5
+        command.heading_command = False
     command.resampling_time_range = (1000., 1000.)
     command.ranges.lin_vel_x = (spec['speed_mps'],) * 2
     command.ranges.lin_vel_y = (0., 0.)
-    command.ranges.ang_vel_z = (-.4, .4) if heading else (0., 0.)
+    command.ranges.ang_vel_z = (0., 0.)
     command.ranges.heading = (0., 0.)
     # Isaac's native horizon must not interrupt the declared measurement.
     cfg.episode_length_s = max(cfg.episode_length_s, conditions['duration_s'] + DT * 2)
@@ -95,8 +94,6 @@ def configure_conditions(cfg, task, conditions, seed, audit=None):
                     for k in ('lin_vel_x', 'lin_vel_y', 'ang_vel_z', 'heading')},
             resampling_time_range=command.resampling_time_range, rel_standing_envs=0.,
             rel_heading_envs=command.rel_heading_envs, source=TRIAL_VERSION)
-        if heading:
-            audit['commands'].update(heading_command=True, heading_control_stiffness=.5)
         if task == 'stairs':
             audit['stairs'] = dict(terrain='straight_stairs_bo', **spec)
             if flight:
@@ -155,13 +152,12 @@ def motor_records(raw, bank, design):
     return [records[joint] for joint in names]
 
 
-def checked_forward_command(command, speed, heading):
-    # Native yaw feedback may vary within the configured bound. Translation
-    # remains the original fixed forward command.
+def checked_forward_command(command, speed):
+    # Evaluation fixes the requested forward speed, lateral and yaw rates.
     if (not np.isfinite(command).all() or command.ndim != 2 or command.shape[1] != 3
             or not np.allclose(command[:, :2], (speed, 0.), atol=1e-6, rtol=0)
-            or np.any(np.abs(command[:, 2]) > (.4 if heading else 0.) + 1e-6)):
-        raise ValueError('Actual BO command differs from the fixed forward/heading protocol')
+            or np.any(np.abs(command[:, 2]) > 1e-6)):
+        raise ValueError('Actual BO command differs from the fixed-forward protocol')
 
 
 class TrialCapture:
@@ -186,7 +182,6 @@ class TrialCapture:
             raise ValueError('BO physical step differs from the declared measurement interval')
         self.samples = []
         self.active_samples = []
-        self.heading_commands = []
         self.active = np.ones(self.count, dtype=bool)
         self.fell = np.zeros(self.count, dtype=bool)
         self.timeout = self.fell.copy()
@@ -228,10 +223,7 @@ class TrialCapture:
 
     def capture(self, command, dones):
         values = command.detach().cpu().numpy()
-        heading = self.conditions.get('heading_control', False)
-        checked_forward_command(values, self.spec['speed_mps'], heading)
-        if heading:
-            self.heading_commands.append(values.copy())
+        checked_forward_command(values, self.spec['speed_mps'])
         done = dones.detach().cpu().numpy().reshape(-1).astype(bool)
         if self.samples_per_control == 1:
             state = self.snapshot()
@@ -273,8 +265,6 @@ class TrialCapture:
             values = {name: torch.stack(items).cpu().numpy() for name, items in columns}
             extras = dict(dt_s=self.dt, control_dt_s=DT)
         values['active'] = np.repeat(np.stack(self.active_samples), self.samples_per_control, axis=0)
-        if self.conditions.get('heading_control'):
-            extras['heading_commands_control_rate'] = np.stack(self.heading_commands)
         trace = Path(output) / 'bo_samples.npz'
         with trace.open('xb') as stream:
             np.savez_compressed(stream, **values, initial_position=self.initial, origins=self.origins,

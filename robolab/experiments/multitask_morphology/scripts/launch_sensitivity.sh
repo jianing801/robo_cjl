@@ -1,50 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
-w="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-b=/root/sj-tmp
-common="$b/bo_heading_price005_60767_20261204"
+# Explicit inputs; no asset/model/measurement regeneration or automatic cleanup.
+: "${BO_OUTPUT:?Set BO_OUTPUT to this experiment output directory}"
+: "${BO_COMMON:?Set BO_COMMON to the equal-weight reference/result directory}"
+: "${BO_ROOT:?Set BO_ROOT to the existing shared 2500-structure bank}"
+: "${BO_PANEL:?Set BO_PANEL to the verified original 50-structure panel}"
+: "${BO_REFERENCE:?Set BO_REFERENCE to the verified original-RPO PPO200 reference}"
+: "${BO_PYTHON:?Set BO_PYTHON to the simulator environment Python}"
+: "${BO_REFERENCE_PYTHON:?Set BO_REFERENCE_PYTHON to the reference environment Python}"
+repo="${BO_CODE:-$(cd -- "$(dirname -- "$0")/../../../.." && pwd -P)}"
+entry="$repo/robolab/experiments/multitask_morphology"
+export PYTHONUTF8=1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$repo:$repo/robolab:$repo/rsl_rl:$entry:$entry/shared_policy${PYTHONPATH:+:$PYTHONPATH}"
+if [[ -n "${BO_TEACHER_ENTRY:-}" ]]; then
+    export PYTHONPATH="$PYTHONPATH:$BO_TEACHER_ENTRY/engine:$BO_TEACHER_ENTRY/amp_engine"
+fi
+mkdir -p "$BO_OUTPUT"
+w="$(cd -- "$BO_OUTPUT" && pwd -P)"
+: "${BO_GPU:=0}"
+[[ ! -e "$w/USER_PAUSED" && ! -e "$BO_PANEL/USER_PAUSED" ]]
+[[ -s "$BO_PANEL/measurements_completed.json" && -s "$BO_REFERENCE/reference_identity.json" ]]
+[[ -z "$(git -C "$repo" status --porcelain)" ]]
+args=(--common "$BO_COMMON" --output "$w" --root "$BO_ROOT" --panel "$BO_PANEL" --reference "$BO_REFERENCE"
+      --reference-python "$BO_REFERENCE_PYTHON" --gpu "$BO_GPU")
+: "${BO_BALANCED:=$w/balanced_60.json}"
+if [[ ! -s "$BO_BALANCED" ]]; then
+    : "${BO_SYNC_KEY:?Set BO_SYNC_KEY to the read-only equal-weight export key}"
+    : "${BO_KNOWN_HOSTS:?Set BO_KNOWN_HOSTS to the verified equal-weight host key file}"
+fi
 exec >>"$w/sensitivity.log" 2>&1
 exec 9>>"$w/sensitivity_launch.lock"
 flock -n 9 || exit 75
-root=/data/chenjiale/robo_cjl/robolab/logs/multitask_full2500_physical_migrated
-repo="$w/code"
-entry="$repo/robolab/experiments/multitask_morphology"
-teacher="$b/shared-native-teacher-runtime-20261127/robolab/experiments/multitask_morphology"
-py="$b/envs/robo_cjl/bin/python"
-export PATH="$b/envs/robo_cjl/bin:$PATH" PYTHONUTF8=1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 OMNI_KIT_ACCEPT_EULA=YES CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-export TMPDIR="$w/tmp" XDG_CACHE_HOME="$w/native_cache" OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
-unset LD_LIBRARY_PATH
-export PYTHONPATH="$repo:$repo/robolab:$repo/rsl_rl:$entry:$entry/shared_policy:$teacher/engine:$teacher/amp_engine"
-mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" "$w/warp_cache"
-[[ -z "$(git -C "$repo" status --porcelain)" ]]
-cd "$repo"
-check_pause() {
-    [[ ! -e "$w/USER_PAUSED" ]]
-    if find "$w/groups" -name USER_PAUSED -print -quit 2>/dev/null | grep -q .; then return 1; fi
-}
-check_pause
-transfer=("$py" -B -u "$entry/heading_weight_transfer.py" )
-options=(--common "$common" --key "$w/.sync_key" --known-hosts "$w/.known_hosts")
-success=0
-for attempt in 1 2 3; do
-    check_pause
-    if "${transfer[@]}" pull-panel "${options[@]}" --output "$w/sync_marker"; then success=1; break; fi
-    echo "HEADING_PANEL_SYNC_RETRY $attempt"; sleep 30
-done
-[[ "$success" == 1 ]]
-# Collect the equal group's first ten new observations as soon as they exist,
-# even if the sensitivity run lasts longer than the source instance's lease.
-("${transfer[@]}" pull-balanced "${options[@]}" --output "$w/balanced_60.json") &
-balanced_pid=$!
-[[ -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)" ]]
-success=0
-for attempt in 1 2 3; do
-    check_pause
-    if "$py" -B -u "$entry/heading_weight_experiment.py" --mode sensitivity --common "$common" --output "$w" --root "$root" --reference-python "$b/envs/amp_hhtools/bin/python" --gpu 0 --cleanup-legacy; then success=1; break; fi
-    check_pause
-    echo "HEADING_SENSITIVITY_RETRY $attempt"; sleep 30
-done
-[[ "$success" == 1 ]]
-wait "$balanced_pid" || true
-"${transfer[@]}" pull-balanced "${options[@]}" --output "$w/balanced_60.json"
-"$py" -B -u "$entry/heading_weight_report.py" --common "$common" --root "$w" --balanced "$w/balanced_60.json"
+"$BO_PYTHON" -B -u "$entry/task_weight_experiment.py" --mode sensitivity "${args[@]}"
+if [[ ! -s "$BO_BALANCED" ]]; then
+    "$BO_PYTHON" -B -u "$entry/task_weight_transfer.py" pull-balanced --common "$BO_COMMON" --key "$BO_SYNC_KEY" \
+        --known-hosts "$BO_KNOWN_HOSTS" --output "$BO_BALANCED" --host "${BO_EQUAL_HOST:-root@xn-e.suanjiayun.com}" --port "${BO_EQUAL_PORT:-60767}"
+fi
+"$BO_PYTHON" -B -u "$entry/task_weight_report.py" --common "$BO_COMMON" --root "$w" --balanced "$BO_BALANCED" --panel "$BO_PANEL"

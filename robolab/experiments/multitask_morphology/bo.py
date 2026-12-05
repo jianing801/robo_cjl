@@ -55,9 +55,10 @@ PRE_INGEST_ALIGNMENT_BO_SHA256 = {
     'af10e96ee860c92e62f88f487d19d0d6984b4a32f4bbec27ef5e39f6703d336b',
 }
 PHYSICS_CONDITIONS = HERE/'configs/bo_conditions_physics_step.json'
-HEADING_PHYSICS_CONDITIONS = HERE/'configs/bo_conditions_heading_200hz.json'
-OFFICIAL_200HZ_CONDITIONS = (PHYSICS_CONDITIONS, HEADING_PHYSICS_CONDITIONS)
-FOUR_METRIC_WEIGHTS_PATH = HERE/'configs/bo_metric_weights_four.json'
+OFFICIAL_200HZ_CONDITIONS = (PHYSICS_CONDITIONS,)
+FOUR_METRIC_WEIGHTS_PATH = HERE/'configs/bo_metric_weights_four.json'  # historical programmatic default
+FORMAL_FOUR_METRIC_WEIGHTS_PATH = HERE/'configs/bo_metric_weights_price005.json'
+FORMAL_TASK_WEIGHT_PROFILES = HERE/'configs/bo_task_weights.json'
 FIVE_METRIC_WEIGHTS_PATH = HERE/'configs/bo_metric_weights_five.json'
 MOTOR_PRICES_PATH = HERE/'configs/bo_motor_prices_cny.json'
 ORIGINAL_RPO_ARCHIVE = REPO/'docs/reference/rpo_original_configuration'
@@ -843,11 +844,8 @@ def checked_measurement_panel(work):
 
 
 def checked_original_rpo_reference(root, benchmark, conditions):
-    if (Path(root)/'heading_reference.json').is_file():
-        from heading_reference import checked_heading_reference
-        return checked_heading_reference(sys.modules[__name__], root, benchmark, conditions)
-    if conditions.get('heading_control'):
-        raise ValueError('Heading scoring requires a separately evaluated heading-controlled reference')
+    if conditions.get('heading_control') or (Path(root)/'heading_reference.json').is_file():
+        raise ValueError('Historical heading evaluation is not a formal BO reference; use the archived source revision for historical verification')
     if (Path(root)/'reference_identity.json').is_file():
         from prefix_reference import checked_prefix_reference
         return checked_prefix_reference(sys.modules[__name__], root, benchmark, conditions)
@@ -1275,7 +1273,7 @@ def main(argv=None):
                    help='Measured round-5, all-fixed-std, update-200 original RPO reference directory (required)')
     p.add_argument('--metric-profile', choices=('four','five'), default='four',
                    help='Original-RPO four metrics (including price), or five metrics adding torque utilization')
-    p.add_argument('--task-weights', type=Path, help='Task weight JSON for heading-controlled four-metric BO')
+    p.add_argument('--task-weights', type=Path, help='Task weight JSON for official four-metric BO')
     p.add_argument('--metric-weights', type=Path,
                    help='Optional weights JSON for the selected metric profile')
     p.add_argument('--output', type=Path, required=True, help='Separate output directory for original RPO scoring')
@@ -1296,13 +1294,18 @@ def main(argv=None):
         output = a.output.resolve()
         if output.is_relative_to(work) or output.is_relative_to(a.original_rpo_reference.resolve()):
             parser.error('Original RPO scoring requires a separate output directory')
+        # New CLI scoring follows the current official equal-weight protocol.
+        # Historical explicit weights remain independently frozen and verified.
+        metric_weights = (read(a.metric_weights) if a.metric_weights is not None else
+                          read(FORMAL_FOUR_METRIC_WEIGHTS_PATH) if a.metric_profile=='four' else None)
+        task_weights = (read(a.task_weights) if a.task_weights is not None else
+                        read(FORMAL_TASK_WEIGHT_PROFILES)['equal'] if a.metric_profile=='four' else None)
         with run_lock(work), run_lock(output):
             resume_pause(work, a.resume_paused)
             resume_pause(output, a.resume_paused)
             freeze_original_rpo_scoring(work, a.original_rpo_reference, output,
                                         metric_profile=a.metric_profile,
-                                        metric_weights=read(a.metric_weights) if a.metric_weights is not None else None,
-                                        task_weights=read(a.task_weights) if a.task_weights is not None else None)
+                                        metric_weights=metric_weights, task_weights=task_weights)
         return
     if a.command == 'ingest':
         write_new(a.output, ingest_measurements(a.spec, a.conditions))

@@ -712,7 +712,7 @@ def test_pending_price_aware_proposal_is_reused_and_bound_to_model(tmp_path, mon
     with pytest.raises(ValueError, match='surrogate'):
         extension.search(bo, a, out, source, plan, actor, conditions, prepare=interrupt)
 
-def test_heading_cache_reuses_exact_protocol_across_groups(tmp_path):
+def test_measurement_cache_reuses_exact_protocol_across_groups(tmp_path):
     import bo
     from bo_continuous import shared_measurement_trial
     source=tmp_path/'plan.json';source.write_text('{}')
@@ -722,7 +722,7 @@ def test_heading_cache_reuses_exact_protocol_across_groups(tmp_path):
     group2=tmp_path/'g2';group2.mkdir()
     group3=tmp_path/'g3';group3.mkdir()
     key=(.4,.35,'knee','ankle')
-    conditions=bo.read_conditions(bo.HEADING_PHYSICS_CONDITIONS)
+    conditions=bo.read_conditions(bo.PHYSICS_CONDITIONS)
     first=shared_measurement_trial(bo,cache,group1,key,source,actor,conditions,200)
     second=shared_measurement_trial(bo,cache,group2,key,source,actor,conditions,200)
     assert first==second
@@ -733,14 +733,13 @@ def test_heading_cache_reuses_exact_protocol_across_groups(tmp_path):
         shared_measurement_trial(bo,cache,group1,(.4,.36,'knee','ankle'),source,actor,conditions,200)
 
 
-@pytest.mark.parametrize('condition_file', [bo.HEADING_PHYSICS_CONDITIONS, bo.PHYSICS_CONDITIONS])
-def test_shared_sensitivity_search_accepts_official_200hz_conditions(tmp_path, monkeypatch, condition_file):
+def test_shared_sensitivity_search_accepts_official_200hz_conditions(tmp_path, monkeypatch):
     a, source, plan, actor, _, _, _ = synthetic_initial(tmp_path, monkeypatch)
     a.surrogate = 'physical-matern'
     a.trials = 60
     a.no_ankle_quota = True
     a.measurement_cache = tmp_path/'cache'
-    conditions = bo.read_conditions(condition_file)
+    conditions = bo.read_conditions(bo.PHYSICS_CONDITIONS)
     monkeypatch.setattr(extension, 'scoring_protocol', lambda *args: None)
     def reached_grid(*args):
         raise KeyboardInterrupt('accepted compatible cache')

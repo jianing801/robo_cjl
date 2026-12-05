@@ -254,6 +254,8 @@ def test_freeze_scoring_cli_metric_profile_default_is_four(original_rpo_panel, p
     bo.main(flags)
     scoring = bo.read(output/'scoring.json')
     assert scoring['method'] == 'post_finetune_original_rpo_four_price_metrics'
+    assert scoring['task_weights']==dict.fromkeys(bo.TASKS, 1/3)
+    assert all(scoring['metrics'][t]['motor_total_price_cny']['weight']==.05 for t in bo.TASKS)
 
 
 def test_freeze_scoring_cli_retires_three_metric_formal_profile(original_rpo_panel):

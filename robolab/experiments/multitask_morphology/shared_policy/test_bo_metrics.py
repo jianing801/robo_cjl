@@ -933,16 +933,17 @@ def test_early_fall_capture_compatibility_preserves_candidate_manifest(tmp_path)
 
 
 @pytest.mark.parametrize("task", ["stairs", "backpack", "run"])
-def test_heading_bo_holds_world_zero_without_clamping_yaw_to_zero(task, monkeypatch):
+def test_fixed_forward_bo_disables_native_heading_feedback(task, monkeypatch):
     import bo_capture
-    conditions = bo.read_conditions(bo.HEADING_PHYSICS_CONDITIONS)
-    assert bo.official_conditions_path(digest(conditions)) == bo.HEADING_PHYSICS_CONDITIONS
-    assert digest(conditions) != digest(bo.read_conditions(bo.PHYSICS_CONDITIONS))
+    conditions = bo.read_conditions(bo.PHYSICS_CONDITIONS)
+    assert bo.official_conditions_path(digest(conditions)) == bo.PHYSICS_CONDITIONS
+    with pytest.raises(ValueError):
+        bo.official_conditions_path(digest(dict(conditions,heading_control=True)))
     terrains = SimpleNamespace(MeshPlaneTerrainCfg=SimpleNamespace, TerrainGeneratorCfg=SimpleNamespace)
     monkeypatch.setitem(sys.modules, 'isaaclab', SimpleNamespace(terrains=terrains))
     monkeypatch.setitem(sys.modules, 'isaaclab.terrains', terrains)
     monkeypatch.setattr(bo_capture, 'flight_tile', lambda *_: None)
-    command = SimpleNamespace(ranges=SimpleNamespace(), heading_command=False, heading_control_stiffness=1.)
+    command = SimpleNamespace(ranges=SimpleNamespace(), heading_command=True, heading_control_stiffness=1.)
     cfg = SimpleNamespace(commands=SimpleNamespace(base_velocity=command) if task == 'run' else command,
         episode_length_s=10., scene=SimpleNamespace(terrain=SimpleNamespace(terrain_type='plane')),
         scene_context=SimpleNamespace(), events=SimpleNamespace(
@@ -950,21 +951,19 @@ def test_heading_bo_holds_world_zero_without_clamping_yaw_to_zero(task, monkeypa
             reset_robot_joints=SimpleNamespace(params={})))
     audit = dict(reset={},commands={})
     bo_capture.configure_conditions(cfg,task,conditions,20261118,audit)
-    assert command.heading_command and command.rel_heading_envs == 1.
-    assert command.heading_control_stiffness == .5
+    assert not command.heading_command and command.rel_heading_envs == 0.
+    assert command.heading_control_stiffness == 1.
     assert command.ranges.heading == (0.,0.)
-    assert command.ranges.ang_vel_z == (-.4,.4)
+    assert command.ranges.ang_vel_z == (0.,0.)
     assert command.ranges.lin_vel_y == (0.,0.)
-    assert audit['commands']['heading_command'] is True
-    assert audit['commands']['rel_heading_envs'] == 1.
+    assert audit['commands']['rel_heading_envs'] == 0.
+    with pytest.raises(ValueError,match='Historical heading'):
+        bo_capture.configure_conditions(cfg,task,dict(conditions,heading_control=True),20261118,audit)
 
-def test_heading_capture_accepts_native_correction_only_in_heading_conditions():
+def test_fixed_forward_capture_rejects_lateral_and_yaw_commands():
     from bo_capture import checked_forward_command
-    commands=np.array([[.5,0.,.2],[.5,0.,-.4]])
-    checked_forward_command(commands,.5,True)
+    checked_forward_command(np.array([[.5,0.,0.],[.5,0.,0.]]),.5)
     with pytest.raises(ValueError):
-        checked_forward_command(commands,.5,False)
+        checked_forward_command(np.array([[.5,0.,.2],[.5,0.,-.4]]),.5)
     with pytest.raises(ValueError):
-        checked_forward_command(np.array([[.5,0.,.41]]),.5,True)
-    with pytest.raises(ValueError):
-        checked_forward_command(np.array([[.5,.01,0.]]),.5,True)
+        checked_forward_command(np.array([[.5,.01,0.]]),.5)

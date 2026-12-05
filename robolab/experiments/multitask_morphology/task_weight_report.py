@@ -49,6 +49,8 @@ def collect(common,root,name,balanced,panel=None):
     group=root/'groups'/name
     score_dir=common/'scoring_equal' if name=='equal' else group/'scoring'
     scoring=bo.read(score_dir/'scoring.json')
+    if scoring['conditions_sha256']!=bo.digest(bo.read_conditions(bo.PHYSICS_CONDITIONS)):
+        raise ValueError('Sensitivity report requires the official fixed-forward measurements')
     init=bo.read(score_dir/'initial_observations.json')
     if len(init['candidates'])!=50 or init['scoring_sha256']!=bo.sha(score_dir/'scoring.json'):
         raise ValueError('Wrong initial scoring')
@@ -135,7 +137,7 @@ def main():
     table(out/'七组最优结构.csv',best)
     chart(out/'七组搜索曲线.svg',groups)
     (out/'summary.json').write_text(json.dumps({'groups':7,'budget':60,'best':best},ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf8')
-    print('HEADING_SENSITIVITY_REPORT_READY',out,flush=True)
+    print('TASK_WEIGHT_SENSITIVITY_REPORT_READY',out,flush=True)
 
 if __name__=='__main__':
     main()
