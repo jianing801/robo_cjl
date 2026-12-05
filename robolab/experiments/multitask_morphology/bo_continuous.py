@@ -7,6 +7,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 INITIAL_PANEL_SIZE = 50
+# Only the measured 2026-12-05 six sensitivity groups may grow from 60 to 70.
+SENSITIVITY_EXTENSION_GROUPS = ('stairs_priority', 'backpack_priority', 'run_priority',
+                                'stairs_backpack', 'stairs_run', 'backpack_run')
+SENSITIVITY_EXTENSION_ENTRY_SHA256 = 'd0c05bfa505a3a0385159dcc7ca8468f43b8d095063a78d54274399b706ce162'
+SENSITIVITY_EXTENSION_COORDINATOR_SHA256 = 'e17384baf598cadfff8916c1e47ff32cd94c149051697db296bb689135efe2e3'
+SENSITIVITY_EXTENSION_RECEIPT = 'budget_extension_0060_to_0070.json'
 # Coordinator/entrypoint byte hashes of the release before the opt-in physical model (LF/CRLF).
 PRE_PHYSICAL_SOURCES = {
     'a30ca50b09a741f0e8a66f66872fabdadfb4c508c4dbb12af8483eb886499f30':
@@ -719,7 +725,103 @@ def trial_arguments(args, trial_number, first_zero):
     return trial
 
 
-def cutoff_for_search(bo, work, manifest, start, total, requested):
+def measurement_sources(bo, coordinator_sha256=None):
+    sources = {p.name:bo.sha(p) for p in (Path(bo.__file__), Path(__file__),
+        HERE/'bo_continuous_assets.py', HERE/'bo_joint.py',
+        bo.SHARED/'mixed_finetune.py', bo.SHARED/'bo_capture.py', bo.SHARED/'joint_evaluation.py')}
+    if coordinator_sha256 is not None:
+        sources[Path(__file__).name] = coordinator_sha256
+    return sources
+
+
+def sensitivity_extension_evidence(bo, work):
+    """Identity proof for an already complete native 60-observation group."""
+    work=Path(work).resolve()
+    if (work.name!='search' or work.parent.name not in SENSITIVITY_EXTENSION_GROUPS
+            or work.parent.parent.name!='groups'):
+        raise ValueError('Extension is limited to the six existing sensitivity groups')
+    if bo.sha(Path(bo.__file__))!=SENSITIVITY_EXTENSION_ENTRY_SHA256:
+        raise ValueError('Extension requires the frozen 0ac88f0 runtime entrypoint')
+    manifest_path=work/'manifest.json'; manifest=bo.read(manifest_path)
+    budget_path=work/'budget_0060.json'; budget=bo.read(budget_path)
+    protocol=manifest['original_protocol']; condition_hash=bo.digest(bo.read_conditions(bo.PHYSICS_CONDITIONS))
+    scoring_path=work.parent/'scoring/scoring.json'; scoring=bo.read(scoring_path)
+    if (manifest.get('kind')!='rpo_shared_continuous_bo_search_v2' or manifest.get('total_trials')!=60
+            or manifest.get('historical_trials')!=50 or manifest.get('coordinator_sha256')!=SENSITIVITY_EXTENSION_COORDINATOR_SHA256
+            or protocol.get('coordinator_sha256')!=SENSITIVITY_EXTENSION_ENTRY_SHA256
+            or protocol.get('conditions_sha256')!=condition_hash or protocol.get('scoring_sha256')!=bo.sha(scoring_path)
+            or scoring.get('conditions_sha256')!=condition_hash or protocol.get('updates')!=200 or protocol.get('seed')!=42
+            or manifest.get('search_surrogate',{}).get('method')!='physical-matern'
+            or manifest.get('first_zero_warmup_trial')!=51 or manifest.get('ankle_quota_disabled') is not True
+            or any(k in manifest for k in ('ankle_quota','motor_caps','allowed_knees'))
+            or budget.get('trials')!=60 or len(budget.get('candidates',[]))!=60):
+        raise ValueError('Not the frozen completed 60-trial sensitivity protocol')
+    cache=Path(manifest['measurement_cache']).resolve()
+    if cache != (work.parent.parent.parent/'measurements_cache').resolve():
+        raise ValueError('Extension must retain the original shared measurement cache')
+    sources=measurement_sources(bo,SENSITIVITY_EXTENSION_COORDINATOR_SHA256)
+    prior=[]
+    for n in range(51,61):
+        trial=work/f'trial_{n-1:04d}'; observation_path=trial/'observation.json'; proposal_path=trial/'proposal.json'
+        observation=bo.read(observation_path); proposal=bo.read(proposal_path)
+        pointer_path=trial/'measurement_cache.json'; pointer=bo.read(pointer_path)
+        token=pointer['identity_sha256']; material=cache/token
+        if (pointer['root']!=str(material) or material.resolve()!=material or not re.fullmatch('[0-9a-f]{64}', token)
+                or observation['trial_number']!=n or any(observation.get(k)!=v for k,v in proposal.items())
+                or summary(observation)!=budget['candidates'][n-1]):
+            raise ValueError('Extension predecessor observation or cache binding changed')
+        identity_path=material/'identity.json'; identity=bo.read(identity_path)
+        report=material/'candidate/bo_evaluation.json'; done_path=material/'measurement_completed.json'; done=bo.read(done_path)
+        if (bo.digest(identity)!=token or identity.get('sources')!=sources
+                or identity.get('structure_key')!=observation['structure_key']
+                or identity.get('conditions_sha256')!=condition_hash or identity.get('initial_actor_sha256')!=protocol['initial_actor_sha256']
+                or identity.get('donor_plan_sha256')!=protocol['source_plan_sha256'] or identity.get('updates')!=200
+                or identity.get('training_seed')!=20261104 or identity.get('algorithm')!=bo.CURRENT_PPO_ALGORITHM
+                or identity.get('native_settings')!=bo.candidate_settings(bo.CURRENT_PPO_ALGORITHM,0)
+                or observation['evaluation']!=str(report) or done['report_sha256']!=bo.sha(report)
+                or done['actor_sha256']!=bo.read(report)['student_sha256']):
+            raise ValueError('Extension predecessor cache physical identity changed')
+        prior.append(dict(trial=n,proposal_sha256=bo.sha(proposal_path),observation_sha256=bo.sha(observation_path),
+                          cache_pointer_sha256=bo.sha(pointer_path),cache_identity_sha256=token,
+                          completed_sha256=bo.sha(done_path),report_sha256=done['report_sha256']))
+    cutoff_path=work/'critic_warmup_transition.json'; cutoff=bo.read(cutoff_path)
+    if (cutoff.get('first_zero_warmup_trial')!=51 or cutoff.get('manifest_sha256')!=bo.sha(manifest_path)
+            or cutoff.get('entry_sha256')!=SENSITIVITY_EXTENSION_ENTRY_SHA256
+            or cutoff.get('coordinator_sha256')!=SENSITIVITY_EXTENSION_COORDINATOR_SHA256):
+        raise ValueError('Extension predecessor Critic warmup receipt changed')
+    return dict(kind='authorized_sensitivity_budget_extension_v1',group=work.parent.name,previous_budget=60,new_budget=70,
+                manifest_sha256=bo.sha(manifest_path),budget_sha256=bo.sha(budget_path),
+                scoring_sha256=bo.sha(scoring_path),warmup_transition_sha256=bo.sha(cutoff_path),
+                predecessor_sources=sources,extension_coordinator_sha256=bo.sha(Path(__file__)),prior=prior)
+
+
+def checked_sensitivity_extension(bo, work, total, existing_manifest):
+    receipt=Path(work)/SENSITIVITY_EXTENSION_RECEIPT
+    if total!=70 or existing_manifest is None or not receipt.is_file():
+        raise ValueError('60-to-70 sensitivity extension needs an explicit authorization receipt')
+    proof=sensitivity_extension_evidence(bo,work)
+    if bo.read(receipt)!=proof:
+        raise ValueError('Sensitivity budget extension authorization or predecessor evidence changed')
+    return proof
+
+
+def authorize_sensitivity_extension(bo, work):
+    work=Path(work).resolve();receipt=work/SENSITIVITY_EXTENSION_RECEIPT
+    proof=sensitivity_extension_evidence(bo,work)
+    if not receipt.exists() and any((work/f'trial_{i:04d}').exists() for i in range(60,70)):
+        raise ValueError('Untracked extension artifacts exist before authorization')
+    bo.freeze(receipt,proof)
+    return proof
+
+
+def sensitivity_prefix_budget(bo, results, conditions):
+    complete=[r for r in results if r['mean_objective'] is not None
+              and r['complete_objectives']==len(bo.required_panel_pairs(conditions))]
+    return dict(trials=len(results),best_observed=min(complete,key=lambda r:r['mean_objective']) if complete else None,
+                candidates=[summary(r) for r in results])
+
+
+def cutoff_for_search(bo, work, manifest, start, total, requested, *, extension=None):
     """Freeze a change only at the first uncommitted, unstarted candidate."""
     receipt = work/'critic_warmup_transition.json'
     if not receipt.exists() and requested is None:
@@ -748,19 +850,22 @@ def cutoff_for_search(bo, work, manifest, start, total, requested):
             sources = {**sources, **PRE_PHYSICAL_SOURCES}
         if coordinator in sources and saved.get('entry_sha256') == sources[coordinator]:
             proof.update(coordinator_sha256=coordinator, entry_sha256=sources[coordinator])
+    if extension is not None:
+        if saved is None:
+            raise ValueError('Missing predecessor warmup receipt')
+        proof.update(coordinator_sha256=SENSITIVITY_EXTENSION_COORDINATOR_SHA256,
+                     entry_sha256=SENSITIVITY_EXTENSION_ENTRY_SHA256)
     bo.freeze(receipt, proof)
     return first
 
 
-def shared_measurement_trial(bo, cache, group_trial, key, donor_source, actor, conditions, updates):
+def shared_measurement_trial(bo, cache, group_trial, key, donor_source, actor, conditions, updates, *, extension=None):
     # Task weights are deliberately absent: they never affect the trajectory.
     identity = dict(kind='heading_exact_measurement_v1', structure_key=list(key),
                     donor_plan_sha256=bo.sha(donor_source), initial_actor_sha256=bo.sha(actor),
                     conditions_sha256=bo.digest(conditions), updates=updates, training_seed=20261104,
                     algorithm=bo.CURRENT_PPO_ALGORITHM, native_settings=bo.candidate_settings(bo.CURRENT_PPO_ALGORITHM, 0),
-                    sources={p.name:bo.sha(p) for p in (Path(bo.__file__), Path(__file__),
-                        HERE/'bo_continuous_assets.py', HERE/'bo_joint.py',
-                        bo.SHARED/'mixed_finetune.py', bo.SHARED/'bo_capture.py', bo.SHARED/'joint_evaluation.py')})
+                    sources=measurement_sources(bo,SENSITIVITY_EXTENSION_COORDINATOR_SHA256 if extension is not None else None))
     token = bo.digest(identity)
     path = cache/token
     path.mkdir(parents=True, exist_ok=True)
@@ -789,11 +894,14 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
     scoring = bo.read(a.scoring)
     scoring_protocol(bo, scoring, conditions)
     cache = getattr(a, 'measurement_cache', None)
+    extension = None
     if cache is not None:
         cache = Path(cache).resolve()
+        if a.trials==70:
+            extension=checked_sensitivity_extension(bo,work,a.trials,existing_manifest)
         if (bo.official_conditions_path(bo.digest(conditions)) not in bo.OFFICIAL_200HZ_CONDITIONS
                 or surrogate != 'physical-matern'
-                or a.trials != 60 or getattr(a,'history',None) is not None
+                or (a.trials != 60 and extension is None) or getattr(a,'history',None) is not None
                 or not getattr(a,'no_ankle_quota',False) or cache.is_relative_to(work)
                 or work.is_relative_to(cache)):
             raise ValueError('Shared measurements require independent fresh official 200 Hz 60-trial sensitivity groups')
@@ -911,8 +1019,13 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
         if requested is not None and requested != manifest['first_zero_warmup_trial']:
             raise ValueError('Frozen Critic warmup boundary changed')
         requested = manifest['first_zero_warmup_trial']
+    if extension is not None:
+        # Preserve the original manifest and prove only the authorized budget differs.
+        manifest.update(total_trials=60,coordinator_sha256=SENSITIVITY_EXTENSION_COORDINATOR_SHA256)
+        if manifest!=existing_manifest:
+            raise ValueError('Sensitivity extension differs from the exact frozen predecessor protocol')
     bo.freeze(manifest_path, manifest)
-    first_zero = cutoff_for_search(bo, work, manifest_path, start, a.trials, requested) if start < a.trials else None
+    first_zero = cutoff_for_search(bo, work, manifest_path, start, a.trials, requested, extension=extension) if start < a.trials else None
     if first_zero is not None:
         print('BO_ZERO_CRITIC_WARMUP_FROM', first_zero, flush=True)
     if pool_amendment is not None:
@@ -929,6 +1042,10 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
     print('BO_CONTINUOUS_HISTORY_VERIFIED', start, '/', start, flush=True)
 
     for i in range(start, a.trials):
+        if extension is not None and i==60:
+            if sensitivity_prefix_budget(bo,results,conditions)!=bo.read(work/'budget_0060.json'):
+                raise ValueError('Reverified first 60 observations differ from the committed budget')
+            print('BO_SENSITIVITY_PREFIX_VERIFIED',60,flush=True)
         trial = work/f'trial_{i:04d}'
         trial.mkdir(exist_ok=True)
         request, observation = trial/'proposal.json', trial/'observation.json'
@@ -985,7 +1102,7 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
             bo.freeze(request, proposal)
         if (work/'USER_PAUSED').exists():
             raise KeyboardInterrupt
-        material_trial = (shared_measurement_trial(bo,cache,trial,k,donor_source,actor,conditions,a.updates)
+        material_trial = (shared_measurement_trial(bo,cache,trial,k,donor_source,actor,conditions,a.updates,extension=extension)
                           if cache is not None else trial)
         target = material_trial/'candidate'
         cached = cache is not None and (material_trial/'measurement_completed.json').is_file()
