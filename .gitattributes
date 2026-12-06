@@ -44,3 +44,7 @@ docs/reference/bo_no_heading_equal_100_20261205/*.md -text whitespace=cr-at-eol
 
 # Byte-exact task-weight sensitivity result evidence.
 docs/reference/bo_task_weight_sensitivity_20261205/** -text whitespace=cr-at-eol
+
+# Preserve generated archival patch/SVG bytes (whitespace is part of artifact).
+docs/reference/bo_task_weight_sensitivity_20261205/extension_70/extension_source.patch -text whitespace=-blank-at-eol,cr-at-eol
+docs/reference/bo_task_weight_sensitivity_20261205/extension_70/*.svg -text whitespace=-blank-at-eol,cr-at-eol

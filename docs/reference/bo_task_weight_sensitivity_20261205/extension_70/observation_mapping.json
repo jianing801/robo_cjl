@@ -1,0 +1,979 @@
+{
+  "groups": {
+    "stairs_priority": {
+      "old_budget_sha256": "7aa967861fc3a9b8c63df502c23d158319f42d99e6d86929abc387cec34a6ef3",
+      "new_budget_sha256": "ce7fd4169184f4e4aa53e39533d1a1a41bacae9fd5aa40ccd10c9828b467d2a7",
+      "manifest_sha256": "b3c766e2c4b0e652034ac3816b43383671d2e9a54ca30953f2fcc5fabc84633e",
+      "authorization_sha256": "9eb82e26a77f3689a9bd17d7f82e73fdf8f029572bef153fa612a37b783d254c"
+    },
+    "backpack_priority": {
+      "old_budget_sha256": "4839ac67a030da3f94320b79814460aa6459d2ebe6750b2e51e64e91f7a80e16",
+      "new_budget_sha256": "71dab8ca587d664a0335964c780d40e843e6bc5a5fd0e13e7928648b0a8879f2",
+      "manifest_sha256": "b2ccb2020e5a5521b47774e555c82f8503a3e0c00d0df61f8e050d95c2be2a80",
+      "authorization_sha256": "46bf43aaeeaa105627986f95dfb6beb28f3bc6c6f15edeb3bdc2ea887deb983d"
+    },
+    "run_priority": {
+      "old_budget_sha256": "b18be4d9e25f1f58d241ff5ce21d9349636c9122b513bd11983b959c3e140874",
+      "new_budget_sha256": "be2dabf2e510c7a6cb07d537e40d6068d0f6f54f8b175bc479c8584a81d38158",
+      "manifest_sha256": "81a209e48e0c7eac3b3e83c64a7a5c4fbf93e20c503e64f98e187523f2c5ffc1",
+      "authorization_sha256": "eff87486a14b3e599747f788aaa82b2aeb6b9586858bf4d99e853140fd154710"
+    },
+    "stairs_backpack": {
+      "old_budget_sha256": "97b2a526a31a2831a22f0c3fb6ec77715b3c950cbcfd8c6135c368e1ac85c277",
+      "new_budget_sha256": "a256d4a1dba4092862b051df96c2d8c6d05a992a4d93cccfcfd07704a34a8870",
+      "manifest_sha256": "2116a36fffe9df5f7406c71049fe85352b486ed56a9f7b227e53b05ebde30f05",
+      "authorization_sha256": "621148d765c6e9a2091d261b709cb6f9b5ac02bd6749e2510c05bc75e9d35538"
+    },
+    "stairs_run": {
+      "old_budget_sha256": "7af415760e6e75db818e29b04c9bcb5129da3431e2a43bdd597362247e0bfa03",
+      "new_budget_sha256": "adae974040967b07d2ec62ff898806142c36c1f807f7d05558e9b4c24914c00c",
+      "manifest_sha256": "b4d59f1e2e0707a7d57027056edd74de630912c009d994fe54a14ef52d85e545",
+      "authorization_sha256": "6e0903ba001a811d5abb80176b794531183cbd3f85a83e24c30eaacd2aae9bc6"
+    },
+    "backpack_run": {
+      "old_budget_sha256": "40c8d45281dc0da189eadcd1a283759b3aa0b501c5acb457f3d8c0e0679f5bf8",
+      "new_budget_sha256": "09f116029235c9b884ba7164de40564fc94443d3c35b86bbfcb835b632ea63ef",
+      "manifest_sha256": "d886594c3d7acc1c37bda3843922bbaea2d3646bcc5ef2b8cdd1f0e63682783c",
+      "authorization_sha256": "17346855f1cf856231e91729dc1419b78b5a7385520825b9c91c05cf646f29c9"
+    }
+  },
+  "observations": [
+    {
+      "group": "stairs_priority",
+      "number": 61,
+      "cache_id": "afc86349930688268cbe7f817fe6863865b4c77f03104ac4ed14ba96c04ab2c7",
+      "structure_key": [
+        0.3886699682,
+        0.45,
+        "DM-J10010-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_baa602438993",
+      "report_sha256": "b648043ede38a352a632dacf39245ac5cbbb88fe3791e210e135a7396376dfd3",
+      "objective": 0.7797155107815307
+    },
+    {
+      "group": "stairs_priority",
+      "number": 62,
+      "cache_id": "a7bb297d91b4b1ba50c099573c6ba74341e1200dff1138ad6d31967e57e59883",
+      "structure_key": [
+        0.4,
+        0.3366490972,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_bf64374b373e",
+      "report_sha256": "d016217efa21e25a57b5594bf1bb8b7f7b18ad6af74febc695ca13dce55e3fba",
+      "objective": 0.7721211339019542
+    },
+    {
+      "group": "stairs_priority",
+      "number": 63,
+      "cache_id": "56f0bd98d09a6af3425318ac31dbec9834a248f6664233b6e50f1d8c13b0494a",
+      "structure_key": [
+        0.3867654397,
+        0.3901145332,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "design_id": "tr_58e83af1249c",
+      "report_sha256": "7ac744be108c599dab41681c6e7cfbed324136fd2cf2cb5d5d608fe03957ed2b",
+      "objective": 0.7686257151657774
+    },
+    {
+      "group": "stairs_priority",
+      "number": 64,
+      "cache_id": "88a52efacad1f3aaaf3bd44d70032a3229202549567cb5c163cd03612f3087e9",
+      "structure_key": [
+        0.300396508,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_916a9b85a1c8",
+      "report_sha256": "632a728eaf389c7f2ebeaeb962348c61a26674c075393c22279d8f6db87fff7c",
+      "objective": 0.8941716897731797
+    },
+    {
+      "group": "stairs_priority",
+      "number": 65,
+      "cache_id": "66d186c4bf4f3e49b7a1ec3ea314425b88fb5ce43ec7d58049af10d9e44f28d9",
+      "structure_key": [
+        0.3715682269,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_8a6d74b9becd",
+      "report_sha256": "32298d17a588cf22669cb9924ba725ba124786d1ba295fd33dfa495c774dee52",
+      "objective": 0.8110920191741097
+    },
+    {
+      "group": "stairs_priority",
+      "number": 66,
+      "cache_id": "b4f1f719011abf7aa299090b821fdad344d8fe7119c208439fef2fa94bb716af",
+      "structure_key": [
+        0.3798796719,
+        0.45,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_95614f248750",
+      "report_sha256": "2ac558e5dc9cb266dfa90189e46c5419260cc32e820d12f200a4bcd2502584ae",
+      "objective": 0.8195643384366885
+    },
+    {
+      "group": "stairs_priority",
+      "number": 67,
+      "cache_id": "841d47400e3666ba8f2148074bca5ccb335264c9b1afeadb3b21d4c7ca0e0cf3",
+      "structure_key": [
+        0.4,
+        0.2820394087,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_c83290a4372b",
+      "report_sha256": "c75b2158785a2436efa7560e5f6592bc1a9ba57c957f60703567bcddb87a164c",
+      "objective": 0.7850492099688541
+    },
+    {
+      "group": "stairs_priority",
+      "number": 68,
+      "cache_id": "dc45216d96d9134258851599b9bc9cb24be31d08824e21f1c41fb32a0df4e9f2",
+      "structure_key": [
+        0.3278025477,
+        0.45,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "design_id": "tr_9831a2210590",
+      "report_sha256": "c13bfaa6d41b108f807b2101dd67749c10e751cfa2677b18988211aa7635ef6f",
+      "objective": 0.8127782495247993
+    },
+    {
+      "group": "stairs_priority",
+      "number": 69,
+      "cache_id": "3b2c4ef92da87d0f0107fcd8615fee4a398db34ec361afbb07796180e34a624c",
+      "structure_key": [
+        0.4,
+        0.3903223127,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "design_id": "tr_026d04b6b0db",
+      "report_sha256": "b1788226231fa451753fa712c9e64f575e9d50f006ac2132f265bd306ea76acd",
+      "objective": 0.7717484459240206
+    },
+    {
+      "group": "stairs_priority",
+      "number": 70,
+      "cache_id": "318c74c9c80ab3ee7cb6944b9c3888fc505c48c26bbc854dd393a0b9e439c53b",
+      "structure_key": [
+        0.3938265128,
+        0.3705600097,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_3ee3401216a1",
+      "report_sha256": "55e5d6d4067189a65a9be1dfa46156b124e78119413a1e26abd56a528574fec4",
+      "objective": 0.7801501626405822
+    },
+    {
+      "group": "backpack_priority",
+      "number": 61,
+      "cache_id": "ceb0fb54fe95618ab712209e67ab0a6814ac94ba15c157aee05fd19ea2a349d7",
+      "structure_key": [
+        0.3307640486,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "design_id": "tr_8290b201e0d7",
+      "report_sha256": "63550f7f638134b661c840193c0cde4f7b7f5b699061110c3cd66116e571ddaf",
+      "objective": 0.8349774554373867
+    },
+    {
+      "group": "backpack_priority",
+      "number": 62,
+      "cache_id": "663d656a4a14abddc27fe5a34572e73e78da916118f93001f1e233408256c51f",
+      "structure_key": [
+        0.397819268,
+        0.3927482327,
+        "DM-J10010-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_cfb165b8af0e",
+      "report_sha256": "ef86a193e874a4b35ae4f83d77fa40bbebcf75f637622a163f0d4010fdcfea92",
+      "objective": 0.7684145211889815
+    },
+    {
+      "group": "backpack_priority",
+      "number": 63,
+      "cache_id": "501757ce6397c42abe43a080257905ee746510360a44c9f28953f47279a6dac1",
+      "structure_key": [
+        0.4,
+        0.3867193,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_478200b5fb3f",
+      "report_sha256": "67782ee14da4f552e30761117ef3268308887cbcb3bdb442b0bf7c2b664c1b0d",
+      "objective": 0.7983653799577569
+    },
+    {
+      "group": "backpack_priority",
+      "number": 64,
+      "cache_id": "043bf05dba3b04aacdacb6082afe7aec2f2588505b3b8b1fe409a46c3b97bf0b",
+      "structure_key": [
+        0.3819433815,
+        0.3939021391,
+        "DM-J10010-2EC",
+        "RS06"
+      ],
+      "design_id": "tr_c37692ce0df5",
+      "report_sha256": "86274285b7e4ce026b2fba379ab0e0271cd5ed4dd95b0838db8c69aa21a81fb1",
+      "objective": 0.8116810214644252
+    },
+    {
+      "group": "backpack_priority",
+      "number": 65,
+      "cache_id": "1664f3f331e3da97846cf3a06364cc934916fc30d9701ab2334de8a3b262fdb9",
+      "structure_key": [
+        0.4,
+        0.45,
+        "DM-J10010-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_d8673d703d2d",
+      "report_sha256": "dda49188ed58a3d992393da6601053448916253666a48f93ab472d939714a879",
+      "objective": 0.7622277780369977
+    },
+    {
+      "group": "backpack_priority",
+      "number": 66,
+      "cache_id": "a2f4a1b6b2b5d87e82a2df1aac2c325db79d1a04f3898b5cd9525c52eebec31a",
+      "structure_key": [
+        0.3986999294,
+        0.4436843229,
+        "DM-J10010-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_5b37639fa4fe",
+      "report_sha256": "94b59b239c982b458979906ebf291fc10e420e22aacf6551afc0fe8e494a9a7a",
+      "objective": 0.8368397060069452
+    },
+    {
+      "group": "backpack_priority",
+      "number": 67,
+      "cache_id": "05ffbb0a08d95ad81b9c2d72d0a973945f7edcdaa4fde4ea5378ce97cfd9333d",
+      "structure_key": [
+        0.4,
+        0.3239533011,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_0ff280e3a4de",
+      "report_sha256": "c3c7efdd472da48032cb3e7900cc33c205ea7f946aff25b1f81b3e860e64960d",
+      "objective": 0.7971961730337277
+    },
+    {
+      "group": "backpack_priority",
+      "number": 68,
+      "cache_id": "bba79aed4c993e17e475043f22ed7572a97ed8246b72afc2bbcf2e8c6b300c5b",
+      "structure_key": [
+        0.4,
+        0.3411953719,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_da989b982000",
+      "report_sha256": "9e76d849dcffcfafd0bdaefbd818f77ac9b0d68a4a170f1d25eba365b5e98668",
+      "objective": 0.8118180462463728
+    },
+    {
+      "group": "backpack_priority",
+      "number": 69,
+      "cache_id": "7eee5180ddf5abdac6e89451099523ec970caf0c3cebc561933c47469e17f0a0",
+      "structure_key": [
+        0.4,
+        0.3884192525,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_6e5aa2de0a45",
+      "report_sha256": "773fa4acb59759f02607f7a5283286cd17d1a86bb407db14bcd504a2fcd47d0d",
+      "objective": 0.7718863341253226
+    },
+    {
+      "group": "backpack_priority",
+      "number": 70,
+      "cache_id": "2f7f49ab6f3ba8f72cd4590b2d947eb697f665f0d9073e871ce1e6834d4dfaef",
+      "structure_key": [
+        0.4,
+        0.3876752433,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_4e2a484a6aa6",
+      "report_sha256": "5c6e550fc4ea87764d84a971fe38ab24edeb7d8687f715bde40379810d647d95",
+      "objective": 0.8112730480265858
+    },
+    {
+      "group": "run_priority",
+      "number": 61,
+      "cache_id": "b32ce3da74c5d234779ae36e53df1b9375d3f07bcec40a2fbdc8b3edf22ccda1",
+      "structure_key": [
+        0.3939534919,
+        0.4496607633,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_7fd935bce89c",
+      "report_sha256": "7cdda218273afa80be16cf5c62b28965ffae6efccccaa6d8be7e0d2dd6b73f77",
+      "objective": 0.7654676742788236
+    },
+    {
+      "group": "run_priority",
+      "number": 62,
+      "cache_id": "4bb661a0e116ca879917cc34aa7cf6349fc4735209e0912baaf214af2cd1c7aa",
+      "structure_key": [
+        0.3907837648,
+        0.4460002564,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_02825ffd9d30",
+      "report_sha256": "1a611da1bfb57c027e2ffce44cb924e2dc51a4edc91cc9a026a72604e39b41f8",
+      "objective": 0.8014920670077108
+    },
+    {
+      "group": "run_priority",
+      "number": 63,
+      "cache_id": "332959b84cd75eb2a064a83ad9f746c9aa3a197dc3ca311ffb48678a25507b46",
+      "structure_key": [
+        0.4,
+        0.45,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "design_id": "tr_bbb9c4e36618",
+      "report_sha256": "5a7c54ee30181de972c67bae6df405222423a35476af6d94bb66f8019b556179",
+      "objective": 0.8167944717622972
+    },
+    {
+      "group": "run_priority",
+      "number": 64,
+      "cache_id": "71d2a3a0d694b080a887acb86f95dd638b1626c80c129b9243a2eff140ba43ca",
+      "structure_key": [
+        0.3742104835,
+        0.45,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_224820d7fc1e",
+      "report_sha256": "07d5aa40d80b57eb7a8198a43fc5a38bfa47533ce23a3d9f2492e702e9ce4cdc",
+      "objective": 0.7779752757978923
+    },
+    {
+      "group": "run_priority",
+      "number": 65,
+      "cache_id": "d7bef1a6753eff58a997e0d3c07a0625970604773e8302f3f1e5569d1d459103",
+      "structure_key": [
+        0.3996038487,
+        0.4365111293,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_42968c55fe9e",
+      "report_sha256": "f16f8c85182ffc9a47f3f26f2d9ea22d5dc6a64edac88db0cd2ada5c0de2761f",
+      "objective": 0.8107846998839068
+    },
+    {
+      "group": "run_priority",
+      "number": 66,
+      "cache_id": "7131f2f14964fc68b53ade62cad836e066465493d4366fb1157e3db02afc4035",
+      "structure_key": [
+        0.4,
+        0.45,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_dc92dc78e260",
+      "report_sha256": "5b0aea4dea689409f923b708ff81bdd72d175ab5ed580ed11c2c500038d9b616",
+      "objective": 0.8502468392742475
+    },
+    {
+      "group": "run_priority",
+      "number": 67,
+      "cache_id": "d461020c7a89525c0e257639bb8d4c6ab19d8217c0c7c4275e94228a1770f8b6",
+      "structure_key": [
+        0.3697024805,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_d85720e97227",
+      "report_sha256": "bd3890066775fbd6418a543a19780d4cd4778558c702432bf1d7d0ea6612a5b4",
+      "objective": 0.8581773661836287
+    },
+    {
+      "group": "run_priority",
+      "number": 68,
+      "cache_id": "a4598e2fa2921e5381432008579f5ce0f47a4467088fd0b5af2c387e72948f85",
+      "structure_key": [
+        0.3779103259,
+        0.4336163627,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_4f6a88747d51",
+      "report_sha256": "e46d9ecbbc9cd72b5b515c066f35b7fbaf346197685d363f2a9db5460227b23f",
+      "objective": 0.8137314054198642
+    },
+    {
+      "group": "run_priority",
+      "number": 69,
+      "cache_id": "bc3f99ebb5324ff9e0ede24adf0f569e9e11682ae4a37b734802c7e2b0719186",
+      "structure_key": [
+        0.3957209334,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_1d89dc52302f",
+      "report_sha256": "946dbf42d971c464d5ea8d2613acf14fe777976ce568ff85c8a0355503610986",
+      "objective": 0.7940137894896615
+    },
+    {
+      "group": "run_priority",
+      "number": 70,
+      "cache_id": "a1e598a478ab6888cf21688fa66abd4816546a64648e7a9a93cd40a171f7ae5e",
+      "structure_key": [
+        0.3461507281,
+        0.45,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_3ff37b689280",
+      "report_sha256": "3587b1331a4eb958f5a63493317f12f653e1006d77bdac69976aa13c88d02395",
+      "objective": 0.8704804709154736
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 61,
+      "cache_id": "f958f5c735cb12651fd66b74e6fe7f09cef706dd914fa54b6df3f02e3022d36e",
+      "structure_key": [
+        0.3939534919,
+        0.4496607633,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_af8fa3ddb700",
+      "report_sha256": "60a7fe6845f802663ced0c4618afcda3990a96032acf11a38c9558134ec931be",
+      "objective": 0.8133579735631029
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 62,
+      "cache_id": "ed93f9484e20cba3d16abbe878dbfdaadd0280db4550c15cb33804359c51dafe",
+      "structure_key": [
+        0.3907837648,
+        0.4460002564,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "design_id": "tr_53699f683cb2",
+      "report_sha256": "103fbefe0429df91f18166b93f9fc0c7496dab0601ba560f5d2e908ab7295ed5",
+      "objective": 0.803345134668303
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 63,
+      "cache_id": "aa76574bcc80398b7102a05ffcca3e0ff65292c73875d9f332581e22659dbc98",
+      "structure_key": [
+        0.3925683498,
+        0.448891991,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_3c466eec00aa",
+      "report_sha256": "541318265b54dde0df9c8b2607929b5b4940a27f12a65f775e0de36aebd438ca",
+      "objective": 0.8023207831191812
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 64,
+      "cache_id": "c355cb7580efa6d8336f48d49a225c715fa199fc4cd00d6f0fdbbdb7f140bcf2",
+      "structure_key": [
+        0.3980848067,
+        0.4257911328,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_1766e9cbfc6d",
+      "report_sha256": "80d06e0edff6895fa5a852bcc00af278523eabca3116d8292bea4704446b4912",
+      "objective": 0.796012754197776
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 65,
+      "cache_id": "271dbc91ace26af28bab548138fa45c2bed62493a02d15226fa647615bb650e3",
+      "structure_key": [
+        0.3996038487,
+        0.4365111293,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_ff2bbe5e84f8",
+      "report_sha256": "c111d65a16a7ccbbcde8384553bb59f09f5d2d1d9fa66b6aa906dd44e1071e25",
+      "objective": 0.7974847166978749
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 66,
+      "cache_id": "2fdbcddf8fa56277ebd7b451ccb321c6740e49665861cdcc87394650935c85cf",
+      "structure_key": [
+        0.3986999294,
+        0.4436843229,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_73ba4d25f38d",
+      "report_sha256": "73c7bc044c7eef3072c30e2b8a0f01a50d26ae13e7ffe63e2dbd52ed21584dcf",
+      "objective": 0.7995725804806492
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 67,
+      "cache_id": "6a7b3a04d37c28fb6c4186b23da3e2a9f75b10ab849948a1f205679e338dd4cf",
+      "structure_key": [
+        0.4,
+        0.45,
+        "DM-J10010-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_a5aa9c9d831f",
+      "report_sha256": "8e312e63509d3400ad9c068ef5990e81bced11125d858b5c6385fe2ff8e7a369",
+      "objective": 0.8299442399213318
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 68,
+      "cache_id": "392850bdd233a7b83c312db13c56dca7d871d096bf18aee4df6f8741826b11a1",
+      "structure_key": [
+        0.3996008079,
+        0.4144342715,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_864681c47d6b",
+      "report_sha256": "92766bd475eaf275e9b6f6e726f7841495e770167f81f6bb81a9d67912cf0906",
+      "objective": 0.8313895347153315
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 69,
+      "cache_id": "edc8294154cb988bad912a0c3feb183d0c73bba2dea4fd8ccbd8bed2c940650e",
+      "structure_key": [
+        0.3959904226,
+        0.4409035817,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "design_id": "tr_aadec77ae631",
+      "report_sha256": "898eb067fa861528eab11949db61bd685f13842e9d35845d963cb33c69836e32",
+      "objective": 0.8020872071825402
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 70,
+      "cache_id": "f813eb347a64e7a37c6874c626e1ad0b172f4044501f80730e3aea3121025299",
+      "structure_key": [
+        0.398990573,
+        0.4375155367,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "design_id": "tr_038f5fbd6690",
+      "report_sha256": "6890fd72e497b5856fb93b787490fe1de3d07e00a2256b719ee0555fc3c447e2",
+      "objective": 0.7992421988136001
+    },
+    {
+      "group": "stairs_run",
+      "number": 61,
+      "cache_id": "df475ac69353a255bec7ea1c550ac772218a5049a731f1daf97b286a48115470",
+      "structure_key": [
+        0.342097828,
+        0.4499471682,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_f8d94a6ce52f",
+      "report_sha256": "e35339bc30bc7f64c2c701c8571cc341ce4974291bf89cc0659f2f30bee40fd0",
+      "objective": 0.8173432525507396
+    },
+    {
+      "group": "stairs_run",
+      "number": 62,
+      "cache_id": "0d0e350fec1a31f6a129f8c504117f1fcc85fff157564e3efdfabc45ed3a6575",
+      "structure_key": [
+        0.399574983,
+        0.3447308189,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_dddc7c94a70e",
+      "report_sha256": "97a32f7c28e69791c3e8aab7d137e398960b0adc82908ec3d02dddb55c5b5d26",
+      "objective": 0.7925213478045907
+    },
+    {
+      "group": "stairs_run",
+      "number": 63,
+      "cache_id": "b74c4a819f7c8cbfdaac61194112c174ccd93c1f7532c0f456dc29d705d4119d",
+      "structure_key": [
+        0.4,
+        0.3857919848,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_c4ce9fe24530",
+      "report_sha256": "7a38c0d93e56da31ccaa3f022d038a7d50b0d96d3caf4854129b6c2c754c8cef",
+      "objective": 0.7939115814222785
+    },
+    {
+      "group": "stairs_run",
+      "number": 64,
+      "cache_id": "32562444c773544f76032067795e243904917fc073fbf79b2e127476bafa72b8",
+      "structure_key": [
+        0.389986567,
+        0.402569849,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_5456cd6d3032",
+      "report_sha256": "a2122a2f8e7366f209d7c89ef4e2e08f4eed9c06b682655ad45caa947ec1ddc4",
+      "objective": 0.7654651821399919
+    },
+    {
+      "group": "stairs_run",
+      "number": 65,
+      "cache_id": "0305f97140094648b45c17fcbd4fc5149cd547a9070e8e25d60d160e5344ed7b",
+      "structure_key": [
+        0.4,
+        0.3802540718,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_29e311627bf5",
+      "report_sha256": "6a5270124da80d14c497df288649775c7fb522fa3dce80a4e4d998d8fd5156f5",
+      "objective": 0.8258103337007066
+    },
+    {
+      "group": "stairs_run",
+      "number": 66,
+      "cache_id": "1907dbd72df79a6de3ffbea6661f669f68a304775668db982d4cce132451d9a9",
+      "structure_key": [
+        0.4,
+        0.4037623756,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_d99dce3083f0",
+      "report_sha256": "01352ff6763f0969cd2328906d44e1b55bef11723e57ea36c075f5a9b880b221",
+      "objective": 0.77238157297645
+    },
+    {
+      "group": "stairs_run",
+      "number": 67,
+      "cache_id": "264ddd9db54670d74ca85fcf8159816963401510fe6ab21456fe69c25be71987",
+      "structure_key": [
+        0.3597332417,
+        0.45,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_ece9c226ec34",
+      "report_sha256": "a6cd217d7cce058f29902c56a64a35c19fcfc8f151625b6d0d7e22106105b332",
+      "objective": 0.7967876466637149
+    },
+    {
+      "group": "stairs_run",
+      "number": 68,
+      "cache_id": "dba1237e416dff010bb0219560ccced3d462e2db60160442cc162b1329114a2b",
+      "structure_key": [
+        0.3486932068,
+        0.4028900874,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_46649e4bcc23",
+      "report_sha256": "780a811f1d2de5bc21f188399602b0f638f6c9c9c680fc8759eb09d9bc5c7450",
+      "objective": 0.797185299805053
+    },
+    {
+      "group": "stairs_run",
+      "number": 69,
+      "cache_id": "a9fd20f711c1d07b040a3f099a1d07b2036d568a1312719bf09f06e5cfde8d3b",
+      "structure_key": [
+        0.3929002297,
+        0.4176233077,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_9ebe9307cc2f",
+      "report_sha256": "db66ce8df145c271f7b65689bd4eedbedfa250dd58000e2519cb0b622ad57c38",
+      "objective": 0.7798294131433325
+    },
+    {
+      "group": "stairs_run",
+      "number": 70,
+      "cache_id": "f5b0273ad80d4451b41289188ec010ccd3dc4b5e87643d4e38b7c48c9b211569",
+      "structure_key": [
+        0.3340398295,
+        0.4173484122,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_cca1964f7f19",
+      "report_sha256": "e4df4bd2578780f872a619ccd2851a7a5748f36539ffe5b6d0cfb30069fc32c3",
+      "objective": 0.7788053144744098
+    },
+    {
+      "group": "backpack_run",
+      "number": 61,
+      "cache_id": "b32ce3da74c5d234779ae36e53df1b9375d3f07bcec40a2fbdc8b3edf22ccda1",
+      "structure_key": [
+        0.3939534919,
+        0.4496607633,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_7fd935bce89c",
+      "report_sha256": "7cdda218273afa80be16cf5c62b28965ffae6efccccaa6d8be7e0d2dd6b73f77",
+      "objective": 0.7714860383318124
+    },
+    {
+      "group": "backpack_run",
+      "number": 62,
+      "cache_id": "4bb661a0e116ca879917cc34aa7cf6349fc4735209e0912baaf214af2cd1c7aa",
+      "structure_key": [
+        0.3907837648,
+        0.4460002564,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_02825ffd9d30",
+      "report_sha256": "1a611da1bfb57c027e2ffce44cb924e2dc51a4edc91cc9a026a72604e39b41f8",
+      "objective": 0.7976587161256382
+    },
+    {
+      "group": "backpack_run",
+      "number": 63,
+      "cache_id": "aa76574bcc80398b7102a05ffcca3e0ff65292c73875d9f332581e22659dbc98",
+      "structure_key": [
+        0.3925683498,
+        0.448891991,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_3c466eec00aa",
+      "report_sha256": "541318265b54dde0df9c8b2607929b5b4940a27f12a65f775e0de36aebd438ca",
+      "objective": 0.8133412539894419
+    },
+    {
+      "group": "backpack_run",
+      "number": 64,
+      "cache_id": "01fbd6ceddc0db876952847d3d7df9770d77ee9e8691918bc78cd05d2edb83c6",
+      "structure_key": [
+        0.3916691585,
+        0.4449612258,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_1688d87ccf10",
+      "report_sha256": "cdc4378bba85c854143bd97184148cd92098275cbb671f041a15e929367ed1c0",
+      "objective": 0.7908528741118754
+    },
+    {
+      "group": "backpack_run",
+      "number": 65,
+      "cache_id": "271dbc91ace26af28bab548138fa45c2bed62493a02d15226fa647615bb650e3",
+      "structure_key": [
+        0.3996038487,
+        0.4365111293,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_ff2bbe5e84f8",
+      "report_sha256": "c111d65a16a7ccbbcde8384553bb59f09f5d2d1d9fa66b6aa906dd44e1071e25",
+      "objective": 0.801848085453672
+    },
+    {
+      "group": "backpack_run",
+      "number": 66,
+      "cache_id": "332959b84cd75eb2a064a83ad9f746c9aa3a197dc3ca311ffb48678a25507b46",
+      "structure_key": [
+        0.4,
+        0.45,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "design_id": "tr_bbb9c4e36618",
+      "report_sha256": "5a7c54ee30181de972c67bae6df405222423a35476af6d94bb66f8019b556179",
+      "objective": 0.8130381190897422
+    },
+    {
+      "group": "backpack_run",
+      "number": 67,
+      "cache_id": "afb1d47961d287909340dd9bad196de4f60c41a0cd99ac5a54a1981261d0d3e3",
+      "structure_key": [
+        0.4,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "design_id": "tr_53e76c2b6370",
+      "report_sha256": "6f8260e662faa369d4b8a8cc9184ff05c94a44562465fce2a646fa5d43752ac6",
+      "objective": 0.7947521784186017
+    },
+    {
+      "group": "backpack_run",
+      "number": 68,
+      "cache_id": "1a8d91a0d978ff8ae3da804e9d6b80b20aa93293f1cde067b38e6ff5b0a2e36b",
+      "structure_key": [
+        0.391908331,
+        0.4439656192,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_deb8a7416674",
+      "report_sha256": "f9512953050fa838786ff68a60265d0f1a423f7713070f7910baf8e2c9cf3ce6",
+      "objective": 0.767767016464102
+    },
+    {
+      "group": "backpack_run",
+      "number": 69,
+      "cache_id": "aeb30724471b6e3478a5a78abb0cadd25d67a454bb51ecacc302a58feb8c26b7",
+      "structure_key": [
+        0.3959904226,
+        0.4409035817,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_3eefba749441",
+      "report_sha256": "b77bece20917cce0e7505be84423ddab8eb689560571425bcffe91783ee79a46",
+      "objective": 0.8013515878473985
+    },
+    {
+      "group": "backpack_run",
+      "number": 70,
+      "cache_id": "5f3ddb513a46bba0698ba4c2267fb07ab34f885ca138b615f550539a6a683fdd",
+      "structure_key": [
+        0.398990573,
+        0.4375155367,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "design_id": "tr_99e553304ba7",
+      "report_sha256": "4268d6d84df75f95a7640971f04ae217013cc39ed8907f1551b1a29966f106f1",
+      "objective": 0.7641896917266767
+    }
+  ],
+  "all_cache_ids": [
+    "01fbd6ceddc0db876952847d3d7df9770d77ee9e8691918bc78cd05d2edb83c6",
+    "0305f97140094648b45c17fcbd4fc5149cd547a9070e8e25d60d160e5344ed7b",
+    "04140be022e66fcccc45da5674cfc29c96a1fdc099ee9381ff19a2f3561bfb5e",
+    "043bf05dba3b04aacdacb6082afe7aec2f2588505b3b8b1fe409a46c3b97bf0b",
+    "05ffbb0a08d95ad81b9c2d72d0a973945f7edcdaa4fde4ea5378ce97cfd9333d",
+    "0aac516b3fbdd413c8cbedaafcd7e8384274ac707cdd791e58392ab5d8a4b02c",
+    "0c4d4b0126146b5469b3aa9afaa65ebf2ee8e752f48455671a0e051cedc968b7",
+    "0d0e350fec1a31f6a129f8c504117f1fcc85fff157564e3efdfabc45ed3a6575",
+    "1664f3f331e3da97846cf3a06364cc934916fc30d9701ab2334de8a3b262fdb9",
+    "1907dbd72df79a6de3ffbea6661f669f68a304775668db982d4cce132451d9a9",
+    "19853466b3ead5d558a001e044c4c117c1e9723999843a7024b2ba119f3e8f16",
+    "1a61e565501e774eeb6149db7ef9977da3c0209cf59cea9fdc60c32922bca04f",
+    "1a8d91a0d978ff8ae3da804e9d6b80b20aa93293f1cde067b38e6ff5b0a2e36b",
+    "23a2c1bc8490645b9e5f8698e07b24e72f69c15850f37b152dd71f457e15c356",
+    "264ddd9db54670d74ca85fcf8159816963401510fe6ab21456fe69c25be71987",
+    "271dbc91ace26af28bab548138fa45c2bed62493a02d15226fa647615bb650e3",
+    "273518d86da9232b7a4ab0877f729b429429f13a4e0133103fc779291ae8a7c7",
+    "2bb7aa56999ba9226601c21ed337aec1ce850ccbdd66aadfd899c74661737282",
+    "2f7f49ab6f3ba8f72cd4590b2d947eb697f665f0d9073e871ce1e6834d4dfaef",
+    "2fdbcddf8fa56277ebd7b451ccb321c6740e49665861cdcc87394650935c85cf",
+    "318c74c9c80ab3ee7cb6944b9c3888fc505c48c26bbc854dd393a0b9e439c53b",
+    "32562444c773544f76032067795e243904917fc073fbf79b2e127476bafa72b8",
+    "32786042c9a6b61153fd222f79c0c609fccc315dd6459aef6579534be1555ac3",
+    "32e1530287be1b087433c685fa0b1280bc4eff02788c3150e23c6ec19a2144c1",
+    "332959b84cd75eb2a064a83ad9f746c9aa3a197dc3ca311ffb48678a25507b46",
+    "370d9e7d5803756c8394cf3f319a664afb2788dccd5aa0a3495d392561e9dfd9",
+    "37ea1f137142bd46833f8e8a5de267461434b4110545bade1ec48f3fce290dd8",
+    "392850bdd233a7b83c312db13c56dca7d871d096bf18aee4df6f8741826b11a1",
+    "3b2c4ef92da87d0f0107fcd8615fee4a398db34ec361afbb07796180e34a624c",
+    "3e56348ad9d2bbcb29633f51893b37059ab64a5e60e65ce71442ae41d4039521",
+    "406266ba30c3fc3bf57f608923d3c7694442e8494fde622dae99ed2f8d85b1ad",
+    "4137649aa71c44223edce8333f75993394739c25cab369a0e65132a3d019cc28",
+    "4a412f8b68a95a787bb7bd753916e6f0a2d825e91a714f727b748b07ae7feafc",
+    "4b3daed0b80127e719c1bc0208efa88190716fe43f06188d3d4312f9f9c4295e",
+    "4bb661a0e116ca879917cc34aa7cf6349fc4735209e0912baaf214af2cd1c7aa",
+    "4ec5e786ab6a26a1ee3bd71cffb465ef1d913373e958f4cc54a52aacacc5fcef",
+    "501757ce6397c42abe43a080257905ee746510360a44c9f28953f47279a6dac1",
+    "50b84b52cc2164664e9ed75e716125a72b810ee58e0a3737674c7e5ce13b4fbe",
+    "55992512ee8d57d5fc7457caa789bdc835219dee2a0c7a946801f883776ce7b5",
+    "56f0bd98d09a6af3425318ac31dbec9834a248f6664233b6e50f1d8c13b0494a",
+    "5f3ddb513a46bba0698ba4c2267fb07ab34f885ca138b615f550539a6a683fdd",
+    "62506fc079f4cf2b0ec031a05f884b15e6e7d1a044f2fd6315cb07cb63305a80",
+    "65850bfb808830fcc7b419e4f942ea7d6b5a03d94e74befd67b63279c4c4c539",
+    "663d656a4a14abddc27fe5a34572e73e78da916118f93001f1e233408256c51f",
+    "66d186c4bf4f3e49b7a1ec3ea314425b88fb5ce43ec7d58049af10d9e44f28d9",
+    "6a7b3a04d37c28fb6c4186b23da3e2a9f75b10ab849948a1f205679e338dd4cf",
+    "7131f2f14964fc68b53ade62cad836e066465493d4366fb1157e3db02afc4035",
+    "71d2a3a0d694b080a887acb86f95dd638b1626c80c129b9243a2eff140ba43ca",
+    "76a967971d72b119e360c994136b7520b9f88c20d734a4a301613aae476e0f64",
+    "7c2d7bfe4b24136006ba34ba366698cf03824aeb20102653b330effe2ca44dd2",
+    "7eee5180ddf5abdac6e89451099523ec970caf0c3cebc561933c47469e17f0a0",
+    "80e539c60b73184e407c2b0c2e138f0d09f2a31ff9539fe5606d9fb79768af18",
+    "841d47400e3666ba8f2148074bca5ccb335264c9b1afeadb3b21d4c7ca0e0cf3",
+    "854308a7ae9b29413c128aaa9e7d8932003786909a85149e759151864cae818b",
+    "88a52efacad1f3aaaf3bd44d70032a3229202549567cb5c163cd03612f3087e9",
+    "8a91cc040105582d9b07e64af4ae5f207b2233ee268123df505748ec011b749c",
+    "903d9ec61f63ede68a8328f0d8f1e96d8a1948947f744ea5c2238654c33c5c36",
+    "9093349014fdcc02f9a39006b30bf9312130e7e4c2a4d0361bf04b5aec98b147",
+    "9094dd39ad214a3c65915cc5b0d54482119bbd34dfe4893e9fd1b78dd62a933b",
+    "95a726d65c30cb5f2d4b01000f382de6f10136126093b661c239a4b4a41f489e",
+    "9e8128d2fe7d95a98d442ef396b503c310234efe577f421710986cce65b0b5b7",
+    "a1e598a478ab6888cf21688fa66abd4816546a64648e7a9a93cd40a171f7ae5e",
+    "a2f4a1b6b2b5d87e82a2df1aac2c325db79d1a04f3898b5cd9525c52eebec31a",
+    "a4598e2fa2921e5381432008579f5ce0f47a4467088fd0b5af2c387e72948f85",
+    "a6fa57e6b7d46af214715d3da94cf96ffbace1c63d6694613ae4d6f274a3eb82",
+    "a7bb297d91b4b1ba50c099573c6ba74341e1200dff1138ad6d31967e57e59883",
+    "a9fd20f711c1d07b040a3f099a1d07b2036d568a1312719bf09f06e5cfde8d3b",
+    "aa76574bcc80398b7102a05ffcca3e0ff65292c73875d9f332581e22659dbc98",
+    "aeb30724471b6e3478a5a78abb0cadd25d67a454bb51ecacc302a58feb8c26b7",
+    "afb1d47961d287909340dd9bad196de4f60c41a0cd99ac5a54a1981261d0d3e3",
+    "afc86349930688268cbe7f817fe6863865b4c77f03104ac4ed14ba96c04ab2c7",
+    "b32ce3da74c5d234779ae36e53df1b9375d3f07bcec40a2fbdc8b3edf22ccda1",
+    "b4031a8114bf56623700da0ae65026f983533ab48668377efbe42b11240881d4",
+    "b4f1f719011abf7aa299090b821fdad344d8fe7119c208439fef2fa94bb716af",
+    "b74c4a819f7c8cbfdaac61194112c174ccd93c1f7532c0f456dc29d705d4119d",
+    "bba79aed4c993e17e475043f22ed7572a97ed8246b72afc2bbcf2e8c6b300c5b",
+    "bc3f99ebb5324ff9e0ede24adf0f569e9e11682ae4a37b734802c7e2b0719186",
+    "bc99c938ece7c60e44b844486bd76fdc2112f4e38109d4b0eba66c71d84c1fd4",
+    "bcbc0106f0539e50cfaccb855b09fa495a20d709e6e141e88cb0a77ab49525fe",
+    "c355cb7580efa6d8336f48d49a225c715fa199fc4cd00d6f0fdbbdb7f140bcf2",
+    "c8feae454d4fde393378d740d4e9c519f8fed29b05c4ea85506a0b8a5563f7ea",
+    "ceb0fb54fe95618ab712209e67ab0a6814ac94ba15c157aee05fd19ea2a349d7",
+    "d461020c7a89525c0e257639bb8d4c6ab19d8217c0c7c4275e94228a1770f8b6",
+    "d542c83bd6ac55bc7128db0ec66175d888be2c7cc9d00e92b6b3d7fd76b83ef3",
+    "d7bef1a6753eff58a997e0d3c07a0625970604773e8302f3f1e5569d1d459103",
+    "dba1237e416dff010bb0219560ccced3d462e2db60160442cc162b1329114a2b",
+    "dc45216d96d9134258851599b9bc9cb24be31d08824e21f1c41fb32a0df4e9f2",
+    "df475ac69353a255bec7ea1c550ac772218a5049a731f1daf97b286a48115470",
+    "e3c1e239d82f0e432063ffd10a88a9e013c67a9240e5d1e472c98b621de4da83",
+    "ed93f9484e20cba3d16abbe878dbfdaadd0280db4550c15cb33804359c51dafe",
+    "edc8294154cb988bad912a0c3feb183d0c73bba2dea4fd8ccbd8bed2c940650e",
+    "f5b0273ad80d4451b41289188ec010ccd3dc4b5e87643d4e38b7c48c9b211569",
+    "f813eb347a64e7a37c6874c626e1ad0b172f4044501f80730e3aea3121025299",
+    "f958f5c735cb12651fd66b74e6fe7f09cef706dd914fa54b6df3f02e3022d36e",
+    "fcf85cb86ebddbd9b77cb37aee2a3020f261485f3f00880c1f0f63d6a8d94429"
+  ]
+}
