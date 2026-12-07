@@ -1,0 +1,18 @@
+{
+  "status": "VERIFIED",
+  "source_port": 53427,
+  "groups": 6,
+  "prior_budget": 70,
+  "extended_budget": 80,
+  "additional_observations": 60,
+  "additional_successes": 60,
+  "new_unique_measurements": 48,
+  "reused_existing_cache_count": 1,
+  "source_commit": "c52cc949585644afd1de16def2efe9cc2cb2c4e0",
+  "extension_code_commit": "c52cc949585644afd1de16def2efe9cc2cb2c4e0",
+  "prior_archive": "/data/chenjiale/robo_cjl/robolab/logs/bo_task_weight_sensitivity_20261205/extension_70",
+  "package_count": 49,
+  "metadata_sha256": "6a3f3471accb628ffa63b73328bc7d0aa6499c9be5a9fc6da56fe796e16683c9",
+  "metadata_bytes": 149246,
+  "total_new_package_bytes": 16256613773
+}

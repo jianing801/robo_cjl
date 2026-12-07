@@ -1,0 +1,91 @@
+{
+  "groups": 6,
+  "budget": 80,
+  "additional": 60,
+  "best": [
+    {
+      "group": "stairs_priority",
+      "number": 76,
+      "thigh_m": 0.4,
+      "calf_m": 0.3775409826,
+      "knee": "DM-J6248P-2EC",
+      "ankle": "DM-J6216P-2EC",
+      "objective": 0.7409457016557048,
+      "design_id": "tr_1915217daffb",
+      "success_count": 79,
+      "original_budget_sha256": "ce7fd4169184f4e4aa53e39533d1a1a41bacae9fd5aa40ccd10c9828b467d2a7",
+      "extended_budget_sha256": "90f331665b573df7f3872e121ff1a828b1d24dfc056202493659cc0e38bc32d9",
+      "authorization_sha256": "a82cebfb837cfff479ce3c213cf894fa9e8eb841b437a3964218ad42be0b99bc"
+    },
+    {
+      "group": "backpack_priority",
+      "number": 78,
+      "thigh_m": 0.3984388132,
+      "calf_m": 0.4499277804,
+      "knee": "DM-J6248P-2EC",
+      "ankle": "DM-J6216P-2EC",
+      "objective": 0.7607338820127056,
+      "design_id": "tr_d6c0899f94ac",
+      "success_count": 79,
+      "original_budget_sha256": "71dab8ca587d664a0335964c780d40e843e6bc5a5fd0e13e7928648b0a8879f2",
+      "extended_budget_sha256": "ae5fa1adc782c4b0f5309604a89e54f3e11fef55cff4f5a7ef2c8b2516e03d26",
+      "authorization_sha256": "7fe462bdf1d9487bc5b88de5c96f849ccbe46499a7bc309ece072b2e85179a10"
+    },
+    {
+      "group": "run_priority",
+      "number": 78,
+      "thigh_m": 0.3608565634,
+      "calf_m": 0.4235426922,
+      "knee": "DM-J10010L-2EC",
+      "ankle": "DM-J6216P-2EC",
+      "objective": 0.7524826421345996,
+      "design_id": "tr_dfbcac4b5d6f",
+      "success_count": 79,
+      "original_budget_sha256": "be2dabf2e510c7a6cb07d537e40d6068d0f6f54f8b175bc479c8584a81d38158",
+      "extended_budget_sha256": "dd4909836226b607a7732bafe4633f2623d4373d5c77272a8749901685f31315",
+      "authorization_sha256": "dc6122dca291d8de727db5da3e878bd3b4560649705a7d793d1f5c0bdb47f2f9"
+    },
+    {
+      "group": "stairs_backpack",
+      "number": 78,
+      "thigh_m": 0.3984388132,
+      "calf_m": 0.4499277804,
+      "knee": "DM-J6248P-2EC",
+      "ankle": "DM-J6216P-2EC",
+      "objective": 0.7499534751796118,
+      "design_id": "tr_d6c0899f94ac",
+      "success_count": 79,
+      "original_budget_sha256": "a256d4a1dba4092862b051df96c2d8c6d05a992a4d93cccfcfd07704a34a8870",
+      "extended_budget_sha256": "f0b321fe24d37bf140dcbae6fd8b15e96b8b032808dfa396c300d623830db5e5",
+      "authorization_sha256": "71f7781a43f44a217118f5a510100eb54662784a596a5eed7837dfe03e2abcb5"
+    },
+    {
+      "group": "stairs_run",
+      "number": 78,
+      "thigh_m": 0.3753715151,
+      "calf_m": 0.3857508112,
+      "knee": "DM-J10010L-2EC",
+      "ankle": "RS06",
+      "objective": 0.7575482572696537,
+      "design_id": "tr_13bc6573926f",
+      "success_count": 79,
+      "original_budget_sha256": "adae974040967b07d2ec62ff898806142c36c1f807f7d05558e9b4c24914c00c",
+      "extended_budget_sha256": "6cca834953a3bf359ca8406f4a5990c1692dac6c4c4faa6252a0f63a14463782",
+      "authorization_sha256": "bc747c1652d11cab90bc14b0f02bd16bf4a4c6033f98c04835affb3c43a9f4be"
+    },
+    {
+      "group": "backpack_run",
+      "number": 78,
+      "thigh_m": 0.3984388132,
+      "calf_m": 0.4499277804,
+      "knee": "DM-J6248P-2EC",
+      "ankle": "DM-J6216P-2EC",
+      "objective": 0.759153639784551,
+      "design_id": "tr_d6c0899f94ac",
+      "success_count": 79,
+      "original_budget_sha256": "09f116029235c9b884ba7164de40564fc94443d3c35b86bbfcb835b632ea63ef",
+      "extended_budget_sha256": "cd91dcf96342050492ffdc70f0649782cc6d39107c2c76da92d598a6fc6692ad",
+      "authorization_sha256": "7135435f0be698fdca3d510c7d8f7daffd2565df28f1ab49dfd3113604725799"
+    }
+  ]
+}

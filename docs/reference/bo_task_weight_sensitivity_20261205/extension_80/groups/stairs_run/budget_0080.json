@@ -1,0 +1,1223 @@
+{
+  "trials": 80,
+  "best_observed": {
+    "kind": "continuous_bo_proposal_v1",
+    "trial_number": 78,
+    "structure_key": [
+      0.3753715151,
+      0.3857508112,
+      "DM-J10010L-2EC",
+      "RS06"
+    ],
+    "acquisition": {
+      "method": "EI_times_probability_feasible",
+      "seed": 119,
+      "candidate_pool_size": 6450,
+      "global_best_observed_composite_cost": 0.7612368728437267,
+      "predicted_composite_cost": 0.7840732380185158,
+      "predicted_composite_cost_std": 0.032933585185664506,
+      "predicted_feasibility": 0.9674711482877001,
+      "acquisition_value": 0.004603513192051851,
+      "performance_kernel": "1.02**2 * PhysicalMotorKernel(-1.56, -3.51, 0.269, 0.289) + WhiteKernel(noise_level=1e-06)",
+      "feasibility_kernel": "5.48**2 * PhysicalMotorKernel(0.105, 1.1, 1.39, 1.39)",
+      "classifier": "logistic_GPC_Laplace",
+      "fit_warnings": [
+        "The optimal value found for dimension 1 of parameter k1__k2__length_scale is close to the specified lower bound 0.03. Decreasing the bound and calling fit again may find a better value.",
+        "The optimal value found for dimension 0 of parameter k2__noise_level is close to the specified lower bound 1e-06. Decreasing the bound and calling fit again may find a better value.",
+        "The optimal value found for dimension 0 of parameter k1__constant_value is close to the specified upper bound 30.0. Increasing the bound and calling fit again may find a better value.",
+        "The optimal value found for dimension 1 of parameter k2__length_scale is close to the specified upper bound 3.0. Increasing the bound and calling fit again may find a better value.",
+        "The optimal value found for dimension 0 of parameter k2__motor_scale is close to the specified upper bound 4.011657102157168. Increasing the bound and calling fit again may find a better value.",
+        "The optimal value found for dimension 1 of parameter k2__motor_scale is close to the specified upper bound 4.011657102157168. Increasing the bound and calling fit again may find a better value."
+      ],
+      "search_space": "continuous_thigh_calf_exact_motor_categories",
+      "allowed_ankles": [
+        "DM-J4340P-2EC",
+        "DM-J4340P-2EC-V1.1-48V",
+        "DM-J6216P-2EC",
+        "DM-J8009P-2EC-V1.1",
+        "RS06"
+      ],
+      "allowed_knees": [
+        "DM-J10010-2EC",
+        "DM-J10010L-2EC",
+        "DM-J10422P-2EC",
+        "DM-J6248P-2EC",
+        "RS04"
+      ],
+      "motor_pairs": 25,
+      "sobol_points_per_motor_pair": 256,
+      "bounded_local_refinement": true,
+      "canonical_length_decimals": 10,
+      "fit_performance_rows": 76,
+      "fit_feasibility_rows": 77,
+      "surrogate": "physical-matern",
+      "exact_price_cost": 0.048305084745762714,
+      "predicted_motion_cost": 0.7357681532727531
+    },
+    "existing_grid_design_id": null,
+    "search_surrogate_sha256": "e9d2919a891b6c50fe27fcbe727a7a831393c2ca122610133a50e61f170186df",
+    "design_id": "tr_13bc6573926f",
+    "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/9055007ac96651070bb70a0c82904e10adb00db69774f2cd7714e225c2f9e312/candidate/bo_evaluation.json",
+    "observations": [
+      {
+        "seed": 20261118,
+        "replica": 0,
+        "feasible": true,
+        "objective": 0.7575482572696537,
+        "motor_total_price_cny": 5700,
+        "normalized": {
+          "stairs": {
+            "cot": 0.6560654837754863,
+            "forward_rmse_mps": 0.5055210455037199,
+            "roll_pitch_rms_rad_s": 0.8512065762173523,
+            "motor_total_price_cny": 0.9661016949152542
+          },
+          "backpack": {
+            "cot": 0.7087355389322895,
+            "forward_rmse_mps": 0.8231834558573045,
+            "roll_pitch_rms_rad_s": 1.0111379143326709,
+            "motor_total_price_cny": 0.9661016949152542
+          },
+          "run": {
+            "cot": 0.5039445742617671,
+            "forward_rmse_mps": 0.9942000020721379,
+            "roll_pitch_rms_rad_s": 0.5475546924795452,
+            "motor_total_price_cny": 0.9661016949152542
+          }
+        },
+        "task_objectives": {
+          "stairs": 0.729271898276961,
+          "backpack": 0.8164186968890185,
+          "run": 0.7563893964526639
+        }
+      }
+    ],
+    "valid_pairs": 1,
+    "joint_successes": 1,
+    "invalid_pairs": 0,
+    "complete_objectives": 1,
+    "mean_objective": 0.7575482572696537
+  },
+  "candidates": [
+    {
+      "design_id": "tr_c7b74a795560",
+      "structure_key": [
+        0.2222222222,
+        0.3166666667,
+        "DM-J10422P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_01/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 1.0461242496289147
+    },
+    {
+      "design_id": "tr_f9db7ca80fd8",
+      "structure_key": [
+        0.3333333333,
+        0.4277777778,
+        "DM-J10422P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_02/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.9671692250323314
+    },
+    {
+      "design_id": "tr_cc647fda2f34",
+      "structure_key": [
+        0.2888888889,
+        0.2722222222,
+        "RS04",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_03/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8804624561606906
+    },
+    {
+      "design_id": "tr_401a649ca267",
+      "structure_key": [
+        0.4,
+        0.3833333333,
+        "RS04",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_04/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.777356700706084
+    },
+    {
+      "design_id": "tr_87ef42db178d",
+      "structure_key": [
+        0.2,
+        0.2944444444,
+        "DM-J10422P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_05/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.9014451060325787
+    },
+    {
+      "design_id": "tr_e60fd36c78d0",
+      "structure_key": [
+        0.3111111111,
+        0.4055555556,
+        "DM-J10422P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_06/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8429341528257648
+    },
+    {
+      "design_id": "tr_c68f592cd0be",
+      "structure_key": [
+        0.2444444444,
+        0.3611111111,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_07/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8370861153059418
+    },
+    {
+      "design_id": "tr_3b1c389026b5",
+      "structure_key": [
+        0.3555555556,
+        0.25,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_08/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.9050825651017614
+    },
+    {
+      "design_id": "tr_da4f18c8ed96",
+      "structure_key": [
+        0.2666666667,
+        0.3388888889,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_09/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8409177457111657
+    },
+    {
+      "design_id": "tr_c1569f1b5001",
+      "structure_key": [
+        0.3777777778,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_10/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7738144818827225
+    },
+    {
+      "design_id": "tr_1ba0652f0407",
+      "structure_key": [
+        0.2222222222,
+        0.3166666667,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_11/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8548966057551185
+    },
+    {
+      "design_id": "tr_472d70b8eeb6",
+      "structure_key": [
+        0.3333333333,
+        0.4277777778,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_12/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8250169842523772
+    },
+    {
+      "design_id": "tr_7e38f47e2897",
+      "structure_key": [
+        0.2666666667,
+        0.3388888889,
+        "DM-J10010-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_13/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8383386670997313
+    },
+    {
+      "design_id": "tr_dd5e1b95287e",
+      "structure_key": [
+        0.3777777778,
+        0.45,
+        "DM-J10010-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_14/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7742271891533807
+    },
+    {
+      "design_id": "tr_bcf9e6771127",
+      "structure_key": [
+        0.2444444444,
+        0.3833333333,
+        "RS04",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_15/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8857667259106783
+    },
+    {
+      "design_id": "tr_5953f3a1ccbc",
+      "structure_key": [
+        0.3555555556,
+        0.2722222222,
+        "RS04",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_16/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8751561557650589
+    },
+    {
+      "design_id": "tr_294ee13039eb",
+      "structure_key": [
+        0.2,
+        0.3611111111,
+        "DM-J10422P-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_17/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 0,
+      "complete_objectives": 0,
+      "mean_objective": null
+    },
+    {
+      "design_id": "tr_ebc27ae99871",
+      "structure_key": [
+        0.3111111111,
+        0.25,
+        "DM-J10422P-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_18/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.9326648273251544
+    },
+    {
+      "design_id": "tr_15d68686ba56",
+      "structure_key": [
+        0.2888888889,
+        0.4055555556,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_19/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8155622567566384
+    },
+    {
+      "design_id": "tr_f32dcb4ed485",
+      "structure_key": [
+        0.4,
+        0.2944444444,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_20/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8052021827863183
+    },
+    {
+      "design_id": "tr_dd99659bdae1",
+      "structure_key": [
+        0.2,
+        0.3611111111,
+        "DM-J10010-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_21/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8995161633715487
+    },
+    {
+      "design_id": "tr_8e8b972e2497",
+      "structure_key": [
+        0.3111111111,
+        0.25,
+        "DM-J10010-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_22/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8720586223722134
+    },
+    {
+      "design_id": "tr_06b0e4641a5b",
+      "structure_key": [
+        0.2888888889,
+        0.4055555556,
+        "RS04",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_23/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8639430422005575
+    },
+    {
+      "design_id": "tr_a38d10304555",
+      "structure_key": [
+        0.4,
+        0.2944444444,
+        "RS04",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_24/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8468842629994808
+    },
+    {
+      "design_id": "tr_5afe6e47c980",
+      "structure_key": [
+        0.2222222222,
+        0.3166666667,
+        "DM-J6248P-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_25/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8804986879217007
+    },
+    {
+      "design_id": "tr_68cf2cdcd6f2",
+      "structure_key": [
+        0.3333333333,
+        0.4277777778,
+        "DM-J6248P-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_26/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8001230382117022
+    },
+    {
+      "design_id": "tr_19d824cd2f40",
+      "structure_key": [
+        0.2666666667,
+        0.3833333333,
+        "DM-J10010-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_27/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8703196589034541
+    },
+    {
+      "design_id": "tr_25caa6308078",
+      "structure_key": [
+        0.3777777778,
+        0.2722222222,
+        "DM-J10010-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_28/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8903131765687962
+    },
+    {
+      "design_id": "tr_1133114d34db",
+      "structure_key": [
+        0.2444444444,
+        0.3388888889,
+        "DM-J10422P-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_29/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8941087563786986
+    },
+    {
+      "design_id": "tr_86c7398124f5",
+      "structure_key": [
+        0.3555555556,
+        0.45,
+        "DM-J10422P-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_30/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8355474928901788
+    },
+    {
+      "design_id": "tr_650041ee470b",
+      "structure_key": [
+        0.2,
+        0.3833333333,
+        "DM-J6248P-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_31/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8999982348019544
+    },
+    {
+      "design_id": "tr_4cbbdbb77f85",
+      "structure_key": [
+        0.3111111111,
+        0.2722222222,
+        "DM-J6248P-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_32/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8558369841103716
+    },
+    {
+      "design_id": "tr_b6a69e898b8d",
+      "structure_key": [
+        0.2444444444,
+        0.3166666667,
+        "RS04",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_33/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8585229639539207
+    },
+    {
+      "design_id": "tr_fdc3f19b0e3c",
+      "structure_key": [
+        0.3555555556,
+        0.4277777778,
+        "RS04",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_34/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.828237474112807
+    },
+    {
+      "design_id": "tr_47642a4d1ceb",
+      "structure_key": [
+        0.2666666667,
+        0.2944444444,
+        "RS04",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_35/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8511205970095221
+    },
+    {
+      "design_id": "tr_d127f6892180",
+      "structure_key": [
+        0.3777777778,
+        0.4055555556,
+        "RS04",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_36/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8218608939124827
+    },
+    {
+      "design_id": "tr_109a4013680e",
+      "structure_key": [
+        0.2222222222,
+        0.3611111111,
+        "DM-J10010-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_37/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.84295305291423
+    },
+    {
+      "design_id": "tr_874f5a9092e3",
+      "structure_key": [
+        0.3333333333,
+        0.25,
+        "DM-J10010-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_38/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.9011582457416559
+    },
+    {
+      "design_id": "tr_103c533bbc62",
+      "structure_key": [
+        0.2888888889,
+        0.45,
+        "DM-J10422P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_39/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8477497471454309
+    },
+    {
+      "design_id": "tr_2a22931666f6",
+      "structure_key": [
+        0.4,
+        0.3388888889,
+        "DM-J10422P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_40/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8318753702029056
+    },
+    {
+      "design_id": "tr_9da0e846c9b1",
+      "structure_key": [
+        0.2,
+        0.3833333333,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_41/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8993307097775529
+    },
+    {
+      "design_id": "tr_abc290f70f47",
+      "structure_key": [
+        0.3111111111,
+        0.2722222222,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_42/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.903418219403313
+    },
+    {
+      "design_id": "tr_2032aaa9bd0f",
+      "structure_key": [
+        0.2888888889,
+        0.4277777778,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_43/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8087029837602819
+    },
+    {
+      "design_id": "tr_fbf07e1e4a89",
+      "structure_key": [
+        0.4,
+        0.3166666667,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_44/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7827979415700861
+    },
+    {
+      "design_id": "tr_b97f69a1df13",
+      "structure_key": [
+        0.2222222222,
+        0.3611111111,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_45/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8669995563802106
+    },
+    {
+      "design_id": "tr_70f578762b8c",
+      "structure_key": [
+        0.3333333333,
+        0.25,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_46/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8747802586457762
+    },
+    {
+      "design_id": "tr_8cacc93edc96",
+      "structure_key": [
+        0.2444444444,
+        0.3388888889,
+        "DM-J10010L-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_47/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8729396987467828
+    },
+    {
+      "design_id": "tr_6736a0eec306",
+      "structure_key": [
+        0.3555555556,
+        0.45,
+        "DM-J10010L-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_48/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8013837556639556
+    },
+    {
+      "design_id": "tr_7d1e46bd14dc",
+      "structure_key": [
+        0.2666666667,
+        0.2944444444,
+        "DM-J10010-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_49/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8831368347158479
+    },
+    {
+      "design_id": "tr_201b58f58e4e",
+      "structure_key": [
+        0.3777777778,
+        0.4055555556,
+        "DM-J10010-2EC",
+        "DM-J8009P-2EC-V1.1"
+      ],
+      "evaluation": "/root/sj-tmp/bo_round5_native_all_fixed_std_ppo200_20261127/panel/design_50/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8097219448747147
+    },
+    {
+      "design_id": "tr_075d78e46073",
+      "structure_key": [
+        0.4,
+        0.3471259646,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/04140be022e66fcccc45da5674cfc29c96a1fdc099ee9381ff19a2f3561bfb5e/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7612368728437267
+    },
+    {
+      "design_id": "tr_a5613d752387",
+      "structure_key": [
+        0.4,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/903d9ec61f63ede68a8328f0d8f1e96d8a1948947f744ea5c2238654c33c5c36/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7757097549068704
+    },
+    {
+      "design_id": "tr_3b1e34f53b16",
+      "structure_key": [
+        0.4,
+        0.3532017671,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/854308a7ae9b29413c128aaa9e7d8932003786909a85149e759151864cae818b/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7712227613570007
+    },
+    {
+      "design_id": "tr_924fa191dc2d",
+      "structure_key": [
+        0.4,
+        0.3543073348,
+        "DM-J10010-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/1a61e565501e774eeb6149db7ef9977da3c0209cf59cea9fdc60c32922bca04f/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.87210872356035
+    },
+    {
+      "design_id": "tr_53e76c2b6370",
+      "structure_key": [
+        0.4,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/afb1d47961d287909340dd9bad196de4f60c41a0cd99ac5a54a1981261d0d3e3/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7942461059889033
+    },
+    {
+      "design_id": "tr_bbb9c4e36618",
+      "structure_key": [
+        0.4,
+        0.45,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/332959b84cd75eb2a064a83ad9f746c9aa3a197dc3ca311ffb48678a25507b46/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8150991296642464
+    },
+    {
+      "design_id": "tr_fcb0df705825",
+      "structure_key": [
+        0.4,
+        0.4187610969,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/23a2c1bc8490645b9e5f8698e07b24e72f69c15850f37b152dd71f457e15c356/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7817183891362829
+    },
+    {
+      "design_id": "tr_499e4461438e",
+      "structure_key": [
+        0.3984284066,
+        0.4233244471,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/7c2d7bfe4b24136006ba34ba366698cf03824aeb20102653b330effe2ca44dd2/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8398102639445912
+    },
+    {
+      "design_id": "tr_5c69c1252731",
+      "structure_key": [
+        0.3984980829,
+        0.3482905368,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/4b3daed0b80127e719c1bc0208efa88190716fe43f06188d3d4312f9f9c4295e/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8037262358874957
+    },
+    {
+      "design_id": "tr_2020299917e4",
+      "structure_key": [
+        0.3862439021,
+        0.4099837368,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/65850bfb808830fcc7b419e4f942ea7d6b5a03d94e74befd67b63279c4c4c539/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8099081335352778
+    },
+    {
+      "design_id": "tr_f8d94a6ce52f",
+      "structure_key": [
+        0.342097828,
+        0.4499471682,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/df475ac69353a255bec7ea1c550ac772218a5049a731f1daf97b286a48115470/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8173432525507396
+    },
+    {
+      "design_id": "tr_dddc7c94a70e",
+      "structure_key": [
+        0.399574983,
+        0.3447308189,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/0d0e350fec1a31f6a129f8c504117f1fcc85fff157564e3efdfabc45ed3a6575/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7925213478045907
+    },
+    {
+      "design_id": "tr_c4ce9fe24530",
+      "structure_key": [
+        0.4,
+        0.3857919848,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/b74c4a819f7c8cbfdaac61194112c174ccd93c1f7532c0f456dc29d705d4119d/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7939115814222785
+    },
+    {
+      "design_id": "tr_5456cd6d3032",
+      "structure_key": [
+        0.389986567,
+        0.402569849,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/32562444c773544f76032067795e243904917fc073fbf79b2e127476bafa72b8/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7654651821399919
+    },
+    {
+      "design_id": "tr_29e311627bf5",
+      "structure_key": [
+        0.4,
+        0.3802540718,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/0305f97140094648b45c17fcbd4fc5149cd547a9070e8e25d60d160e5344ed7b/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8258103337007066
+    },
+    {
+      "design_id": "tr_d99dce3083f0",
+      "structure_key": [
+        0.4,
+        0.4037623756,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/1907dbd72df79a6de3ffbea6661f669f68a304775668db982d4cce132451d9a9/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.77238157297645
+    },
+    {
+      "design_id": "tr_ece9c226ec34",
+      "structure_key": [
+        0.3597332417,
+        0.45,
+        "DM-J10010L-2EC",
+        "DM-J4340P-2EC-V1.1-48V"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/264ddd9db54670d74ca85fcf8159816963401510fe6ab21456fe69c25be71987/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7967876466637149
+    },
+    {
+      "design_id": "tr_46649e4bcc23",
+      "structure_key": [
+        0.3486932068,
+        0.4028900874,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/dba1237e416dff010bb0219560ccced3d462e2db60160442cc162b1329114a2b/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.797185299805053
+    },
+    {
+      "design_id": "tr_9ebe9307cc2f",
+      "structure_key": [
+        0.3929002297,
+        0.4176233077,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/a9fd20f711c1d07b040a3f099a1d07b2036d568a1312719bf09f06e5cfde8d3b/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7798294131433325
+    },
+    {
+      "design_id": "tr_cca1964f7f19",
+      "structure_key": [
+        0.3340398295,
+        0.4173484122,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/f5b0273ad80d4451b41289188ec010ccd3dc4b5e87643d4e38b7c48c9b211569/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7788053144744098
+    },
+    {
+      "design_id": "tr_25e246a613fe",
+      "structure_key": [
+        0.4,
+        0.3482457246,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/13487ebeef04988eb4ce97609e6a638bad2831c3138987ba590f48cd3ddc07ac/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7957795013670828
+    },
+    {
+      "design_id": "tr_147fde2ba627",
+      "structure_key": [
+        0.4,
+        0.45,
+        "DM-J6248P-2EC",
+        "DM-J4340P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/bcbc0106f0539e50cfaccb855b09fa495a20d709e6e141e88cb0a77ab49525fe/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8565799428959189
+    },
+    {
+      "design_id": "tr_048611e34c5f",
+      "structure_key": [
+        0.3945750309,
+        0.4015588813,
+        "DM-J6248P-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/18ec5dfda33bd1083fa531c73f8181d12b65edbb6d1d35affe43c4b607da5dfa/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7978607555104442
+    },
+    {
+      "design_id": "tr_598da9f032cc",
+      "structure_key": [
+        0.3922129048,
+        0.4182754278,
+        "DM-J6248P-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/1e1ed82524a99e125f9b94aafc00224ebe7b288f75e23cc6d994aa38a0bc3915/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7786415682135086
+    },
+    {
+      "design_id": "tr_573258a7ca38",
+      "structure_key": [
+        0.370058875,
+        0.3457068782,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/972c97800f504cc0e59a15166ea34aa84bc25eadea5e8e948767e6451fc15af4/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8602943757906959
+    },
+    {
+      "design_id": "tr_f941177fa917",
+      "structure_key": [
+        0.3759883579,
+        0.4499950397,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/844cc070a3fb45dd078a896879bda96059bae70373d993f387ef492a9c639b2a/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7847468477704992
+    },
+    {
+      "design_id": "tr_9a90bc4ef678",
+      "structure_key": [
+        0.3487684735,
+        0.4208172097,
+        "DM-J10010L-2EC",
+        "DM-J6216P-2EC"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/4de45cec9254b57a62b31984667fa4f22e2ff651709a68c912c7994038f49563/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7931891348934148
+    },
+    {
+      "design_id": "tr_13bc6573926f",
+      "structure_key": [
+        0.3753715151,
+        0.3857508112,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/9055007ac96651070bb70a0c82904e10adb00db69774f2cd7714e225c2f9e312/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7575482572696537
+    },
+    {
+      "design_id": "tr_b6168c108466",
+      "structure_key": [
+        0.3893600635,
+        0.3883102143,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/12ec8ad97c22f02721e69a6339650642246a8a657c16884386d3176cb5dab07f/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.7867809521885132
+    },
+    {
+      "design_id": "tr_711942e2b072",
+      "structure_key": [
+        0.3653752108,
+        0.3833892933,
+        "DM-J10010L-2EC",
+        "RS06"
+      ],
+      "evaluation": "/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache/4bc5a5363c6d760a3c071da4bce7ec068f66515f7e32241c3ec2c4e2ac4371b3/candidate/bo_evaluation.json",
+      "valid_pairs": 1,
+      "joint_successes": 1,
+      "complete_objectives": 1,
+      "mean_objective": 0.8439211023600615
+    }
+  ]
+}

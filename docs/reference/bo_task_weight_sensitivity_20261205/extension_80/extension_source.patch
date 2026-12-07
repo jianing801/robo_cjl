@@ -1,0 +1,271 @@
+diff --git a/robolab/experiments/multitask_morphology/bo_continuous.py b/robolab/experiments/multitask_morphology/bo_continuous.py
+index dacb02c..93f5ccd 100644
+--- a/robolab/experiments/multitask_morphology/bo_continuous.py
++++ b/robolab/experiments/multitask_morphology/bo_continuous.py
+@@ -13,6 +13,8 @@ SENSITIVITY_EXTENSION_GROUPS = ('stairs_priority', 'backpack_priority', 'run_pri
+ SENSITIVITY_EXTENSION_ENTRY_SHA256 = 'd0c05bfa505a3a0385159dcc7ca8468f43b8d095063a78d54274399b706ce162'
+ SENSITIVITY_EXTENSION_COORDINATOR_SHA256 = 'e17384baf598cadfff8916c1e47ff32cd94c149051697db296bb689135efe2e3'
+ SENSITIVITY_EXTENSION_RECEIPT = 'budget_extension_0060_to_0070.json'
++SENSITIVITY_EXTENSION_80_RECEIPT = 'budget_extension_0070_to_0080.json'
++SENSITIVITY_EXTENSION_70_COORDINATOR_SHA256 = '240219f4e990c9651aa3e5a2171783a3a7e32d7a6438c9ae21d78ae38e5457de'
+ # Coordinator/entrypoint byte hashes of the release before the opt-in physical model (LF/CRLF).
+ PRE_PHYSICAL_SOURCES = {
+     'a30ca50b09a741f0e8a66f66872fabdadfb4c508c4dbb12af8483eb886499f30':
+@@ -734,8 +736,10 @@ def measurement_sources(bo, coordinator_sha256=None):
+     return sources
+ 
+ 
+-def sensitivity_extension_evidence(bo, work):
+-    """Identity proof for an already complete native 60-observation group."""
++def sensitivity_extension_evidence(bo, work, previous_budget=60):
++    """Identity proof for the complete prior 60- or 70-observation group."""
++    if previous_budget not in (60,70):
++        raise ValueError("Unsupported predecessor budget")
+     work=Path(work).resolve()
+     if (work.name!='search' or work.parent.name not in SENSITIVITY_EXTENSION_GROUPS
+             or work.parent.parent.name!='groups'):
+@@ -743,7 +747,7 @@ def sensitivity_extension_evidence(bo, work):
+     if bo.sha(Path(bo.__file__))!=SENSITIVITY_EXTENSION_ENTRY_SHA256:
+         raise ValueError('Extension requires the frozen 0ac88f0 runtime entrypoint')
+     manifest_path=work/'manifest.json'; manifest=bo.read(manifest_path)
+-    budget_path=work/'budget_0060.json'; budget=bo.read(budget_path)
++    budget_path=work/f'budget_{previous_budget:04d}.json'; budget=bo.read(budget_path)
+     protocol=manifest['original_protocol']; condition_hash=bo.digest(bo.read_conditions(bo.PHYSICS_CONDITIONS))
+     scoring_path=work.parent/'scoring/scoring.json'; scoring=bo.read(scoring_path)
+     if (manifest.get('kind')!='rpo_shared_continuous_bo_search_v2' or manifest.get('total_trials')!=60
+@@ -754,14 +758,21 @@ def sensitivity_extension_evidence(bo, work):
+             or manifest.get('search_surrogate',{}).get('method')!='physical-matern'
+             or manifest.get('first_zero_warmup_trial')!=51 or manifest.get('ankle_quota_disabled') is not True
+             or any(k in manifest for k in ('ankle_quota','motor_caps','allowed_knees'))
+-            or budget.get('trials')!=60 or len(budget.get('candidates',[]))!=60):
++            or budget.get('trials')!=previous_budget or len(budget.get('candidates',[]))!=previous_budget):
+         raise ValueError('Not the frozen completed 60-trial sensitivity protocol')
+     cache=Path(manifest['measurement_cache']).resolve()
+     if cache != (work.parent.parent.parent/'measurements_cache').resolve():
+         raise ValueError('Extension must retain the original shared measurement cache')
+     sources=measurement_sources(bo,SENSITIVITY_EXTENSION_COORDINATOR_SHA256)
++    earlier=None
++    if previous_budget==70:
++        earlier=work/SENSITIVITY_EXTENSION_RECEIPT
++        if not earlier.is_file() or bo.read(earlier)!=sensitivity_extension_evidence(bo,work,60):
++            raise ValueError('Predecessor 60-to-70 authorization changed')
++        if budget['candidates'][:60]!=bo.read(work/'budget_0060.json')['candidates']:
++            raise ValueError('70-point predecessor prefix changed')
+     prior=[]
+-    for n in range(51,61):
++    for n in range(51,previous_budget+1):
+         trial=work/f'trial_{n-1:04d}'; observation_path=trial/'observation.json'; proposal_path=trial/'proposal.json'
+         observation=bo.read(observation_path); proposal=bo.read(proposal_path)
+         pointer_path=trial/'measurement_cache.json'; pointer=bo.read(pointer_path)
+@@ -789,26 +800,33 @@ def sensitivity_extension_evidence(bo, work):
+             or cutoff.get('entry_sha256')!=SENSITIVITY_EXTENSION_ENTRY_SHA256
+             or cutoff.get('coordinator_sha256')!=SENSITIVITY_EXTENSION_COORDINATOR_SHA256):
+         raise ValueError('Extension predecessor Critic warmup receipt changed')
+-    return dict(kind='authorized_sensitivity_budget_extension_v1',group=work.parent.name,previous_budget=60,new_budget=70,
++    proof=dict(kind='authorized_sensitivity_budget_extension_v1',group=work.parent.name,previous_budget=previous_budget,new_budget=previous_budget+10,
+                 manifest_sha256=bo.sha(manifest_path),budget_sha256=bo.sha(budget_path),
+                 scoring_sha256=bo.sha(scoring_path),warmup_transition_sha256=bo.sha(cutoff_path),
+-                predecessor_sources=sources,extension_coordinator_sha256=bo.sha(Path(__file__)),prior=prior)
++                predecessor_sources=sources,extension_coordinator_sha256=(SENSITIVITY_EXTENSION_70_COORDINATOR_SHA256 if previous_budget==60 else bo.sha(Path(__file__))),prior=prior)
++    if earlier is not None:
++        proof['prior_authorization_sha256']=bo.sha(earlier)
++    return proof
+ 
+ 
+ def checked_sensitivity_extension(bo, work, total, existing_manifest):
+-    receipt=Path(work)/SENSITIVITY_EXTENSION_RECEIPT
+-    if total!=70 or existing_manifest is None or not receipt.is_file():
+-        raise ValueError('60-to-70 sensitivity extension needs an explicit authorization receipt')
+-    proof=sensitivity_extension_evidence(bo,work)
++    if total not in (70,80):
++        raise ValueError('Unsupported sensitivity budget')
++    receipt=Path(work)/(SENSITIVITY_EXTENSION_RECEIPT if total==70 else SENSITIVITY_EXTENSION_80_RECEIPT)
++    if existing_manifest is None or not receipt.is_file():
++        raise ValueError('Sensitivity extension needs an explicit authorization receipt')
++    proof=sensitivity_extension_evidence(bo,work,total-10)
+     if bo.read(receipt)!=proof:
+         raise ValueError('Sensitivity budget extension authorization or predecessor evidence changed')
+     return proof
+ 
+ 
+-def authorize_sensitivity_extension(bo, work):
+-    work=Path(work).resolve();receipt=work/SENSITIVITY_EXTENSION_RECEIPT
+-    proof=sensitivity_extension_evidence(bo,work)
+-    if not receipt.exists() and any((work/f'trial_{i:04d}').exists() for i in range(60,70)):
++def authorize_sensitivity_extension(bo, work, previous_budget=60):
++    if previous_budget not in (60,70):
++        raise ValueError('Unsupported predecessor budget')
++    work=Path(work).resolve();receipt=work/(SENSITIVITY_EXTENSION_RECEIPT if previous_budget==60 else SENSITIVITY_EXTENSION_80_RECEIPT)
++    proof=sensitivity_extension_evidence(bo,work,previous_budget)
++    if not receipt.exists() and any((work/f'trial_{i:04d}').exists() for i in range(previous_budget,previous_budget+10)):
+         raise ValueError('Untracked extension artifacts exist before authorization')
+     bo.freeze(receipt,proof)
+     return proof
+@@ -897,7 +915,7 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
+     extension = None
+     if cache is not None:
+         cache = Path(cache).resolve()
+-        if a.trials==70:
++        if a.trials in (70,80):
+             extension=checked_sensitivity_extension(bo,work,a.trials,existing_manifest)
+         if (bo.official_conditions_path(bo.digest(conditions)) not in bo.OFFICIAL_200HZ_CONDITIONS
+                 or surrogate != 'physical-matern'
+@@ -1042,10 +1060,10 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
+     print('BO_CONTINUOUS_HISTORY_VERIFIED', start, '/', start, flush=True)
+ 
+     for i in range(start, a.trials):
+-        if extension is not None and i==60:
+-            if sensitivity_prefix_budget(bo,results,conditions)!=bo.read(work/'budget_0060.json'):
+-                raise ValueError('Reverified first 60 observations differ from the committed budget')
+-            print('BO_SENSITIVITY_PREFIX_VERIFIED',60,flush=True)
++        if extension is not None and i in (60,70) and i<=extension['previous_budget']:
++            if sensitivity_prefix_budget(bo,results,conditions)!=bo.read(work/f'budget_{i:04d}.json'):
++                raise ValueError(f'Reverified first {i} observations differ from the committed budget')
++            print('BO_SENSITIVITY_PREFIX_VERIFIED',i,flush=True)
+         trial = work/f'trial_{i:04d}'
+         trial.mkdir(exist_ok=True)
+         request, observation = trial/'proposal.json', trial/'observation.json'
+@@ -1145,6 +1163,10 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
+         result = dict(proposal, design_id=design_id, evaluation=str(target/'bo_evaluation.json'),
+                       **score_report(bo, report, scoring, conditions))
+         bo.freeze(observation, result)
++        if extension is not None and a.trials==80 and i>=70:
++            from cleanup_completed_cache import cleanup_completed
++            released=cleanup_completed(material_trial)
++            print('BO_DISPOSABLE_CACHE_CLEANED',i+1,released,flush=True)
+         results.append(result)
+         append_observations(observations, result)
+         seen.add(k)
+diff --git a/robolab/experiments/multitask_morphology/cleanup_completed_cache.py b/robolab/experiments/multitask_morphology/cleanup_completed_cache.py
+new file mode 100644
+index 0000000..be1507d
+--- /dev/null
++++ b/robolab/experiments/multitask_morphology/cleanup_completed_cache.py
+@@ -0,0 +1,38 @@
++import hashlib,json,pathlib,re,shutil,sys
++ROOT=pathlib.Path('/root/sj-tmp/bo_no_heading_sensitivity_53427_20261204/measurements_cache').resolve()
++def sha(p):
++ h=hashlib.sha256()
++ with p.open('rb') as f:
++  for x in iter(lambda:f.read(4*1024*1024),b''):h.update(x)
++ return h.hexdigest()
++def cleanup_completed(material,expected=None):
++ p=pathlib.Path(material).resolve()
++ if p.parent!=ROOT or not re.fullmatch('[a-f0-9]{64}',p.name):raise ValueError('outside exact measurement cache')
++ receipt=json.loads((p/'measurement_completed.json').read_text())
++ t=p/'candidate'/'tuning'
++ final=json.loads((t/'training_completed.json').read_text())
++ if final['ppo_updates']!=200 or final['student_sha256']!=receipt['actor_sha256']:raise ValueError('incomplete training')
++ if sha(p/'candidate'/'bo_evaluation.json')!=receipt['report_sha256'] or sha(t/'shared_actor_finetuned.pt')!=receipt['actor_sha256']:raise ValueError('measurement changed')
++ ck=t/'checkpoints/update_000200.json'
++ c=json.loads(ck.read_text()); artifact=ck.parent/c['path']
++ if sha(ck)!=final['checkpoint_sha256'] or c['completed_updates']!=200 or artifact.resolve().parent!=ck.parent or not artifact.is_file():raise ValueError('final checkpoint evidence changed')
++ if expected is not None:
++  if any(expected[k]!=receipt[k] for k in ('report_sha256','actor_sha256')) or expected['checkpoint_sha256']!=c['sha256']:raise ValueError('archive mismatch')
++ # No formal artifacts (including checkpoints, hashes, asset audits, USDs) are removed.
++ dirs=list((t/'attempts').glob('*/portable/cache/DerivedDataCache'))
++ size=0
++ for target in dirs:
++  if target.is_symlink() or target.resolve()!=target or target.parents[3]!=t/'attempts':raise ValueError('unexpected cache path '+str(target))
++  for f in target.rglob('*'):
++   if f.is_symlink():raise ValueError('symlink inside temporary cache')
++   if f.is_file():size+=f.stat().st_blocks*512
++ for target in dirs:shutil.rmtree(target)
++ return size
++if __name__=='__main__':
++ expected=json.loads(pathlib.Path(sys.argv[1]).read_text())
++ assert len(expected)==95
++ assert set(expected)=={p.name for p in ROOT.iterdir() if p.is_dir()}
++ total=0
++ for k,e in sorted(expected.items()):
++  total+=cleanup_completed(ROOT/k,e)
++ print('DISPOSABLE_CACHES_CLEANED',len(expected),total, 'GiB',round(total/2**30,2),flush=True)
+diff --git a/robolab/experiments/multitask_morphology/task_weight_extend_80.py b/robolab/experiments/multitask_morphology/task_weight_extend_80.py
+new file mode 100644
+index 0000000..c5f571d
+--- /dev/null
++++ b/robolab/experiments/multitask_morphology/task_weight_extend_80.py
+@@ -0,0 +1,83 @@
++"""Extend only the six frozen 70-observation sensitivity groups to 80 each."""
++import argparse
++import csv
++from pathlib import Path
++
++import bo
++import bo_joint
++from bo_continuous import (SENSITIVITY_EXTENSION_GROUPS, SENSITIVITY_EXTENSION_80_RECEIPT,
++                           authorize_sensitivity_extension, sensitivity_extension_evidence)
++
++
++def folders(output):
++    return [(name, output/'groups'/name/'search') for name in SENSITIVITY_EXTENSION_GROUPS]
++
++
++def report(output):
++    rows=[]
++    for name,work in folders(output):
++        budget=bo.read(work/'budget_0080.json')
++        if budget['trials']!=80 or len(budget['candidates'])!=80:
++            raise ValueError('Incomplete extended budget: '+name)
++        best=budget['best_observed']
++        matches=[i for i,row in enumerate(budget['candidates'],1) if best and row['structure_key']==best['structure_key']]
++        if len(matches)!=1:
++            raise ValueError('No unique feasible best for '+name)
++        n=matches[0];thigh,calf,knee,ankle=best['structure_key']
++        rows.append(dict(group=name,number=n,thigh_m=thigh,calf_m=calf,knee=knee,ankle=ankle,
++                         objective=best['mean_objective'],design_id=best['design_id'],
++                         success_count=sum(row['mean_objective'] is not None for row in budget['candidates']),
++                         original_budget_sha256=bo.sha(work/'budget_0070.json'),
++                         extended_budget_sha256=bo.sha(work/'budget_0080.json'),
++                         authorization_sha256=bo.sha(work/SENSITIVITY_EXTENSION_80_RECEIPT)))
++    out=output/'report_extension_80';out.mkdir(exist_ok=True)
++    bo.freeze(out/'summary.json',dict(groups=6,budget=80,additional=60,best=rows))
++    csv_path=out/'best_structures.csv'
++    if not csv_path.exists():
++        with csv_path.open('x',encoding='utf-8-sig',newline='') as stream:
++            writer=csv.DictWriter(stream,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
++    print('TASK_WEIGHT_EXTENSION_80_COMPLETE',out,flush=True)
++
++
++def main(argv=None):
++    p=argparse.ArgumentParser(description=__doc__)
++    p.add_argument('--output',required=True,type=Path,help='Existing completed six-group sensitivity root')
++    p.add_argument('--root',required=True,type=Path,help='Frozen original 2500-structure bank')
++    p.add_argument('--reference',required=True,type=Path,help='Frozen original RPO PPO200 reference')
++    p.add_argument('--reference-python',required=True,type=Path)
++    p.add_argument('--gpu',default=0,type=int)
++    p.add_argument('--authorize-70-to-80',action='store_true',help='Explicitly authorize the completed-budget extension')
++    p.add_argument('--verify-only',action='store_true',help='Read and verify all six prior budgets without writing or running')
++    a=p.parse_args(argv);output=a.output.resolve()
++    if not a.verify_only and not a.authorize_70_to_80:
++        p.error('Pass --authorize-70-to-80 to run the explicitly authorized extension')
++    if (output/'USER_PAUSED').exists() or any((work/'USER_PAUSED').exists() for _,work in folders(output)):
++        raise KeyboardInterrupt('USER_PAUSED')
++    for name,work in folders(output):
++        proof=sensitivity_extension_evidence(bo,work,70)
++        if (work/SENSITIVITY_EXTENSION_80_RECEIPT).exists() and bo.read(work/SENSITIVITY_EXTENSION_80_RECEIPT)!=proof:
++            raise ValueError('Existing extension authorization changed: '+name)
++        print('TASK_WEIGHT_EXTENSION_PREDECESSOR_VERIFIED',name,flush=True)
++    if a.verify_only:
++        return
++    with bo.run_lock(output/'weight_extension_80'):
++        # Authorize all six only after every source group has been verified.
++        for _,work in folders(output):
++            authorize_sensitivity_extension(bo,work,70)
++        for name,work in folders(output):
++            if (output/'USER_PAUSED').exists() or (work/'USER_PAUSED').exists():
++                raise KeyboardInterrupt('USER_PAUSED')
++            print('TASK_WEIGHT_EXTENSION_GROUP_START',name,flush=True)
++            bo_joint.main(['search','--root',str(a.root.resolve()),
++                '--shared-continuation',str(a.root.resolve()/'shared_policy_round5'),
++                '--round5-reference',str(a.reference.resolve()),'--conditions',str(bo.PHYSICS_CONDITIONS),
++                '--updates','200','--scoring',str(work.parent/'scoring/scoring.json'),'--output',str(work),
++                '--trials','80','--seed','42','--surrogate','physical-matern','--no-ankle-quota',
++                '--no-critic-warmup-from','51','--gpu',str(a.gpu),'--reference-python',str(a.reference_python.resolve()),
++                '--warp-cache',str(output/'warp_cache'),'--measurement-cache',str(output/'measurements_cache')])
++            print('TASK_WEIGHT_EXTENSION_GROUP_COMPLETE',name,flush=True)
++        report(output)
++
++
++if __name__=='__main__':
++    main()
