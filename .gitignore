@@ -8,3 +8,6 @@ wandb
 *.png
 *.mp4_deprecated
 recordings
+# Local simulation paths and weights are not source files.
+/sim.local.json
+/sim.local.tmp

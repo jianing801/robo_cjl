@@ -1,0 +1,8 @@
+# MuJoCo-only simulation dependencies (tested versions); install PyTorch separately
+# or use the existing env_isaaclab environment.
+numpy
+scipy
+PyYAML
+mujoco==3.3.3
+mujoco-python-viewer==0.1.4
+glfw==2.10.0
