@@ -1,7 +1,7 @@
 """A native RSL-RL PPOAMP learner for one gated Actor and three physical tasks.
 
-Only the policy adapter, task-specific advantage/entropy weighting, and the
-AMP-only discriminator collection differ from the native optimizer.
+The shared adapter controls exploration, per-task weighting, PCGrad and the
+first-update schedule. Native PPOAMP still performs every optimizer step.
 """
 from copy import deepcopy
 import math
@@ -231,6 +231,52 @@ class NativeMixedPPO(PPOAMP):
         self.actor_gradient_weights = None
         self.inspect_actor_gradients = False
         self._gradient_records = []
+        self._trace_first_update = False
+
+    def configure_update_schedule(self, update, settings):
+        """Select the schedule by absolute actor update, including after restore."""
+        if 'first_update_fixed_lr' not in settings:
+            return
+        if type(update) is not int or update < 1:
+            raise ValueError('Expected a positive absolute PPO update')
+        lr = settings['first_update_fixed_lr']
+        if (not math.isfinite(lr) or lr <= 0 or lr != settings['initial_learning_rate']
+                or settings['schedule'] != 'adaptive'):
+            raise ValueError('Invalid first-update PPO learning rate or follow-up schedule')
+        self._trace_first_update = update == 1
+        if update == 1:
+            # Only change the PPO optimizer. AMP discriminator Adam has its own rate.
+            self.schedule = 'fixed'
+            self.learning_rate = lr
+            for group in self.optimizer.param_groups:
+                group['lr'] = lr
+        else:
+            # Continue from the last actual LR, in particular after checkpoint restore.
+            self.schedule = settings['schedule']
+
+    def _first_update_with_trace(self):
+        """Compare each Adam step to the original first frame, never to augmented samples."""
+        steps = []
+        st = self.storage
+
+        @torch.no_grad()
+        def record(optimizer, *_):
+            obs = st.observations[0]
+            mu = self.policy.act_inference(obs)
+            sigma = self.policy.action_std_for(obs)
+            kl = _policy_kl(st.mu[0], st.sigma[0], mu, sigma)
+            steps.append(dict(step=len(steps)+1, learning_rate=float(optimizer.param_groups[0]['lr']),
+                first_frame_kl={task: float(part.mean()) for task, part in
+                                zip(TASKS, kl.split(self.counts), strict=True)}))
+
+        with self.optimizer.register_step_post_hook(record):
+            result = PPOAMP.update(self)
+        if (len(steps) != self.num_learning_epochs * self.num_mini_batches
+                or any(s['learning_rate'] != self.learning_rate or
+                       not all(map(math.isfinite, s['first_frame_kl'].values())) for s in steps)):
+            raise RuntimeError('Invalid first-update PPO trace')
+        result['first_update_steps'] = steps
+        return result
 
     def fix_expert_std(self, tasks):
         """Freeze only the requested exact expert std rows, keeping native PPO."""
@@ -351,6 +397,8 @@ class NativeMixedPPO(PPOAMP):
                 result = PPO.update(self)
             finally:
                 self.schedule, self.entropy_coef, self.symmetry = schedule, entropy, symmetry
+        elif self._trace_first_update:
+            result = self._first_update_with_trace()
         else:
             result = PPOAMP.update(self)
         self.verify_fixed_std()
@@ -382,9 +430,7 @@ class NativeMixedPPO(PPOAMP):
             obs = st.observations[t]
             mu = self.policy.act_inference(obs)
             sigma = self.policy.action_std_for(obs)
-            old_mu, old_sigma = st.mu[t], st.sigma[t]
-            kl = (torch.log(sigma/old_sigma) + (old_sigma.square() + (old_mu-mu).square())
-                    / (2.*sigma.square())-.5).sum(-1).clamp_min(0.)
+            kl = _policy_kl(st.mu[t], st.sigma[t], mu, sigma)
             new_logp = Normal(mu,sigma,validate_args=False).log_prob(st.actions[t]).sum(-1)
             ratio = (new_logp - st.actions_log_prob[t].squeeze(-1)).exp()
             clipped = ((ratio < 1.-self.clip_param) | (ratio > 1.+self.clip_param)).float()
@@ -408,13 +454,20 @@ class NativeMixedPPO(PPOAMP):
         return summaries
 
 
+def _policy_kl(old_mu, old_sigma, mu, sigma):
+    return (torch.log(sigma/old_sigma) + (old_sigma.square() + (old_mu-mu).square())
+            / (2.*sigma.square())-.5).sum(-1).clamp_min(0.)
+
+
 def build_native_learner(actor, counts, critic_widths, amp_cfg, amp_state, symmetry_callback, device,
         *, teacher_priors, steps=24, symmetry_env=None, num_epochs=5, num_minibatches=4, critic_warmup_updates=10,
-        desired_kl=PPO_NATIVE_CONFIG['desired_kl']):
+        desired_kl=PPO_NATIVE_CONFIG['desired_kl'], initial_learning_rate=LEARNING_RATE):
     """Create fresh candidate optimizer with exact native teacher learning priors."""
     counts, widths = _task_tuple(counts), _task_tuple(critic_widths)
     if not math.isfinite(desired_kl) or desired_kl <= 0:
         raise ValueError('Adaptive KL target must be positive and finite')
+    if not math.isfinite(initial_learning_rate) or initial_learning_rate <= 0:
+        raise ValueError('Initial PPO learning rate must be positive and finite')
     policy = NativeSharedPolicy(actor,widths,device,teacher_priors=teacher_priors)
     n = sum(counts)
     if steps < 1 or steps*n % num_minibatches or steps*counts[-1] % num_minibatches:
@@ -433,7 +486,8 @@ def build_native_learner(actor, counts, critic_widths, amp_cfg, amp_state, symme
         mirror_loss_coeff=.2, data_augmentation_func=symmetry_callback, _env=symmetry_env)
     alg = NativeMixedPPO(policy,storage,disc,demo,counts=counts,
         critic_warmup_updates=critic_warmup_updates,num_learning_epochs=num_epochs,num_mini_batches=num_minibatches,
-        device=device,symmetry_cfg=symmetry,amp_cfg=cfg,**dict(PPO_NATIVE_CONFIG,desired_kl=desired_kl))
+        device=device,symmetry_cfg=symmetry,amp_cfg=cfg,
+        **dict(PPO_NATIVE_CONFIG,desired_kl=desired_kl,learning_rate=initial_learning_rate))
     alg.amp_discriminator.load_state_dict(amp_state['amp_discriminator_state_dict'], strict=True)
     alg.amp_discriminator.disc_obs_normalizer.load_state_dict(
         amp_state['amp_discriminator_normalizer_state_dict'],strict=True)

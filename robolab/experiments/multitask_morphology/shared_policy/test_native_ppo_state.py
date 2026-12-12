@@ -234,7 +234,7 @@ def test_native_bo_actor_protocol_never_accepts_legacy(tmp_path):
     root=tmp_path.resolve(); actor=root/'shared_actor_finetuned.pt'; actor.write_bytes(b'old')
     candidate=dict(structure_key=[.25,.3,'k','a'])
     manifest=dict(plan_sha256='p',initial_actor_sha256='i',candidate=candidate,updates=100,
-                  ppo_schedule=bo.PPO_SCHEDULE,envs_per_task=bo.MIXED_BO_LAYOUT,init_at_random_ep_len=True)
+                  ppo_schedule=bo.PPO_SCHEDULE,envs_per_task=bo.expected_bo_layout(None),init_at_random_ep_len=True)
     write_new(root/'manifest.json',manifest)
     folder=root/'checkpoints'; folder.mkdir(); blob=folder/'valid.pt'; blob.write_bytes(b'blob')
     mh=sha(root/'manifest.json'); receipt=folder/'update_000100.json'
@@ -280,7 +280,7 @@ def test_v3_actor_remains_verifiable_but_not_v4(tmp_path):
     root=tmp_path.resolve(); actor=root/'shared_actor_finetuned.pt'; actor.write_bytes(b'v3 actor')
     candidate=dict(structure_key=[.25,.3,'k','a'])
     manifest=dict(plan_sha256='p',initial_actor_sha256='i',candidate=candidate,updates=100,
-                  ppo_schedule=bo.PPO_SCHEDULE,envs_per_task=bo.MIXED_BO_LAYOUT,init_at_random_ep_len=True,
+                  ppo_schedule=bo.PPO_SCHEDULE,envs_per_task=bo.expected_bo_layout(NATIVE_PPO_ALGORITHM_V3),init_at_random_ep_len=True,
                   ppo_algorithm=NATIVE_PPO_ALGORITHM_V3,native_ppo_settings=NATIVE_PPO_SETTINGS_V3)
     write_new(root/'manifest.json',manifest)
     folder=root/'checkpoints'; folder.mkdir(); blob=folder/'valid.pt'; blob.write_bytes(b'v3 blob')

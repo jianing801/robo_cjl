@@ -27,9 +27,18 @@ def test_legacy_ablation_identity_and_formal_scheme_b():
                                    NATIVE_PPO_PROFILES,resolve_training_profile)
     algorithm,profile,settings=resolve_training_profile()
     assert algorithm==CURRENT_PPO_ALGORITHM!=NATIVE_PPO_ALGORITHM
-    assert profile=='fixed_all_std_pcgrad' and settings==correction_settings(profile)
+    assert profile=='fixed_terrain_pcgrad' and settings==correction_settings(profile)
     assert settings==CURRENT_PPO_SETTINGS==NATIVE_PPO_PROFILES[algorithm]
     assert resolve_training_profile(profile)==(CURRENT_PPO_ALGORITHM,profile,settings)
+    from mixed_finetune import configured_task_counts
+    assert configured_task_counts(6144, settings)==(2048, 2048, 2048)
+    assert settings['rough_level_percent']==[5,5,5,13,19,23,15,5,5,5]
+    assert settings['critic_warmup_updates']==0
+    assert settings['steps_per_env']==24 and settings['epochs']==5 and settings['minibatches']==4
+    assert settings['initial_learning_rate']==settings['first_update_fixed_lr']==1e-5
+    assert settings['desired_kl']==.01 and settings['schedule']=='adaptive'
+    assert settings['actor_gradient_projection']=='pcgrad_cyclic'
+    assert settings['training_conditions']=='native_expert'
 
 
 def test_pcgrad_removes_pairwise_conflicting_component_without_changing_aligned_sum():
@@ -122,9 +131,10 @@ def test_all_teacher_exploration_profile_changes_only_frozen_rows():
     from finetune_settings import (ALL_FIXED_STD_PROFILE, ALL_FIXED_STD_ALGORITHM,
         CURRENT_PPO_ALGORITHM, CURRENT_PPO_SETTINGS, EXPERT_PRIOR_ALGORITHMS, resolve_training_profile)
     algorithm,profile,settings=resolve_training_profile(ALL_FIXED_STD_PROFILE)
-    assert profile==ALL_FIXED_STD_PROFILE and algorithm==ALL_FIXED_STD_ALGORITHM==CURRENT_PPO_ALGORITHM
+    assert profile==ALL_FIXED_STD_PROFILE and algorithm==ALL_FIXED_STD_ALGORITHM!=CURRENT_PPO_ALGORITHM
     assert algorithm in EXPERT_PRIOR_ALGORITHMS
-    assert settings==dict(CURRENT_PPO_SETTINGS,fixed_expert_std_tasks=['stairs','backpack','run'])
+    from finetune_settings import correction_settings
+    assert settings==dict(correction_settings('fixed_amp_std_pcgrad'),fixed_expert_std_tasks=['stairs','backpack','run'])
     assert CURRENT_PPO_SETTINGS['fixed_expert_std_tasks']==['stairs','backpack','run']
     alg=learner(None)
     alg.fix_expert_std(tuple(settings['fixed_expert_std_tasks']));alg.actor_projection=True

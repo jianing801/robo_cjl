@@ -192,13 +192,14 @@ def read_run(root, scoring, score_hash, initial):
     check_prefix(initial, scoring['benchmark']['reports'], history, score_hash)
     total = manifest['total_trials']
     schema = manifest['search_schema']
+    panel_warmup = (bo.candidate_settings(protocol.get('ppo_algorithm')) or {}).get('critic_warmup_updates', 10)
     first_zero = manifest.get('first_zero_warmup_trial')
     transition = metadata.get('critic_warmup_transition.json')
     if transition:
         first = transition['first_zero_warmup_trial']
         if (first_zero not in (None, first) or type(first) is not int or not PANEL < first <= total
                 or transition['manifest_sha256'] != hashes['manifest.json']
-                or transition['previous_warmup'] != 10 or transition['new_warmup'] != 0
+                or transition['previous_warmup'] != panel_warmup or transition['new_warmup'] != 0
                 or [p['trial'] for p in transition['prefix']] != list(range(PANEL+1, first))):
             raise ValueError('Critic warmup transition is inconsistent with the search')
         first_zero = first
@@ -223,7 +224,7 @@ def read_run(root, scoring, score_hash, initial):
             raise ValueError('Gap or excess in committed search trials')
         for number in committed:
             row = read_live_trial(root/f'trial_{number-1:04d}', number, scoring,
-                                  0 if first_zero is not None and number >= first_zero else 10, seen, schema)
+                                  0 if first_zero is not None and number >= first_zero else panel_warmup, seen, schema)
             rows.append(row)
             seen.add(tuple(row['structure_key']))
         budget_file = root/f'budget_{total:04d}.json'

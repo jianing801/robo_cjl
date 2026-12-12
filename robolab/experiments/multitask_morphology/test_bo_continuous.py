@@ -587,10 +587,21 @@ def test_zero_warmup_transition_freezes_verified_prefix(tmp_path):
     assert extension.cutoff_for_search(bo, tmp_path, manifest, 50, 100, 52) == 52
     assert extension.cutoff_for_search(bo, tmp_path, manifest, 50, 100, None) == 52
     assert bo.candidate_settings(bo.CURRENT_PPO_ALGORITHM, 0) == dict(bo.CURRENT_PPO_SETTINGS, critic_warmup_updates=0)
-    assert bo.CURRENT_PPO_SETTINGS['critic_warmup_updates'] == 10
+    assert bo.CURRENT_PPO_SETTINGS['critic_warmup_updates'] == 0
+    assert bo.candidate_settings(bo.ALL_FIXED_STD_ALGORITHM)['critic_warmup_updates'] == 10
+    with pytest.raises(ValueError, match='warmup'):
+        bo.candidate_settings(bo.CURRENT_PPO_ALGORITHM, 10)
     (trial/'observation.json').write_text('{}')
     with pytest.raises(ValueError):
         extension.cutoff_for_search(bo, tmp_path, manifest, 50, 100, None)
+
+
+def test_fixed_terrain_panel_and_search_both_skip_critic_warmup(tmp_path):
+    path = tmp_path/'manifest.json'
+    bo.freeze(path, dict(original_protocol=dict(ppo_algorithm=bo.CURRENT_PPO_ALGORITHM)))
+    assert extension.cutoff_for_search(bo, tmp_path, path, 50, 100, 51) == 51
+    evidence = bo.read(tmp_path/'critic_warmup_transition.json')
+    assert evidence['previous_warmup'] == evidence['new_warmup'] == 0
 
 
 def test_zero_warmup_rejects_started_candidate(tmp_path):

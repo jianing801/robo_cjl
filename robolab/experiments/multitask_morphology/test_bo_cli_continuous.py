@@ -68,7 +68,7 @@ def test_default_search_output_uses_scoring_profile(tmp_path, monkeypatch, profi
     scoring.write_text(json.dumps(dict(method=method, conditions_sha256=bo.digest(conditions),
         benchmark=dict(ppo_algorithm=bo.CURRENT_PPO_ALGORITHM, native_ppo_settings=bo.CURRENT_PPO_SETTINGS,
                        updates=200))))
-    suffix = '_metrics_pcgrad_ppo200_fixed_all_std_200hz'
+    suffix = '_metrics_pcgrad_ppo200_fixed_terrain_6144_200hz'
     if legacy:
         old = tmp_path/'bo'/('search_continuous_four'+suffix)
         old.mkdir(parents=True)
@@ -109,7 +109,7 @@ def test_search_cli_rejects_retired_percentile_default(tmp_path, method):
         bo.main(['search', '--root', str(tmp_path), '--scoring', str(scoring), '--trials', '100'])
 
 
-@pytest.mark.parametrize('old_native', [False, True, 'v4', 'fixed_amp_only'])
+@pytest.mark.parametrize('old_native', [False, True, 'v4', 'fixed_amp_only', 'fixed_all_4096', 'fixed_all_4096_zero_warmup'])
 def test_search_cli_rejects_old_ppo_before_any_worker(tmp_path, monkeypatch, old_native):
     from finetune_settings import NATIVE_PPO_ALGORITHM_V3, NATIVE_PPO_SETTINGS_V3
     conditions = bo.read_conditions(bo.PHYSICS_CONDITIONS)
@@ -118,6 +118,10 @@ def test_search_cli_rejects_old_ppo_before_any_worker(tmp_path, monkeypatch, old
                       native_ppo_settings=NATIVE_PPO_SETTINGS_V3) if old_native else {})
     if old_native=='v4':
         benchmark=dict(ppo_algorithm=bo.NATIVE_PPO_ALGORITHM,native_ppo_settings=bo.NATIVE_PPO_SETTINGS)
+    if old_native in ('fixed_all_4096', 'fixed_all_4096_zero_warmup'):
+        warmup = 0 if old_native.endswith('zero_warmup') else 10
+        benchmark = dict(ppo_algorithm=bo.ALL_FIXED_STD_ALGORITHM, updates=200,
+                         native_ppo_settings=bo.candidate_settings(bo.ALL_FIXED_STD_ALGORITHM, warmup))
     if old_native=='fixed_amp_only':
         algorithm='shared_native_ppoamp_expert_prior_pcgrad_fixed_amp_std'
         benchmark=dict(ppo_algorithm=algorithm,native_ppo_settings=bo.NATIVE_PPO_PROFILES[algorithm])
@@ -147,8 +151,8 @@ def test_default_scoring_selects_four_price_and_not_archived_torque(tmp_path, mo
     benchmark = dict(ppo_algorithm=bo.CURRENT_PPO_ALGORITHM, native_ppo_settings=bo.CURRENT_PPO_SETTINGS,
                      updates=200)
     root = tmp_path/'bo'
-    old = root/'scoring_original_rpo_four_metrics_pcgrad_ppo200_fixed_all_std'/'scoring.json'
-    fresh = root/'scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_all_std'/'scoring.json'
+    old = root/'scoring_original_rpo_four_metrics_pcgrad_ppo200_fixed_terrain_6144'/'scoring.json'
+    fresh = root/'scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144'/'scoring.json'
     for path, method in [(old, 'post_finetune_original_rpo_four_metrics'),
                          (fresh, bo.ORIGINAL_RPO_FOUR_METRIC_METHOD)]:
         path.parent.mkdir(parents=True)
@@ -158,4 +162,4 @@ def test_default_scoring_selects_four_price_and_not_archived_torque(tmp_path, mo
     calls = []
     monkeypatch.setattr(bo, 'search', lambda a, work, *rest: calls.append((a.scoring, work)))
     bo.main(['search','--root',str(tmp_path)])
-    assert calls == [(fresh, root/'search_continuous_four_price_metrics_pcgrad_ppo200_fixed_all_std_200hz')]
+    assert calls == [(fresh, root/'search_continuous_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144_200hz')]

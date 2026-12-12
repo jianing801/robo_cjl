@@ -12,7 +12,7 @@ import re
 import numpy as np
 
 from contract import sha
-from finetune_settings import (MIXED_BO_LAYOUT, PPO_SCHEDULE, NATIVE_PPO_ALGORITHM,
+from finetune_settings import (LEGACY_BO_LAYOUT, PPO_SCHEDULE, NATIVE_PPO_ALGORITHM,
                                NATIVE_PPO_SETTINGS, NATIVE_PPO_STATE_KIND)
 from shared_bo_metrics import (ABSOLUTE_COT_BASIS, DT, FORMAL_TASK_WEIGHTS, LEGACY_FOUR_METRICS,
                                PHYSICS_DT, REPORT_VERSION, TASKS, TRIAL_VERSION, digest,
@@ -228,14 +228,14 @@ def check_v4_archive(root, benchmark, conditions):
     _require(_matches(training,dict(kind='shared_candidate_finetuning_mixed', plan_sha256=singleton_sha,
         initial_actor_sha256=protocol['initial_actor_sha256'], candidate=candidate, updates=SOURCE_RUN_UPDATES,
         seed=convergence['seed'],ppo_algorithm=NATIVE_PPO_ALGORITHM,native_ppo_settings=NATIVE_PPO_SETTINGS,
-        ppo_schedule=PPO_SCHEDULE,init_at_random_ep_len=True,envs_per_task=MIXED_BO_LAYOUT,steps_per_task=24))
+        ppo_schedule=PPO_SCHEDULE,init_at_random_ep_len=True,envs_per_task=LEGACY_BO_LAYOUT,steps_per_task=24))
         and _matches(training['collection_protocol'],dict(profile='robust',strength=1.)),
         'V4 reference source training manifest has a different PPO/physical collection protocol')
     _require(_matches(checkpoint,dict(completed_updates=REFERENCE_UPDATES,manifest_sha256=training_sha,
         ppo_algorithm=NATIVE_PPO_ALGORITHM,state_kind=NATIVE_PPO_STATE_KIND,teacher_checkpoint_sha256=teachers,
         warmup_completed=NATIVE_PPO_SETTINGS['critic_warmup_updates'],sha256=archive['checkpoint_sha256']))
         and _valid_sha(checkpoint['sha256']) and re.fullmatch(r'update_000100_[0-9a-f]{32}\.pt',checkpoint['path'])
-        and checkpoint['metrics']['samples'] == sum(MIXED_BO_LAYOUT.values())*24
+        and checkpoint['metrics']['samples'] == sum(LEGACY_BO_LAYOUT.values())*24
         and checkpoint['metrics']['critic_only'] is False,
         'V4 reference committed checkpoint is not formal update 100')
     _require(_matches(evaluation,dict(kind='concurrent_native_milestone_measurement',candidate=candidate,

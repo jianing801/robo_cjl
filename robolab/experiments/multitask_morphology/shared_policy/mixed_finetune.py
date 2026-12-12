@@ -82,7 +82,7 @@ class NativeTask:
         return dict(environment_reward=reward, done=done, timeout=timeout)
 
 
-def prepare_tasks(a, plan, root, attempt, protocol, counts, worker_seed):
+def prepare_tasks(a, plan, root, attempt, protocol, counts, worker_seed, *, rough_level_percent=None):
     # Load the pilot's native step hooks before the frozen teacher runtime paths
     # are placed on sys.path by the per-task rollout builders.
     import robolab.tasks
@@ -109,7 +109,11 @@ def prepare_tasks(a, plan, root, attempt, protocol, counts, worker_seed):
                          if condition != LEGACY_CONDITIONS else entry(args, mixed_count=count))
             preparers.append(generator)
             stack.callback(generator.close)
-            recipes.append(next(generator))
+            recipe = next(generator)
+            if task == 'stairs' and rough_level_percent is not None:
+                from native_training_conditions import fixed_rough_recipe
+                recipe = fixed_rough_recipe(recipe, rough_level_percent, attempt/task, seed=a.seed)
+            recipes.append(recipe)
         sim, subscenes = create_subscenes(recipes, TASKS)
         backends = []
         for task, preparer, raw in zip(TASKS, preparers, subscenes, strict=True):
@@ -219,6 +223,7 @@ def build_configured_learner(model, counts, widths, amp_cfg, amp_state, augment,
     learner = build_native_learner(model, counts, widths, amp_cfg, amp_state, augment, device,
                                    teacher_priors=teacher_priors, steps=steps,
                                    num_epochs=settings['epochs'], num_minibatches=settings['minibatches'],
+                                   initial_learning_rate=settings['initial_learning_rate'],
                                    desired_kl=settings['desired_kl'], critic_warmup_updates=settings['critic_warmup_updates'])
     if settings.get('fixed_expert_std_tasks'):
         learner.fix_expert_std(tuple(settings['fixed_expert_std_tasks']))
@@ -258,7 +263,8 @@ def train(a, root, attempt, plan, candidate, protocol, counts, *, layout_callbac
         raise ValueError('Mixed PPO checkpoint exceeds its frozen update budget')
     worker_seed = (a.seed + completed*1009) % 2**32
     python_rng, numpy_rng, torch_rng = random.getstate(), np.random.get_state(), torch.get_rng_state()
-    sim, tasks = prepare_tasks(a, plan, root, attempt, protocol, counts, worker_seed)
+    sim, tasks = prepare_tasks(a, plan, root, attempt, protocol, counts, worker_seed,
+                               rough_level_percent=settings.get('rough_level_percent'))
     if layout_callback is not None:
         layout_callback(root, attempt, plan, tasks, counts)
     # Native scene creation seeds its sampling. Protect the coordinator's RNG,
@@ -354,6 +360,8 @@ def train(a, root, attempt, plan, candidate, protocol, counts, *, layout_callbac
         collected = time.monotonic()
         reward_summary = rewards.summarize(batches, attempt.name)
         learner.inspect_actor_gradients = inspect_actor_gradients(a.experimental_profile, update)
+        # 从已提交的绝对代数判断首代，恢复中途断点时沿用 Adam 和自适应学习率。
+        learner.configure_update_schedule(update, settings)
         metrics = learner.compute_returns_and_update(next_obs)
         torch.cuda.synchronize(a.device)
         metrics.update(collection_seconds=collected-begin, update_seconds=time.monotonic()-collected,
@@ -385,7 +393,7 @@ def train(a, root, attempt, plan, candidate, protocol, counts, *, layout_callbac
 
 
 def main():
-    from finetune_settings import TRAINING_PROFILES, resolve_training_profile
+    from finetune_settings import ALL_FIXED_STD_PROFILE, CURRENT_PPO_PROFILE, TRAINING_PROFILES, resolve_training_profile
     from native_resume_compat import validate_native_resume_manifest
     from isaaclab.app import AppLauncher
 
@@ -418,8 +426,11 @@ def main():
         validate_training_conditions(a.training_conditions, a.profile, a.randomization_strength)
     except ValueError as error:
         parser.error(str(error))
+    if a.experimental_profile == CURRENT_PPO_PROFILE and (
+            a.training_conditions != NATIVE_EXPERT_CONDITIONS or not a.init_at_random_ep_len):
+        parser.error('Fixed-terrain PPO requires native expert conditions and randomized episode counters')
     if a.skip_critic_warmup:
-        if a.experimental_profile != 'fixed_all_std_pcgrad':
+        if a.experimental_profile not in (ALL_FIXED_STD_PROFILE, CURRENT_PPO_PROFILE):
             parser.error('Zero warmup requires the fixed expert std PCGrad protocol')
         settings = dict(settings, critic_warmup_updates=0)
     if 'training_conditions' in settings:

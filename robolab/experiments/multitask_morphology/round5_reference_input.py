@@ -8,10 +8,11 @@ checkpoint and measurements. It does not claim to re-read the original replay.
 from pathlib import Path
 
 
-def measured_round5_input(bo, root, continuation, reference):
+def verified_round5_files(bo, root, continuation):
+    """Authenticate the donor files before training an original-RPO reference."""
     from collection_grid import select_collection_grid
     from student import load_student
-    root, continuation, reference = (Path(p).resolve() for p in (root, continuation, reference))
+    root, continuation = (Path(p).resolve() for p in (root, continuation))
     path = root/'shared_plan/plan.json'
     plan = bo.load_plan(path)
     manifest_path = continuation/'manifest.json'
@@ -55,17 +56,32 @@ def measured_round5_input(bo, root, continuation, reference):
     model, metadata = load_student(actor, 'cpu')
     if metadata['ppo_updates'] != 0 or model.schema != plan['schema'] or tuple(plan['schema']['tasks']) != bo.TASKS:
         raise ValueError('The BO starting Actor is not the un-finetuned three-task student')
+    return path, plan, actor
+
+
+def measured_round5_input(bo, root, continuation, reference):
+    reference = Path(reference).resolve()
+    path, plan, actor = verified_round5_files(bo, root, continuation)
+    complete = bo.read(Path(continuation)/'completed.json')
     if (reference/'heading_reference.json').is_file():
         raise ValueError('Historical heading evaluation is not a formal BO reference')
-    measured = bo.read(reference/'reference_identity.json')
+    # An archived reference can authenticate the *input* DAgger student only.
+    # The scoring path separately binds the reference to the panel's protocol.
+    prefix = reference/'reference_identity.json'
+    if prefix.is_file():
+        measured = bo.read(prefix)
+        algorithm = measured['ppo_algorithm']
+        training = Path(measured['source_training_root'])
+    else:
+        algorithm = bo.CURRENT_PPO_ALGORITHM
+        training = reference/'candidate/tuning'
     benchmark = dict(initial_actor_sha256=complete['student_sha256'], source_plan_sha256=bo.sha(path),
-                     updates=bo.DEFAULT_BO_UPDATES, ppo_algorithm=bo.CURRENT_PPO_ALGORITHM,
-                     native_ppo_settings=bo.CURRENT_PPO_SETTINGS)
+                     updates=bo.DEFAULT_BO_UPDATES, ppo_algorithm=algorithm,
+                     native_ppo_settings=bo.candidate_settings(algorithm))
     conditions = bo.read_conditions(bo.PHYSICS_CONDITIONS)
-    from prefix_reference import checked_prefix_reference
-    _, provenance = checked_prefix_reference(bo, reference, benchmark, conditions)
-    source_manifest = bo.read(Path(measured['source_training_root'])/'manifest.json')
+    _, provenance = bo.checked_original_rpo_reference(reference, benchmark, conditions)
+    source_manifest = bo.read(training/'manifest.json')
     if source_manifest['teacher_checkpoint_sha256'] != {task:spec['checkpoint_sha256'] for task,spec in plan['teachers'].items()}:
         raise ValueError('Original-RPO reference and BO donor experts differ')
-    print('BO_ROUND5_REFERENCE_ANCHORED', actor, complete['student_sha256'], provenance['identity_sha256'], flush=True)
+    print('BO_ROUND5_REFERENCE_ANCHORED', actor, complete['student_sha256'], provenance['report_sha256'], flush=True)
     return path, plan, actor

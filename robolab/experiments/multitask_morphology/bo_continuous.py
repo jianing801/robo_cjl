@@ -840,7 +840,10 @@ def cutoff_for_search(bo, work, manifest, start, total, requested, *, extension=
             trial = work/f'trial_{number-1:04d}'
             if (trial/'candidate').exists() or (trial/'observation.json').exists():
                 raise ValueError('Cannot change the Critic warmup of a started candidate')
-    proof = dict(first_zero_warmup_trial=first, previous_warmup=10, new_warmup=0,
+    # The new initial panel already uses zero warmup. Historical panels used ten.
+    algorithm = frozen.get('original_protocol', {}).get('ppo_algorithm')
+    previous = (bo.candidate_settings(algorithm) or {}).get('critic_warmup_updates', 10)
+    proof = dict(first_zero_warmup_trial=first, previous_warmup=previous, new_warmup=0,
                  manifest_sha256=bo.sha(manifest), prefix=prefix,
                  coordinator_sha256=bo.sha(Path(__file__)), entry_sha256=bo.sha(Path(bo.__file__)))
     if saved and frozen.get('search_surrogate', {}).get('method', 'legacy') in ('legacy', 'physical-matern'):
@@ -906,6 +909,9 @@ def search(bo, a, work, donor_source, donor_plan, actor, conditions, *, prepare=
                 or work.is_relative_to(cache)):
             raise ValueError('Shared measurements require independent fresh official 200 Hz 60-trial sensitivity groups')
     requested = getattr(a, 'no_critic_warmup_from', None)
+    if (getattr(a, 'ppo_algorithm', None) == bo.CURRENT_PPO_ALGORITHM
+            and requested not in (None, INITIAL_PANEL_SIZE + 1)):
+        raise ValueError('Fixed-terrain PPO has zero Critic warmup for the entire panel and search')
     if surrogate in EXACT_PRICE_METHODS:
         if requested not in (None, INITIAL_PANEL_SIZE+1) or (existing_manifest is not None
                 and existing_manifest.get('first_zero_warmup_trial') != INITIAL_PANEL_SIZE+1):

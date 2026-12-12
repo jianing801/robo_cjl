@@ -2,8 +2,10 @@
 
 PPO_SCHEDULE = {'epochs': 5, 'minibatches': 4}
 LEGACY_PPO_SCHEDULE = {'epochs': 4, 'minibatches': 3}
-MIXED_BO_ENVS = 4096
-MIXED_BO_LAYOUT = {'stairs': 1366, 'backpack': 1365, 'run': 1365}
+LEGACY_BO_LAYOUT = {'stairs': 1366, 'backpack': 1365, 'run': 1365}
+MIXED_BO_LAYOUT = {'stairs': 2048, 'backpack': 2048, 'run': 2048}
+MIXED_BO_ENVS = sum(MIXED_BO_LAYOUT.values())
+BO_OUTPUT_SUFFIX = 'pcgrad_ppo200_fixed_terrain_6144'
 
 # Preserve the exact v3 historical identity for independent evaluation/audit.
 # It had a randomly initialized shared Critic and a single std initialized at 1.
@@ -47,8 +49,10 @@ STAIRS_SAMPLE_PROFILE = 'fixed_amp_std_pcgrad_stairs_samples_2048'
 V4_STAIRS5120_EPOCH10_PROFILE = 'v4_stairs5120_epoch10'
 ALL_FIXED_STD_PROFILE = 'fixed_all_std_pcgrad'
 ALL_FIXED_STD_ALGORITHM = 'shared_native_ppoamp_expert_prior_pcgrad_fixed_all_std'
+BALANCED_PROFILE = 'fixed_terrain_pcgrad'
+BALANCED_ALGORITHM = 'shared_native_ppoamp_pcgrad_fixed_terrain'
 TRAINING_PROFILES = CORRECTION_PROFILES + (STAIRS_WEIGHT_PROFILE, KL_PILOT_PROFILE, STAIRS_SAMPLE_PROFILE,
-                                          V4_STAIRS5120_EPOCH10_PROFILE, ALL_FIXED_STD_PROFILE)
+                                          V4_STAIRS5120_EPOCH10_PROFILE, ALL_FIXED_STD_PROFILE, BALANCED_PROFILE)
 
 
 def correction_settings(profile):
@@ -63,6 +67,11 @@ def correction_settings(profile):
     if profile == ALL_FIXED_STD_PROFILE:
         return dict(correction_settings('fixed_amp_std_pcgrad'),
                     fixed_expert_std_tasks=['stairs','backpack','run'])
+    if profile == BALANCED_PROFILE:
+        from native_training_conditions import ROUGH_LEVEL_PERCENT
+        return dict(correction_settings(ALL_FIXED_STD_PROFILE),
+                    envs_per_task=dict(MIXED_BO_LAYOUT), rough_level_percent=list(ROUGH_LEVEL_PERCENT),
+                    critic_warmup_updates=0, initial_learning_rate=1e-5, first_update_fixed_lr=1e-5)
     if profile == STAIRS_WEIGHT_PROFILE:
         return dict(correction_settings('fixed_amp_std_pcgrad'),
                     actor_gradient_weights={'stairs': 2., 'backpack': 1., 'run': 1.},
@@ -80,17 +89,23 @@ def correction_settings(profile):
 
 # A new identity keeps the selected B protocol distinct from the archived V4
 # calibration and from the original controlled ablation receipts.
-CURRENT_PPO_PROFILE = ALL_FIXED_STD_PROFILE
-CURRENT_PPO_ALGORITHM = ALL_FIXED_STD_ALGORITHM
+NATIVE_PPO_PROFILES[ALL_FIXED_STD_ALGORITHM] = correction_settings(ALL_FIXED_STD_PROFILE)
+CURRENT_PPO_PROFILE = BALANCED_PROFILE
+CURRENT_PPO_ALGORITHM = BALANCED_ALGORITHM
 CURRENT_PPO_SETTINGS = correction_settings(CURRENT_PPO_PROFILE)
 NATIVE_PPO_PROFILES[CURRENT_PPO_ALGORITHM] = CURRENT_PPO_SETTINGS
 NATIVE_PPO_PROFILES['shared_native_ppoamp_expert_prior_pcgrad_fixed_amp_std'] = correction_settings('fixed_amp_std_pcgrad')
-EXPERT_PRIOR_ALGORITHMS = (NATIVE_PPO_ALGORITHM, CURRENT_PPO_ALGORITHM, 'shared_native_ppoamp_expert_prior_pcgrad_fixed_amp_std')
+EXPERT_PRIOR_ALGORITHMS = (NATIVE_PPO_ALGORITHM, ALL_FIXED_STD_ALGORITHM, CURRENT_PPO_ALGORITHM, 'shared_native_ppoamp_expert_prior_pcgrad_fixed_amp_std')
+
+
+def expected_bo_layout(algorithm):
+    # A historical receipt always retains its own environment layout.
+    return MIXED_BO_LAYOUT if algorithm == CURRENT_PPO_ALGORITHM else LEGACY_BO_LAYOUT
 
 
 def resolve_training_profile(experimental_profile=None):
     """Default to the selected B; explicit profiles reproduce the isolated studies."""
-    if experimental_profile is None:
+    if experimental_profile in (None, CURRENT_PPO_PROFILE):
         return CURRENT_PPO_ALGORITHM, CURRENT_PPO_PROFILE, CURRENT_PPO_SETTINGS
     if experimental_profile == ALL_FIXED_STD_PROFILE:
         return ALL_FIXED_STD_ALGORITHM, experimental_profile, correction_settings(experimental_profile)

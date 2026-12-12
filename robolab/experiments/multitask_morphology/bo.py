@@ -91,7 +91,8 @@ from shared_bo_metrics import (ABSOLUTE_COT_BASIS, DT, FORMAL_TASK_WEIGHTS, FOUR
 from contract import load_plan, sha, write_new
 from collection_grid import SELECTION_VERSION, calibration_keys, select_collection_grid, selection_panel
 from evaluation import EVALUATION_VELOCITY_FRAME
-from finetune_settings import (MIXED_BO_ENVS, MIXED_BO_LAYOUT, PPO_SCHEDULE,
+from finetune_settings import (MIXED_BO_ENVS, MIXED_BO_LAYOUT, PPO_SCHEDULE, expected_bo_layout,
+                               ALL_FIXED_STD_ALGORITHM, CURRENT_PPO_PROFILE, BO_OUTPUT_SUFFIX,
                                NATIVE_PPO_ALGORITHM, NATIVE_PPO_SETTINGS,
                                NATIVE_PPO_PROFILES, NATIVE_PPO_STATE_KIND,
                                CURRENT_PPO_ALGORITHM, CURRENT_PPO_SETTINGS, EXPERT_PRIOR_ALGORITHMS)
@@ -263,7 +264,9 @@ def candidate_settings(algorithm, warmup_updates=None):
     settings = NATIVE_PPO_PROFILES.get(algorithm)
     if warmup_updates is None:
         return settings
-    if algorithm != CURRENT_PPO_ALGORITHM or type(warmup_updates) is not int or warmup_updates not in (0, 10):
+    if algorithm == CURRENT_PPO_ALGORITHM and type(warmup_updates) is int and warmup_updates == 0:
+        return settings
+    if algorithm != ALL_FIXED_STD_ALGORITHM or type(warmup_updates) is not int or warmup_updates not in (0, 10):
         raise ValueError('Unexpected candidate Critic warmup protocol')
     return dict(settings, critic_warmup_updates=warmup_updates)
 
@@ -307,8 +310,8 @@ def completed_actor_from_hashes(root, source_plan_sha256, initial_actor_sha256, 
                 manifest.get('native_ppo_settings') != settings))):
         raise ValueError('Fine-tuned candidate uses a different PPO algorithm')
     if mixed_bo and (manifest.get('init_at_random_ep_len') is not True
-                     or manifest.get('envs_per_task') != MIXED_BO_LAYOUT):
-        raise ValueError('Formal BO requires mixed 4096-environment training with random initial episode counters')
+                     or manifest.get('envs_per_task') != expected_bo_layout(ppo_algorithm)):
+        raise ValueError('Formal BO requires the frozen environment layout and random initial episode counters')
     if training_only:
         folder = root/'checkpoints'
         receipt = folder/f'update_{updates:06d}.json'
@@ -445,6 +448,7 @@ def evaluate(a, work, source, original, initial, design_id, conditions):
     settings = candidate_settings(algorithm, warmup)
     if algorithm != CURRENT_PPO_ALGORITHM or settings is None:
         raise ValueError('New BO measurements require the selected expert-prior PPO algorithm')
+    warmup = settings['critic_warmup_updates']
     if explicit and (read(tuning/'manifest.json').get('ppo_algorithm') != algorithm
                      or read(tuning/'manifest.json').get('native_ppo_settings') != settings):
         raise ValueError('The reused policy does not match the requested PPO algorithm')
@@ -464,7 +468,7 @@ def evaluate(a, work, source, original, initial, design_id, conditions):
         command = [sys.executable, '-u', entry, '--plan', source, '--student', initial,
                    '--output', tuning, '--design-id', design_id, '--updates', str(a.updates),
                    '--device', 'cuda:0', '--headless', '--num-envs', str(MIXED_BO_ENVS)]
-        command += ['--training-conditions', 'native_expert', '--experimental-profile', 'fixed_all_std_pcgrad']
+        command += ['--training-conditions', 'native_expert', '--experimental-profile', CURRENT_PPO_PROFILE]
         if warmup == 0:
             command.append('--skip-critic-warmup')
         tuning_manifest = tuning/'manifest.json'
@@ -714,7 +718,9 @@ def initial_report(path, evidence, benchmark):
                 (benchmark['ppo_algorithm'] not in NATIVE_PPO_PROFILES or
                  identity.get('native_ppo_settings') != candidate_settings(benchmark['ppo_algorithm'], benchmark.get('critic_warmup_updates'))))):
         raise ValueError('Initial BO observation has a different PPO algorithm')
-    if report.get('critic_warmup_updates', 10) != benchmark.get('critic_warmup_updates', 10):
+    expected_warmup = benchmark.get('critic_warmup_updates',
+                                    identity.get('native_ppo_settings', {}).get('critic_warmup_updates', 10))
+    if report.get('critic_warmup_updates', 10) != expected_warmup:
         raise ValueError('Candidate report Critic warmup does not match the frozen trial protocol')
     return report
 
@@ -821,7 +827,8 @@ def checked_measurement_panel(work):
             raise ValueError('Measurements require horizontal heading checkpoint selection')
         benchmark['selection_velocity_frame'] = EVALUATION_VELOCITY_FRAME
     if mixed:
-        settings = dict(ppo_schedule=PPO_SCHEDULE, init_at_random_ep_len=True, envs_per_task=MIXED_BO_LAYOUT)
+        settings = dict(ppo_schedule=PPO_SCHEDULE, init_at_random_ep_len=True,
+                        envs_per_task=expected_bo_layout(manifest.get('ppo_algorithm')))
         if any(manifest.get(key) != value for key, value in settings.items()):
             raise ValueError('Measurements use a different PPO schedule, episode timing or environment layout')
         benchmark.update(settings)
@@ -1350,7 +1357,7 @@ def main(argv=None):
             parser.error('--history-budget requires --history')
         if a.history is not None:
             a.history = a.history.resolve()
-        default_scoring = a.root/'bo'/'scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_all_std'/'scoring.json'
+        default_scoring = a.root/'bo'/f'scoring_original_rpo_four_price_metrics_{BO_OUTPUT_SUFFIX}'/'scoring.json'
         a.scoring = (a.scoring or default_scoring).resolve()
         scoring = read(a.scoring)
         if scoring.get('method') not in ACTIVE_ORIGINAL_RPO_METHODS:
@@ -1390,7 +1397,7 @@ def main(argv=None):
     if getattr(a, 'finetuned', None) and not actor_receipt(a.finetuned).is_file():
         parser.error('--finetuned needs the completed candidate run directory')
     if a.command == 'initialize':
-        label = ('calibration50_pcgrad_ppo200_fixed_all_std_200hz' if uses_current_schedule(a.updates, conditions)
+        label = (f'calibration50_{BO_OUTPUT_SUFFIX}_200hz' if uses_current_schedule(a.updates, conditions)
                  and 'measurement_dt_s' in conditions else calibration_label(conditions, a.updates))
     elif a.command == 'search':
         output_profile = ('four_price' if scoring['method'] == ORIGINAL_RPO_FOUR_METRIC_METHOD
@@ -1403,7 +1410,7 @@ def main(argv=None):
     else:
         label = a.candidate + '_single_seed' if conditions.get('reset_mode') == 'fixed' else a.candidate
     if a.command != 'initialize' and uses_current_schedule(a.updates, conditions):
-        label += '_pcgrad_ppo200_fixed_all_std'
+        label += '_' + BO_OUTPUT_SUFFIX
     if a.command != 'initialize' and 'measurement_dt_s' in conditions:
         label += '_200hz'
     work = (a.output or a.root/'bo'/label).resolve()

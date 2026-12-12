@@ -119,6 +119,8 @@ def write_mean_reward_csv(root, tasks, rows):
 
 def rough_terrain_snapshot(raw):
     """Read the live per-environment curriculum state without changing it."""
+    if hasattr(raw, 'verify_fixed_rough_layout'):
+        raw.verify_fixed_rough_layout()
     levels = raw.scene.terrain.terrain_levels.detach().cpu()
     if levels.ndim != 1 or len(levels) != raw.num_envs or not len(levels):
         raise ValueError('Native terrain levels do not cover all Rough environments')

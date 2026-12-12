@@ -1,57 +1,55 @@
 # 三任务 BO 评估与连续结构搜索
 
-**2026-12-05 正式 BO。** 当前协议采用固定 200 Hz 默认评估、价格权重 0.05、三任务等权；直接复用已验证的初始 50 结构和原机分母。正式入口见[任务权重灵敏度分析](任务权重灵敏度分析.md)，最终结果见[100 结构正式结果](reference/bo_no_heading_equal_100_20261205/正式结果说明.md)。旧权重或旧工况只保留归档，不用于当前评分。
+**新实验使用 `fixed_terrain_pcgrad` 微调。** 原机、前 50 个初始结构和第 51～100 号候选都从同一第五轮 DAgger Actor 独立开始。每个结构做 200 代三任务联合 PPO，训练时每任务 2048 个环境，Critic 不预热。三任务等权、价格权重 0.05、物理描述核及 200 Hz 确定性评估保持不变。
 
-更新于 2026-12-02。本流程从第五轮最终共享 Actor 出发，给每个结构相同的 200 次三任务联合 PPO 微调预算，再用固定工况实测指标比较硬件。正式搜索分为前 50 个已测结构和后 50 个连续 BO 候选；2500 个格点是专家训练结构库，**不是 BO 的搜索边界**。
+**首次切换需要重新微调并评估原机和前 50 个结构。** 可以继续使用原结构清单、已验证资产、专家检查点和第五轮共享 Actor。仅重算旧报告的权重无法得到新训练协议的测量。请保留旧实验目录，用独立目录保存新结果。
 
-**BO 候选的 Critic 预热**　新搜索的第一个新增候选起，三个 Critic 继承专家参数，直接进入 200 代联合 PPO。原机基准及前 50 个结构继续使用已冻结的测量和归一化系数。每个候选的训练清单记录实际的 `native_ppo_settings.critic_warmup_updates`，第 0 代检查点记录 `warmup_completed`。
-
-本轮正式对照各用一张 GPU。两组共用冻结的前 50 个观测，分别用型号类别和物理描述量比较电机。第 51～100 号各自从同一第五轮共享 Actor 和专家 Critic 开始，预热均为 0，正式 PPO 更新均为 200 次。两组逐轮按相同的已完成结构数比较。
-
-正式候选微调采用已验证的方案 B，算法身份 `shared_native_ppoamp_expert_prior_pcgrad_fixed_all_std`（三个任务分别固定各自专家的23维动作标准差，Actor 采用 PCGrad）。前 50 个和后 50 个候选均采用 B；以前的 V4 评估及分母保留为历史对照，不可混合。新 B 的第 200 代原机基准已实测并核验，运动指标归一化系数见[原机实测归档](reference/rpo_original_round5_ppo200/normalization.json)。前50个结构测量完成后才冻结正式评分并启动搜索。详见[原生 PPO 微调](共享策略原生PPO微调说明.md)。
-
-**2026-11-27 工况更新：** 新方案 B 微调继承三个专家的完整原生训练工况；200 代预算、固定种子、20 秒正式评估工况不变。`native_ppo_settings.training_conditions=native_expert` 区分新旧训练数据，旧工况的校准和原机分母均保留为历史，不能用作新协议的正式 BO 数据。详见[原生 PPO 微调说明](共享策略原生PPO微调说明.md)。
-
-**历史评分（2026-12-01）** 当时用电机价格替换最大额定扭矩占比，价格权重为 0.10。12 月 5 日等权主实验采用 0.05。已有五指标实验独立保留，旧版四指标只能用旧冻结评分复算历史，不能用于当前新建评分或搜索。物理扭矩–转速约束、微调协议和原始扭矩诊断数据均不变。
+[2026-12-05 的 100 结构结果](reference/bo_no_heading_equal_100_20261205/正式结果说明.md)和[旧原机归一化系数](reference/rpo_original_round5_ppo200/normalization.json)对应 4096 环境的历史协议。早期含扭矩的指标、五指标对照和 0.10 价格权重同样只供历史比较。
 
 [总流程](跨形态多任务共享策略训练流程.md) · [共享蒸馏与选模](共享策略蒸馏详细说明.md) · [原机实测基准](原始配置基准.md)
 
 <a name="第一步运行固定的-50-个结构并冻结尺度"></a>
 
-正式训练使用三任务原生专家工况（完整随机化），不是固定评估工况。此前1000代共享加训仅为备用，不作为候选起点。
+## 双卡正式流程
 
-## 第一步　准备或复用前 50 个结构
+本轮原机训练 1000 代，取同一次训练的第 200 代定标。第 1000 代和另外三个种子的两个检查点均单独评估，详见[原机基准](原始配置基准.md)。两卡均需使用相同的代码、共享策略、专家和绝对路径。先确认共享根目录包含原始第五轮回执及 `shared_plan`，并在实验根目录的 `original_assets/plan.json` 准备好经过 SW-GP 预测的单结构原机计划。
 
-在仓库根目录执行。以下为目录示例；已有实验时将变量指向实际的数据根、已完成的原第 21 组测量和同一第五轮 Actor。不要移动或覆盖旧报告中已经冻结的来源路径及校验记录。
+在已加载运行环境的实例上，使用以下阶段入口。主卡先完成 `reference`，核验原机测量并将原机资产、正式原机训练与评估证据按原路径同步给副卡。两个分段分别使用原始第 21 组清单的第 1～30 和第 31～50 项。
+
+```bash
+flow=robolab/experiments/multitask_morphology/bo_dual_flow.py
+common=(--root "$RUN" --shared-root "$SHARED_ROOT" --gpu 0)
+# 主卡
+python -u "$flow" "${common[@]}" reference
+python -u "$flow" "${common[@]}" first
+# 副卡，收到并验证主卡正式基准后执行
+python -u "$flow" "${common[@]}" last && python -u "$flow" "${common[@]}" repeat
+# 主卡，收到副卡第 31～50 项及分段完成记录后执行
+python -u "$flow" "${common[@]}" --reference-python "$RPO_REFERENCE_PYTHON" search
+```
+
+阶段入口本身不负责跨主机传输。副卡可在分段完成后直接启动三个独立原机重复实验。主卡必须完成 50 项与 150 份测量的完整性检查，随后冻结评分并启动物理核搜索。各阶段均使用独立目录，重入时校验已有记录。新旧协议不得共用实验根目录。出现人工暂停标记时先确认暂停原因。
+
+结果位于 `reports/original` 和 `reports/search`。汇总阶段可以用 `bo_dual_report.py --root "$RUN" --mode original` 或 `--mode search` 重新生成。失败结构保留在预算中，综合排名留空。
+
+## 独立入口　测量原机和前 50 个结构
+
+在仓库根目录执行。这里以迁移后的结构库为例。若使用从头生成的结构库，将 `experiment` 指向其根目录。
 
 ```bash
 entry="$PWD/robolab/experiments/multitask_morphology"
 experiment="$PWD/robolab/logs/multitask_full2500_physical_migrated"
 continuation="$experiment/shared_policy_round5"
 data="$experiment/bo"
-panel="$data/calibration50_pcgrad_ppo200_fixed_all_std_200hz"
-reference="$data/original_rpo_reference_pcgrad_ppo200_fixed_all_std_200hz"
-scoring="$data/scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_all_std"
-search="$data/search_continuous_four_price_metrics_pcgrad_ppo200_fixed_all_std_200hz"
+panel="$data/calibration50_pcgrad_ppo200_fixed_terrain_6144_200hz"
+reference="$data/original_rpo_reference_pcgrad_ppo200_fixed_terrain_6144_200hz"
+scoring="$data/scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144"
+search="$data/search_continuous_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144_200hz"
 ```
 
-已有 `measurements_completed.json` 且与原机基准的共享起点、原生 PPO 算法身份、微调、工况一致时，直接使用原始测量进入第二步，**无需重做微调或评估**。旧算法的 50 个观测虽保留，但不是新算法的数据。否则准备前 50 个结构：
+### 原机
 
-```bash
-conda run --no-capture-output -n robo_cjl python "$entry/bo.py" initialize \
-  --root "$experiment" --shared-continuation "$continuation" \
-  --output "$panel" --measure-only --gpu 0
-```
-
-程序按原第 21 组固定顺序得到 50 个观测（与 200 个蒸馏选模结构无重叠）。已有同协议微调产物可用 `--reuse-finetuned-panel <目录>` 复用模型，只补缺失的固定工况测量。方案 B 的原机基准先用已验证的原机单结构预测资产及参考动作计划重新实测；V4 档案不作为 B 的分母。原机基准包含 `reference_protocol.json`、`candidate/bo_evaluation.json`、源训练与检查点身份和三项原始轨迹。[历史 V4 基准](原始配置基准.md) 前 50 个结构和后续新候选均从同一第五轮 Actor 独立开始。
-
-若租卡仅迁移了完整结构库与专家、第五轮最终Actor和完成凭据，而没有迁移原始蒸馏训练回放，可在 `initialize` 和 `search` 两条命令中附加 `--round5-reference "$reference"`。该入口逐项校验第五轮完成、模型与源计划、三个专家及原机200代检查点和原始测量；仍从同一精确第五轮Actor独立微调，不宣称重新读取了原始蒸馏回放。
-
-### 准备或复用方案 B 的原机基准
-
-5090实例已存在经真实测量的原机200代参考目录 `/root/sj-tmp/rpo_native_conditions_all_fixed_std200_reference_20261127`。将上面的 `reference` 变量指向该目录（原始数据必须仍可读取），直接使用后面的 `freeze-scoring`，不重复训练或评估原机。其他实例缺少完整原始证据时，可按以下方式重新准备。
-
-`reference_plan.json` 必须是已验证的原机预测模型单结构计划（不是原厂 URDF，也不是全结构库）。例如租卡已经保存的 `/root/sj-tmp/rpo_native_conditions_all_fixed_std1000_20261127/plan.json`。
+从已验证的原机单结构计划加载 SW-GP 预测模型、USD 和 AMP 参考动作。示例使用已保存的原机 `plan.json`，只读取结构和资产配置，策略仍从第五轮共享 Actor 重新开始。若该计划存放在其他位置，请改为对应路径。
 
 ```bash
 conda run --no-capture-output -n robo_cjl python "$entry/bo.py" reference \
@@ -60,12 +58,24 @@ conda run --no-capture-output -n robo_cjl python "$entry/bo.py" reference \
   --output "$reference" --gpu 0
 ```
 
-原机和候选均用同一个第五轮共享 Actor，200 次 B 更新和三项固定 200 Hz 测量。只有实测成功并通过全部身份校验后才能冻结新分母。
+若迁移实例没有完整的蒸馏回放，可在首次 `reference` 命令附加 `--round5-reference` 并指定完整的旧原机前缀实测目录，仅用于核验第五轮起始策略及教师身份。后续 `initialize` 和 `search` 在这种情况下都加 `--round5-reference "$reference"`，指向新实测目录。旧原机评估不作为新分母。
+
+待 `SCHEME_B_ORIGINAL_RPO_REFERENCE_READY` 出现，确认三项都成功。检查 `reference_protocol.json`、`candidate/tuning/manifest.json` 和 `candidate/bo_evaluation.json` 中的微调与测量身份。
+
+### 前 50 个结构
+
+```bash
+conda run --no-capture-output -n robo_cjl python "$entry/bo_joint.py" initialize \
+  --root "$experiment" --shared-continuation "$continuation" \
+  --output "$panel" --measure-only --gpu 0
+```
+
+程序按原第 21 组固定顺序得到 50 个观测。这些结构与 200 个蒸馏选模结构无重叠。只有同一微调协议、同一第五轮起点及相同评估工况的 `measurements_completed.json` 通过校验后才能复用测量。同协议已完成的微调模型可以通过 `--reuse-finetuned-panel` 指定其目录，用于重新测量。
 
 ### 微调与固定工况
 
-- 单仿真进程 4096 个环境，上楼、负重、跑步分别 1366、1365、1365 个；三任务共享 Actor，各自复制专家原生 Critic、实际归一化及 23 维动作标准差，按任务门控选择独立 Critic/探索参数；三个任务的探索向量分别继承各自专家并冻结，三任务 Actor 梯度采用 PCGrad；AMP 判别器在独立副本上随训练同步更新，老师和物理参数不改。
-- 原机及冻结的前 50 个结构在 PPO 随机初始化回合步数计数后，先做 10 次只更新 Critic 的预热（不计入正式预算）。两组新增候选的预热均为 0。每个结构做 **200 次原生 PPO 更新**，每次每环境采 24 步，训练 5 个 epoch、4 个小批/epoch；禁止用近邻结构替代实际提议。
+- 上楼、负重、跑步各 2048 个环境，共 6144 个。原机与所有候选都继承三个专家的 Critic 和固定动作标准差，PCGrad 更新共享 Actor。Rough 保留混合地形，按列固定地形等级分布。负重与 AMP 保持原有工况。
+- 每代每环境采 24 步，执行 5 个 epoch，每个 epoch 分 4 个小批次。首代全部 20 次更新的学习率固定为 `1e-5`，第二代起按原生 KL 自适应调度。详见[微调配置和地形分配](共享策略原生PPO微调说明.md)。
 - 微调后冻结 Actor，固定种子 `20261118`，每任务一条 20 秒试次（50 个结构共 150 条）。评估关闭观测噪声、推力、动力学和初态随机化及动作采样，50 Hz 控制、200 Hz 物理采样（步长 5 ms，每任务 4000 个物理步）。
 
 **正式搜索的三任务并行评估**使用 `bo_joint.py`。每个候选完成 200 代后，在同一张卡上启动一次 Isaac Sim，为同一个冻结 Actor 建立上楼、负重、跑步三个独立场景。每个场景使用自己的资产、初态、指令和任务逻辑。三个场景共用物理时钟，每 5 ms 分任务采样一次。某个任务提前摔倒时，该任务只保存终止前的实际样本，其他任务继续各自的试次。
@@ -136,13 +146,13 @@ conda run --no-capture-output -n robo_cjl python "$entry/bo.py" freeze-scoring \
 
 两组都用 Matérn-5/2 核比较大小腿长度，并分别拟合两个长度尺度。性能 GP 对成功结构拟合“实测总代价减去精确价格贡献”。选点时，在预测运动代价上加回该候选的价格贡献，对历史最低可行总代价计算期望改进，再乘以三任务均成功的预测概率。当前价格贡献为 `0.05 × (2 × 膝电机单价 + 4 × 踝电机单价) / 5900`，单价与权重取自冻结评分。未通过任务的候选占用一个名额，并为可行性模型提供失败标签。每次提议保存预测运动代价、精确价格贡献、预测总代价和成功概率。物理描述量用于比较离散选项的思路见 [Gryffin](https://arxiv.org/abs/2003.12127)。
 
-下述为两个核的独立对照范例；当前正式七组流程仅采用物理核，运行入口见[灵敏度分析](任务权重灵敏度分析.md)。需要复现历史对照时显式使用原冻结评分。在两台机器上分别设置第一步的变量，指向相同内容的冻结评分、第五轮 Actor 和原机基准，再执行以下 Bash 设置。每台实例只有一张可见 GPU 时，两台均使用 `--gpu 0`。以下将各组写入其对应的默认目录；实际部署可将两条输出路径分别设在数据盘上的新目录。
+正式等权实验采用物理核。若只跑正式组，执行以下公共设置和物理核命令即可。型号核只用于独立对照。两组应使用同一套本协议下冻结的评分、原机测量和共享 Actor，分别保存结果。[任务权重灵敏度分析](任务权重灵敏度分析.md)也使用物理核。
 
 ```bash
-categorical="$data/search_continuous_four_price_metrics_categorical_price_pcgrad_ppo200_fixed_all_std_200hz"
-physical="$data/search_continuous_four_price_metrics_physical_matern_pcgrad_ppo200_fixed_all_std_200hz"
+categorical="$data/search_continuous_four_price_metrics_categorical_price_pcgrad_ppo200_fixed_terrain_6144_200hz"
+physical="$data/search_continuous_four_price_metrics_physical_matern_pcgrad_ppo200_fixed_terrain_6144_200hz"
 common=(search --root "$experiment" --shared-continuation "$continuation"
-        --round5-reference "$reference" --scoring "$scoring/scoring.json"
+        --scoring "$scoring/scoring.json"
         --seed 42 --trials 100 --updates 200 --no-critic-warmup-from 51 --no-ankle-quota --gpu 0)
 ```
 
@@ -200,7 +210,7 @@ conda run --no-capture-output -n robo_cjl python start.py bo --gpu 0 \
   --scoring "$scoring/scoring.json" --bo-output "$search"
 ```
 
-不传 `--scoring` 时，搜索默认读取实验根目录下 `bo/scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_all_std/scoring.json`。这个文件必须先冻结成功；其他四指标权重配置的评分目录显式传 `--scoring`。库外 AMP 参考动作使用独立 HHTools Python；默认自动定位，必要时传 `--reference-python <HHTools Python 路径>`。
+不传 `--scoring` 时，搜索默认读取实验根目录下 `bo/scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144/scoring.json`。这个文件必须先冻结成功；其他四指标权重配置的评分目录显式传 `--scoring`。库外 AMP 参考动作使用独立 HHTools Python；默认自动定位，必要时传 `--reference-python <HHTools Python 路径>`。
 
 - 前 50 个结构只加载冻结的原始观测和本次评分；首个新提议是 `BO_TRIAL 51 / 100`。新设计在大腿 0.20–0.40 m、小腿 0.25–0.45 m 的连续范围内搜索，默认五款膝电机和五款踝电机全部参与（25 种离散电机组合）。
 - 约束 GP 对全部已完成的历史观测拟合，提议来自 Sobol 点与 L-BFGS-B 有界局部优化，最大化约束期望改进（EI × 可行概率）。改进阈值为所有已实测可行结构中的全局最优综合代价。不能把有限格点采样作为连续优化，也不因某款电机额外加罚。
@@ -226,7 +236,7 @@ conda run --no-capture-output -n robo_cjl python start.py bo --gpu 0 \
 
 ## 暂停恢复与保存产物
 
-普通故障后重复原命令，沿用相同预算、算法、评分、配额、允许电机名单、输入身份和输出目录。人工暂停后明确加 `--resume-paused`。候选原生 PPO 每代记录奖励、Mean reward 和 PPO 诊断；仅在第 0 代、每 10 代、指定里程碑以及最终代写入完整学习状态，保留初始、指定里程碑和最近两份完整状态。该保存间隔不改变正常不中断的策略更新、采样或评价协议。候选从最近完整提交恢复 Actor、Critic、归一化器、固定的三任务动作标准差、两个 Adam、判别器、判别器归一化与采样缓冲区、实际学习率和随机数状态。故障或暂停后，如已有随后至多 9 代仅记录指标的更新，将保留旧尝试记录并从完整断点重新执行这些代数；尚未完成的更新也需重做。正式奖励 CSV 将按实际恢复后训练记录接续，避免重复代数。旧版检查点仅用于历史研究，不能接入当前微调。PhysX 场景及回合状态不恢复，重启仿真仍使用相同的随机回合计时方式。预热中断而尚未提交第 0 代则从原始 Actor 重做预热。训练结束但测量未完成时仅补测；原始历史和已提交数据不可修改。
+普通故障后重复原命令，沿用相同预算、算法、评分、配额、允许电机名单、输入身份和输出目录。人工暂停后明确加 `--resume-paused`。候选原生 PPO 每代记录奖励、Mean reward 和 PPO 诊断；仅在第 0 代、每 10 代、指定里程碑以及最终代写入完整学习状态，保留初始、指定里程碑和最近两份完整状态。该保存间隔不改变正常不中断的策略更新、采样或评价协议。候选从最近完整提交恢复 Actor、Critic、归一化器、固定的三任务动作标准差、两个 Adam、判别器、判别器归一化与采样缓冲区、实际学习率和随机数状态。故障或暂停后，如已有随后至多 9 代仅记录指标的更新，将保留旧尝试记录并从完整断点重新执行这些代数；尚未完成的更新也需重做。正式奖励 CSV 将按实际恢复后训练记录接续，避免重复代数。旧版检查点仅用于历史研究，不能接入当前微调。PhysX 场景及回合状态不恢复，重启仿真仍使用相同的随机回合计时方式。若初始化中断且尚未保存第 0 代，重新加载第五轮 Actor 和教师状态。训练结束但测量未完成时仅补测；原始历史和已提交数据不可修改。
 
 | 产物 | 用途 |
 |---|---|
@@ -255,7 +265,7 @@ conda run --no-capture-output -n robo_cjl python start.py 微调 \
   --candidate-task stairs --candidate-design-id 真实结构ID --gpu 0
 ```
 
-`--candidate-task` 可选 `stairs`、`backpack` 和 `run`，以所在任务库查询结构 ID。默认微调 200 代、4096 环境、独立 10 代 Critic 预热，使用同一方案 B PPO 及三项各一条 20 秒、200 Hz 固定工况评估。输出正式 `bo_evaluation.json`。通过 `--finetune-output` 指定单候选输出目录，人工暂停后用相同命令加 `--resume-paused` 恢复。已有相同候选、起始模型、预算和 PPO 配置的完整微调可用 `bo.py evaluate --finetuned` 复用。
+`--candidate-task` 可选 `stairs`、`backpack` 和 `run`，用于在相应任务库中查询结构 ID。默认采用上述 6144 环境微调与三项固定工况评估，输出 `bo_evaluation.json`。通过 `--finetune-output` 指定单候选输出目录。人工暂停后用相同命令加 `--resume-paused` 恢复。已有同一候选、起始模型、训练预算和配置的完整微调可用 `bo.py evaluate --finetuned` 复用。
 
 硬件性能 GP 实现也用于独立 [Rough BO](../rough_bo/粗糙地形优化说明.md)；其旧单任务教师和评价协议不等于三任务正式 BO。
 
