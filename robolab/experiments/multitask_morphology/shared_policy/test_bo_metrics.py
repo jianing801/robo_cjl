@@ -875,7 +875,9 @@ def test_freeze_scoring_only_reads_verified_native_measurements(official_panel, 
     assert len(p.calls) == 50
     assert {path: bo.sha(path) for path in frozen} == frozen
     scoring = bo.read(scoring_out/'scoring.json')
-    assert scoring['task_weights'] == dict(stairs=.4, backpack=.3, run=.3)
+    assert scoring['task_weights'] == dict(stairs=1/3, backpack=1/3, run=1/3)
+    for task in ('stairs', 'backpack', 'run'):
+        assert scoring['metrics'][task]['motor_total_price_cny']['weight'] == .05
     assert scoring['cot_basis'] == 'absolute_mechanical'
     assert bo.read(scoring_out/'completed.json')['scoring_sha256'] == bo.sha(scoring_out/'scoring.json')
     assert len(bo.read(scoring_out/'initial_observations.json')['candidates'])==50
