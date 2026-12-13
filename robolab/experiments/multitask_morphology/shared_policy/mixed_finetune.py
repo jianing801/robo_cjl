@@ -241,6 +241,7 @@ def train(a, root, attempt, plan, candidate, protocol, counts, *, layout_callbac
     # Pin the current bundled RSL-RL before frozen teacher runtime paths are installed.
     sys.path.insert(0, str(HERE.parents[3] / 'rsl_rl'))
     import native_ppo  # Pin the active learner before frozen runtime paths are installed.
+    from single_morphology_fast import install_single_morphology_actuators
     import inspect
     from rsl_rl.algorithms.ppo_amp import PPOAMP
     if Path(inspect.getfile(PPOAMP)).resolve() != HERE.parents[3]/'rsl_rl/rsl_rl/algorithms/ppo_amp.py':
@@ -267,6 +268,8 @@ def train(a, root, attempt, plan, candidate, protocol, counts, *, layout_callbac
                                rough_level_percent=settings.get('rough_level_percent'))
     if layout_callback is not None:
         layout_callback(root, attempt, plan, tasks, counts)
+    if all(len(plan['teachers'][name]['design_ids']) == 1 for name in TASKS):
+        install_single_morphology_actuators(tasks)
     # Native scene creation seeds its sampling. Protect the coordinator's RNG,
     # and use a deterministic CUDA stream for each fresh physical session.
     random.setstate(python_rng)
@@ -274,11 +277,14 @@ def train(a, root, attempt, plan, candidate, protocol, counts, *, layout_callbac
     torch.set_rng_state(torch_rng)
     torch.cuda.manual_seed_all(worker_seed)
     widths = tuple(task.observation['critic'].shape[1] for task in tasks)
-    adapter = NativeObservationAdapter(widths)
+    adapter = NativeObservationAdapter(widths, symmetry_tasks=settings['symmetry_tasks'])
+    print('NATIVE_MIRROR_TASKS', settings['symmetry_tasks'], 'coefficient', settings['mirror_loss_coef'], flush=True)
     amp = tasks[-1].amp_training
     teacher_priors = {task.name:task.training_prior['expert_prior'] for task in tasks}
     learner = build_configured_learner(model, counts, widths, amp['amp_cfg'], amp['amp_state'],
                                        adapter.augment, a.device, teacher_priors, settings)
+    if learner.actor_projection:
+        print('ACCEL_PCGRAD_BACKWARD_ENABLED', flush=True)
     expected_hashes = {name:plan['teachers'][name]['checkpoint_sha256'] for name in TASKS}
     write_new(attempt/'expert_prior_audit.json', dict(initial_actor_sha256=sha(a.student),
         tasks=verify_expert_initialization(tasks, learner, adapter, expected_hashes)))
@@ -450,6 +456,7 @@ def main():
     protocol = protocol_metadata(a.profile, a.randomization_strength)
     root = a.output.resolve()
     files = ['mixed_finetune.py', 'finetune_common.py', 'mixed_scene.py', 'mixed_batch.py', 'native_ppo.py', 'native_observations.py',
+             'single_morphology_fast.py',
              'rollout.py', 'rollout_amp.py', 'student.py', 'training_reward.py', 'finetune_state.py',
              'finetune_settings.py', 'native_resume_compat.py', 'native_training_conditions.py', '../../../../rsl_rl/rsl_rl/algorithms/ppo_amp.py',
              '../../../../rsl_rl/rsl_rl/algorithms/ppo.py', '../../../../rsl_rl/rsl_rl/storage/rollout_storage.py',

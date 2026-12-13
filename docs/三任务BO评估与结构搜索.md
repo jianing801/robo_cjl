@@ -1,8 +1,8 @@
 # 三任务 BO 评估与连续结构搜索
 
-**新实验使用 `fixed_terrain_pcgrad` 微调。** 原机、前 50 个初始结构和第 51～100 号候选都从同一第五轮 DAgger Actor 独立开始。每个结构做 200 代三任务联合 PPO，训练时每任务 2048 个环境，Critic 不预热。三任务等权、价格权重 0.05、物理描述核及 200 Hz 确定性评估保持不变。
+**「修复地形的BO」统一使用 `fixed_terrain_pcgrad` 微调。** 原机、初始 50 个结构和第 51～100 号候选都从同一第五轮 DAgger Actor 独立开始，取第 200 代策略评分。每任务 2048 个环境，Critic 不预热。三个任务均启用镜像增强与镜像损失，所有结构默认使用两项[微调加速](共享策略原生PPO微调说明.md#单结构微调加速)。三任务等权、价格权重 0.05、物理描述核及 200 Hz 确定性评估保持不变。
 
-**首次切换需要重新微调并评估原机和前 50 个结构。** 可以继续使用原结构清单、已验证资产、专家检查点和第五轮共享 Actor。仅重算旧报告的权重无法得到新训练协议的测量。请保留旧实验目录，用独立目录保存新结果。
+**从旧版切换时，用新目录重新微调并评估原机和前 50 个结构。** 即使旧版同样有 6144 个环境，只要原机或初始结构的负重任务未启用镜像，就不能沿用其微调结果、归一化分母或初始评分。可以继续使用结构清单、合规资产、专家检查点和第五轮共享 Actor。
 
 [2026-12-05 的 100 结构结果](reference/bo_no_heading_equal_100_20261205/正式结果说明.md)和[旧原机归一化系数](reference/rpo_original_round5_ppo200/normalization.json)对应 4096 环境的历史协议。早期含扭矩的指标、五指标对照和 0.10 价格权重同样只供历史比较。
 
@@ -12,15 +12,17 @@
 
 ## 双卡正式流程
 
-本轮原机训练 1000 代，取同一次训练的第 200 代定标。第 1000 代和另外三个种子的两个检查点均单独评估，详见[原机基准](原始配置基准.md)。两卡均需使用相同的代码、共享策略、专家和绝对路径。先确认共享根目录包含原始第五轮回执及 `shared_plan`，并在实验根目录的 `original_assets/plan.json` 准备好经过 SW-GP 预测的单结构原机计划。
+主卡原机训练 1000 代，取同一次训练的第 200 代定标。第 1000 代和另外三个种子的两个检查点均单独评估，详见[原机基准](原始配置基准.md)。两卡均需使用相同的代码、共享策略、专家和绝对路径。
 
-在已加载运行环境的实例上，使用以下阶段入口。主卡先完成 `reference`，核验原机测量并将原机资产、正式原机训练与评估证据按原路径同步给副卡。两个分段分别使用原始第 21 组清单的第 1～30 和第 31～50 项。
+首次运行前，为 `RUN` 指定新的实验根目录。`SHARED_ROOT` 指向包含 `shared_policy_round5` 和 `shared_plan` 的共享策略根目录。主卡 `reference` 阶段优先核验并复用 `$RUN/original_assets/plan.json` 及配套资产。缺少该计划时，程序根据第五轮共享计划生成 SW-GP 预测的原机单结构计划。下面的命令用 `RPO_REFERENCE_PYTHON` 指定 HHTools 的 Python 解释器。在 `reference` 阶段也可省略 `--reference-python` 让程序自动查找。
+
+在已加载运行环境的实例上，使用以下阶段入口。主卡先完成 `reference`，核验原机测量并将 `original_assets/`、`original_20261104/` 以及计划引用的资产按原路径同步给副卡，供 `last` 和 `repeat` 使用。两个分段分别使用原始第 21 组清单的第 1～30 和第 31～50 项。
 
 ```bash
 flow=robolab/experiments/multitask_morphology/bo_dual_flow.py
 common=(--root "$RUN" --shared-root "$SHARED_ROOT" --gpu 0)
 # 主卡
-python -u "$flow" "${common[@]}" reference
+python -u "$flow" "${common[@]}" --reference-python "$RPO_REFERENCE_PYTHON" reference
 python -u "$flow" "${common[@]}" first
 # 副卡，收到并验证主卡正式基准后执行
 python -u "$flow" "${common[@]}" last && python -u "$flow" "${common[@]}" repeat
@@ -41,10 +43,10 @@ entry="$PWD/robolab/experiments/multitask_morphology"
 experiment="$PWD/robolab/logs/multitask_full2500_physical_migrated"
 continuation="$experiment/shared_policy_round5"
 data="$experiment/bo"
-panel="$data/calibration50_pcgrad_ppo200_fixed_terrain_6144_200hz"
-reference="$data/original_rpo_reference_pcgrad_ppo200_fixed_terrain_6144_200hz"
-scoring="$data/scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144"
-search="$data/search_continuous_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144_200hz"
+panel="$data/calibration50_pcgrad_ppo200_fixed_terrain_6144_all_mirror_200hz"
+reference="$data/original_rpo_reference_pcgrad_ppo200_fixed_terrain_6144_all_mirror_200hz"
+scoring="$data/scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144_all_mirror"
+search="$data/search_continuous_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144_all_mirror_200hz"
 ```
 
 ### 原机
@@ -149,8 +151,8 @@ conda run --no-capture-output -n robo_cjl python "$entry/bo.py" freeze-scoring \
 正式等权实验采用物理核。若只跑正式组，执行以下公共设置和物理核命令即可。型号核只用于独立对照。两组应使用同一套本协议下冻结的评分、原机测量和共享 Actor，分别保存结果。[任务权重灵敏度分析](任务权重灵敏度分析.md)也使用物理核。
 
 ```bash
-categorical="$data/search_continuous_four_price_metrics_categorical_price_pcgrad_ppo200_fixed_terrain_6144_200hz"
-physical="$data/search_continuous_four_price_metrics_physical_matern_pcgrad_ppo200_fixed_terrain_6144_200hz"
+categorical="$data/search_continuous_four_price_metrics_categorical_price_pcgrad_ppo200_fixed_terrain_6144_all_mirror_200hz"
+physical="$data/search_continuous_four_price_metrics_physical_matern_pcgrad_ppo200_fixed_terrain_6144_all_mirror_200hz"
 common=(search --root "$experiment" --shared-continuation "$continuation"
         --scoring "$scoring/scoring.json"
         --seed 42 --trials 100 --updates 200 --no-critic-warmup-from 51 --no-ankle-quota --gpu 0)
@@ -210,7 +212,7 @@ conda run --no-capture-output -n robo_cjl python start.py bo --gpu 0 \
   --scoring "$scoring/scoring.json" --bo-output "$search"
 ```
 
-不传 `--scoring` 时，搜索默认读取实验根目录下 `bo/scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144/scoring.json`。这个文件必须先冻结成功；其他四指标权重配置的评分目录显式传 `--scoring`。库外 AMP 参考动作使用独立 HHTools Python；默认自动定位，必要时传 `--reference-python <HHTools Python 路径>`。
+不传 `--scoring` 时，搜索默认读取实验根目录下 `bo/scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144_all_mirror/scoring.json`。这个文件必须先冻结成功；其他四指标权重配置的评分目录显式传 `--scoring`。库外 AMP 参考动作使用独立 HHTools Python；默认自动定位，必要时传 `--reference-python <HHTools Python 路径>`。
 
 - 前 50 个结构只加载冻结的原始观测和本次评分；首个新提议是 `BO_TRIAL 51 / 100`。新设计在大腿 0.20–0.40 m、小腿 0.25–0.45 m 的连续范围内搜索，默认五款膝电机和五款踝电机全部参与（25 种离散电机组合）。
 - 约束 GP 对全部已完成的历史观测拟合，提议来自 Sobol 点与 L-BFGS-B 有界局部优化，最大化约束期望改进（EI × 可行概率）。改进阈值为所有已实测可行结构中的全局最优综合代价。不能把有限格点采样作为连续优化，也不因某款电机额外加罚。

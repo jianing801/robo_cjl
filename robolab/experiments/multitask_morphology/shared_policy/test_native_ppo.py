@@ -178,6 +178,71 @@ def test_native_entropy_coefficients_are_task_specific():
     assert PPOAMP._entropy_regularization(alg,obs,entropy).item() == pytest.approx(.005*2)
 
 
+def _full_backward_reference(alg, loss, obs, terms, pairs, n):
+    """Reproduce d98cf6c on the same graph, including the overwritten Actor gradients."""
+    from native_ppo import TASKS, project_actor_gradients
+
+    params = tuple(alg.policy.actor.parameters())
+    replacement = None
+    if alg.actor_projection and not alg.critic_only:
+        ids = obs['task_id'][:, 0]
+        gradients = []
+        if pairs is not None:
+            mirror = (pairs[0] - pairs[1]).square().mean(-1)
+        for i in range(len(TASKS)):
+            objective = terms[ids == i].sum() / len(terms)
+            if pairs is not None:
+                objective = objective + alg.symmetry['mirror_loss_coeff'] * mirror[ids[n:] == i].sum() / len(mirror)
+            values = torch.autograd.grad(objective, params, retain_graph=True)
+            gradients.append(nn.utils.parameters_to_vector(values))
+        replacement = project_actor_gradients(torch.stack(gradients), alg.actor_gradient_weights)
+    loss.backward(retain_graph=True)
+    if replacement is not None:
+        for param, grad in zip(params, replacement.split([p.numel() for p in params]), strict=True):
+            param.grad.copy_(grad.view_as(param))
+    expected = {name: p.grad for name, p in alg.policy.named_parameters()}
+    alg.optimizer.zero_grad(set_to_none=True)
+    return expected
+
+
+@pytest.mark.parametrize('mode, expected_actor_calls', [
+    ('pcgrad', 3), ('weighted_mirror', 3), ('plain', 1), ('inspect_only', 4), ('critic_only', 0),
+])
+def test_policy_backward_matches_full_backward_and_actor_replacement(mode, expected_actor_calls):
+    alg = learner()
+    policy = alg.policy
+    alg.actor_projection = mode in ('pcgrad', 'weighted_mirror', 'critic_only')
+    alg.inspect_actor_gradients = mode in ('weighted_mirror', 'inspect_only', 'critic_only')
+    calls = []
+    policy.actor.network.weight.register_hook(lambda grad: calls.append(grad.shape))
+    alg.configure_critic_only(mode == 'critic_only')
+    obs = observation()[torch.tensor([5, 0, 3, 1, 4, 2])]
+    n = len(obs)
+    pairs = None
+    if mode == 'weighted_mirror':
+        alg.fix_expert_std(('run',))
+        alg.actor_gradient_weights = (2., 1., 1.)
+        alg.symmetry = dict(mirror_loss_coeff=.2)
+        obs = torch.cat((obs, obs.clone()))
+        means = policy.act_inference(obs)
+        pairs = (means[n:], -means[:n].detach())
+    actions = policy.act(obs)
+    log_prob = policy.get_actions_log_prob(actions)
+    terms = -(log_prob - log_prob.detach()).exp() * torch.linspace(-1., 1., len(obs))
+    loss = (terms.mean() + policy.evaluate(obs).square().mean()
+            - alg._entropy_regularization(obs[:n], policy.entropy[:n]))
+    if pairs is not None:
+        loss = loss + alg.symmetry['mirror_loss_coeff'] * nn.functional.mse_loss(*pairs)
+
+    expected = _full_backward_reference(alg, loss, obs, terms, pairs, n)
+    calls.clear()
+    alg._backward_policy_loss(loss, obs, terms, pairs, n)
+    for name, param in policy.named_parameters():
+        torch.testing.assert_close(param.grad, expected[name], rtol=0, atol=0, msg=name)
+    assert len(calls) == expected_actor_calls
+    assert bool(alg._gradient_records) == (alg.inspect_actor_gradients and not alg.critic_only)
+
+
 def test_amp_teacher_copy_and_native_timeout_bootstrapping():
     from native_ppo import build_native_learner
     cfg,state=amp_settings()

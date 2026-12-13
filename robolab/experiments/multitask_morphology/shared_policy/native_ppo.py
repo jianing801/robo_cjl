@@ -322,12 +322,22 @@ class NativeMixedPPO(PPOAMP):
             norms=flat.norm(dim=1)
             cosine=(flat@flat.T)/(norms[:,None]*norms[None,:]).clamp_min(1e-30)
             self._gradient_records.append(dict(norms=norms.tolist(),cosine=cosine.tolist()))
-        replacement=project_actor_gradients(flat,self.actor_gradient_weights) if self.actor_projection else None
-        loss.backward()
-        if replacement is not None:
-            offset=0
-            for p in params:
-                p.grad.copy_(replacement[offset:offset+p.numel()].view_as(p));offset+=p.numel()
+        if not self.actor_projection:
+            # Diagnostic-only runs still need the ordinary joint Actor gradient.
+            loss.backward()
+            return
+        replacement = project_actor_gradients(flat, self.actor_gradient_weights)
+        # PCGrad already produced the complete Actor gradient. Keep the original
+        # loss for the critics and exploration parameters, without a fourth
+        # backward through the Actor. PPOAMP updates its discriminator separately.
+        actor_ids = {id(p) for p in params}
+        remaining = tuple(p for p in self.policy.parameters() if p.requires_grad and id(p) not in actor_ids)
+        if remaining:
+            torch.autograd.backward(loss, inputs=remaining)
+        offset = 0
+        for p in params:
+            p.grad = replacement[offset:offset+p.numel()].view_as(p).clone()
+            offset += p.numel()
 
     def _entropy_regularization(self, obs_batch, entropy_batch):
         return (entropy_batch * self.task_entropy[obs_batch['task_id'].squeeze(-1)]).mean()

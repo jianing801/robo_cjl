@@ -92,7 +92,7 @@ from contract import load_plan, sha, write_new
 from collection_grid import SELECTION_VERSION, calibration_keys, select_collection_grid, selection_panel
 from evaluation import EVALUATION_VELOCITY_FRAME
 from finetune_settings import (MIXED_BO_ENVS, MIXED_BO_LAYOUT, PPO_SCHEDULE, expected_bo_layout,
-                               ALL_FIXED_STD_ALGORITHM, CURRENT_PPO_PROFILE, BO_OUTPUT_SUFFIX,
+                               ALL_FIXED_STD_ALGORITHM, CURRENT_PPO_PROFILE, BO_OUTPUT_SUFFIX, FIXED_TERRAIN_ALGORITHMS,
                                NATIVE_PPO_ALGORITHM, NATIVE_PPO_SETTINGS,
                                NATIVE_PPO_PROFILES, NATIVE_PPO_STATE_KIND,
                                CURRENT_PPO_ALGORITHM, CURRENT_PPO_SETTINGS, EXPERT_PRIOR_ALGORITHMS)
@@ -264,7 +264,7 @@ def candidate_settings(algorithm, warmup_updates=None):
     settings = NATIVE_PPO_PROFILES.get(algorithm)
     if warmup_updates is None:
         return settings
-    if algorithm == CURRENT_PPO_ALGORITHM and type(warmup_updates) is int and warmup_updates == 0:
+    if algorithm in FIXED_TERRAIN_ALGORITHMS and type(warmup_updates) is int and warmup_updates == 0:
         return settings
     if algorithm != ALL_FIXED_STD_ALGORITHM or type(warmup_updates) is not int or warmup_updates not in (0, 10):
         raise ValueError('Unexpected candidate Critic warmup protocol')

@@ -73,7 +73,7 @@ def checked_prefix_reference(bo, root, benchmark, conditions):
     report = bo.read(report_path)
     actor = root/'shared_actor_update200.pt'
     algorithm = benchmark.get('ppo_algorithm')
-    if algorithm not in (bo.ALL_FIXED_STD_ALGORITHM, bo.CURRENT_PPO_ALGORITHM):
+    if algorithm not in (bo.ALL_FIXED_STD_ALGORITHM, *bo.FIXED_TERRAIN_ALGORITHMS):
         raise ValueError('Prefix reference PPO or evidence protocol differs')
     settings = bo.candidate_settings(algorithm)
     expected = dict(kind=KIND, updates=bo.DEFAULT_BO_UPDATES,
@@ -81,7 +81,7 @@ def checked_prefix_reference(bo, root, benchmark, conditions):
                     ppo_algorithm=algorithm,
                     native_ppo_settings=settings,
                     conditions_sha256=bo.digest(conditions))
-    current = algorithm == bo.CURRENT_PPO_ALGORITHM
+    current = algorithm in bo.FIXED_TERRAIN_ALGORITHMS
     norm_kind = NORMALIZATION_KIND if current else 'rpo_original_round5_ppo200_four_metrics_normalization'
     if (benchmark.get('updates') != expected['updates']
             or benchmark.get('ppo_algorithm') != expected['ppo_algorithm']
@@ -113,7 +113,7 @@ def checked_training(bo, identity):
     """Read the committed state without changing the 1000-update training identity."""
     algorithm = identity['ppo_algorithm']
     settings = bo.candidate_settings(algorithm)
-    current = algorithm == bo.CURRENT_PPO_ALGORITHM
+    current = algorithm in bo.FIXED_TERRAIN_ALGORITHMS
     t = Path(identity['source_training_root'])
     manifest_path = t/'manifest.json'
     manifest = bo.read(manifest_path)
@@ -209,7 +209,7 @@ def check_measurements(bo, root, identity, plan, report, conditions):
     if (report['candidate'] != candidate or report['conditions'] != conditions
             or report['conditions_sha256'] != identity['conditions_sha256']
             or report['ppo_updates'] != identity['updates'] or report['ppo_algorithm'] != identity['ppo_algorithm']
-            or (identity['ppo_algorithm'] == bo.CURRENT_PPO_ALGORITHM and (
+            or (identity['ppo_algorithm'] in bo.FIXED_TERRAIN_ALGORITHMS and (
                 report.get('kind') != bo.REPORT_VERSION or report.get('domain') != 'simulation'
                 or report.get('training_seed') != identity['training_seed']))
             or Path(report['student']) != actor or report['student_sha256'] != identity['actor_sha256']):
@@ -232,7 +232,7 @@ def check_measurements(bo, root, identity, plan, report, conditions):
             raise ValueError('Prefix reference native design differs')
         bo.check_native_measurement(native, p, conditions, task=key[1], seed=key[0], design_id=design_id,
             actor_sha=identity['actor_sha256'], bank_sha=spec['bank_sha256'], plan_sha=identity['evaluation_plan_sha256'])
-        if identity['ppo_algorithm'] == bo.CURRENT_PPO_ALGORITHM and native['trials'][0]['status'] == 'success':
+        if identity['ppo_algorithm'] in bo.FIXED_TERRAIN_ALGORITHMS and native['trials'][0]['status'] == 'success':
             # A matching file digest alone cannot prove the published metrics came from the trace.
             from original_reference import _recompute_trial
             _recompute_trial(p.with_name('bo_samples.npz'), native, key[1], conditions,

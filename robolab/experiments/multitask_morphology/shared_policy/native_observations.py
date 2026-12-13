@@ -77,7 +77,11 @@ class NativeObservationAdapter:
     Keep that tail as-is and leave zero padding untouched during augmentation.
     """
 
-    def __init__(self, critic_widths):
+    def __init__(self, critic_widths, *, symmetry_tasks=("stairs", "run")):
+        symmetry_tasks = tuple(symmetry_tasks)
+        if len(set(symmetry_tasks)) != len(symmetry_tasks) or not set(symmetry_tasks).issubset(TASKS):
+            raise ValueError("Unknown or duplicate task for native symmetry")
+        self._symmetry_task_ids = tuple(i for i, name in enumerate(TASKS) if name in symmetry_tasks)
         if isinstance(critic_widths, Mapping):
             if set(critic_widths) != set(TASKS):
                 raise ValueError("Expected native critic widths for all three tasks")
@@ -116,10 +120,9 @@ class NativeObservationAdapter:
     def augment(self, obs=None, actions=None, env=None):
         """Native symmetry callback: originals then task-native augmentation.
 
-        Rough and AMP enable symmetry in their source agents. The flat
-        backpack source agent disables it. Repeat backpack observations and
-        actions *unchanged* so every task has the same weight in the native
-        fixed-size augmented minibatch, with zero backpack mirror loss.
+        Mirror only the tasks selected by the frozen training settings.
+        Historical runs repeat disabled rows unchanged so that the native
+        augmented minibatch has the same size and task weights.
         """
         obs_aug = None
         if obs is not None:
@@ -131,7 +134,9 @@ class NativeObservationAdapter:
             # once with only action means for its mirror target. Cache the
             # exact shuffled task route, not the original environment order.
             with torch.inference_mode(False):
-                enabled = (tasks != 1)
+                enabled = torch.zeros_like(tasks, dtype=torch.bool)
+                for task_id in self._symmetry_task_ids:
+                    enabled |= tasks == task_id
                 self._pending_action_mask = enabled.clone()
             obs_mirror = obs.clone()
             base = obs["policy"]
@@ -141,12 +146,14 @@ class NativeObservationAdapter:
             # unchanged robot. They are not dynamic left/right states.
             if "critic" in obs.keys():
                 source = obs["critic"]
-                for task in (0, 2):
+                for task in self._symmetry_task_ids:
                     width = CORE_WIDTHS[task]
                     mask = tasks == task
                     core = source[mask, :width]
                     if task == 0:
                         core = _mirror_history(core, ROUGH_CRITIC_INDICES, ROUGH_CRITIC_SIGNS, 10)
+                    elif task == 1:
+                        core = _mirror_history(core, FLAT_CRITIC_INDICES, FLAT_CRITIC_SIGNS, 10)
                     else:
                         core = _mirror_amp_critic(core)
                     obs_mirror["critic"][mask, :width] = core

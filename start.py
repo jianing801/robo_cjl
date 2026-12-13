@@ -770,7 +770,7 @@ def finetune(root, gpu, design_id, design_task='stairs', updates=200, preview=Fa
         raise ValueError('候选结构必须在共同结构表中唯一对应。')
     key = matches[0]['key']
     token = hashlib.sha256(json.dumps(key,separators=(',',':')).encode()).hexdigest()[:16]
-    output = Path(output).resolve() if output else root/'candidate_finetuning_round5_ppo200_fixed_terrain_6144'/token
+    output = Path(output).resolve() if output else root/'candidate_finetuning_round5_ppo200_fixed_terrain_6144_all_mirror'/token
     command = [sys.executable, '-u', ENTRY/'bo.py', 'evaluate', '--root', root,
         '--output', output, '--candidate', matches[0]['design_ids']['stairs'],
         '--updates', str(updates), '--gpu', str(gpu)]

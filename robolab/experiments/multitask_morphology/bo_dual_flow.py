@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import bo
 from round5_reference_input import verified_round5_files
@@ -67,10 +68,34 @@ def run(root, command):
     subprocess.run([sys.executable, '-B', '-u', *map(str, command)], check=True)
 
 
-def original(root, shared, gpu, seed):
+def original_assets(root, donor_path, donor, gpu, reference_python):
+    """Generate the GP-predicted singleton from the same frozen donor as BO."""
+    from bo_continuous_assets import prepare_candidate
+    folder = root/'original_assets'
+    src = folder/'plan.json'
+    if not src.exists():
+        if (root/'USER_PAUSED').exists():
+            raise KeyboardInterrupt('USER_PAUSED')
+        args = SimpleNamespace(gpu=gpu, reference_python=reference_python,
+                               search_root=root, warp_cache=root/'warp_cache')
+        generated, frozen, _ = prepare_candidate(
+            bo, args, folder, donor_path, donor, list(bo.RPO_REFERENCE_KEY))
+        if bo.load_plan(generated) != frozen or frozen['reference_structure_key'] != list(bo.RPO_REFERENCE_KEY):
+            raise ValueError('Generated original morphology differs from the requested RPO')
+        bo.freeze(src, frozen)
+        if bo.sha(src) != bo.sha(generated):
+            raise ValueError('Generated plan differs from the published original assets')
+    return src
+
+
+def original(root, shared, gpu, seed, reference_python=None):
     from finetune_state import select_candidate
-    _, donor, actor = verified_round5_files(bo, shared, shared/'shared_policy_round5')
+    donor_path, donor, actor = verified_round5_files(bo, shared, shared/'shared_policy_round5')
     src = root/'original_assets/plan.json'
+    if seed == PRIMARY:
+        src = original_assets(root, donor_path, donor, gpu, reference_python)
+    elif not src.is_file():
+        raise FileNotFoundError('Copy the verified original assets from the primary run before repeating')
     original_plan = bo.load_plan(src)
     _, candidate = select_candidate(original_plan, design_key=bo.RPO_REFERENCE_KEY)
     if (original_plan['selected_structure_keys'] != [list(bo.RPO_REFERENCE_KEY)]
@@ -91,7 +116,9 @@ def original(root, shared, gpu, seed):
         run(root, commands[0])
     record = bo.read(receipt)
     manifest = bo.read(tuning/'manifest.json')
-    if (record['result'] != 'CANDIDATE_FINETUNED' or record['ppo_updates'] != 1000
+    if (manifest['ppo_algorithm'] != bo.CURRENT_PPO_ALGORITHM
+            or manifest['native_ppo_settings'] != bo.CURRENT_PPO_SETTINGS
+            or record['result'] != 'CANDIDATE_FINETUNED' or record['ppo_updates'] != 1000
             or record['manifest_sha256'] != bo.sha(tuning/'manifest.json')
             or record['checkpoint_sha256'] != bo.sha(tuning/'checkpoints/update_001000.json')
             or record['student_sha256'] != bo.sha(tuning/'shared_actor_finetuned.pt')
@@ -117,7 +144,7 @@ def main():
         if a.stage == 'repeat' and not (root/'panel/shard_31_50_completed.json').is_file():
             parser.error('Finish the second fixed panel shard first')
         for seed in ((PRIMARY,) if a.stage == 'reference' else REPEATS):
-            original(root, shared, a.gpu, seed)
+            original(root, shared, a.gpu, seed, a.reference_python)
         if a.stage == 'repeat':
             run(root, [ENTRY/'bo_dual_report.py', '--root', root, '--mode', 'original'])
     else:

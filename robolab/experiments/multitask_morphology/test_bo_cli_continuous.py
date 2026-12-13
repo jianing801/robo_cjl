@@ -68,7 +68,7 @@ def test_default_search_output_uses_scoring_profile(tmp_path, monkeypatch, profi
     scoring.write_text(json.dumps(dict(method=method, conditions_sha256=bo.digest(conditions),
         benchmark=dict(ppo_algorithm=bo.CURRENT_PPO_ALGORITHM, native_ppo_settings=bo.CURRENT_PPO_SETTINGS,
                        updates=200))))
-    suffix = '_metrics_pcgrad_ppo200_fixed_terrain_6144_200hz'
+    suffix = '_metrics_pcgrad_ppo200_fixed_terrain_6144_all_mirror_200hz'
     if legacy:
         old = tmp_path/'bo'/('search_continuous_four'+suffix)
         old.mkdir(parents=True)
@@ -146,13 +146,28 @@ def test_search_pause_prevents_candidate_and_native_measurement_start(tmp_path):
     assert not candidate.exists()
 
 
+@pytest.mark.parametrize('relabel', [False, True])
+def test_search_rejects_previous_fixed_terrain_without_backpack_mirror(tmp_path, relabel):
+    from finetune_settings import PREVIOUS_TERRAIN_ALGORITHM as previous
+    old = bo.candidate_settings(previous, 0)
+    assert old['symmetry_tasks'] == ['stairs', 'run']
+    assert bo.expected_bo_layout(previous) == bo.MIXED_BO_LAYOUT
+    assert previous != bo.CURRENT_PPO_ALGORITHM
+    benchmark = dict(ppo_algorithm=bo.CURRENT_PPO_ALGORITHM if relabel else previous,
+                     native_ppo_settings=old, updates=200)
+    scoring = tmp_path/'old_scoring.json'
+    bo.freeze(scoring, dict(method=bo.ORIGINAL_RPO_FOUR_METRIC_METHOD, benchmark=benchmark))
+    with pytest.raises(ValueError, match='requires its own'):
+        bo.main(['search', '--root', str(tmp_path), '--scoring', str(scoring)])
+
+
 def test_default_scoring_selects_four_price_and_not_archived_torque(tmp_path, monkeypatch):
     conditions = bo.read_conditions(bo.PHYSICS_CONDITIONS)
     benchmark = dict(ppo_algorithm=bo.CURRENT_PPO_ALGORITHM, native_ppo_settings=bo.CURRENT_PPO_SETTINGS,
                      updates=200)
     root = tmp_path/'bo'
-    old = root/'scoring_original_rpo_four_metrics_pcgrad_ppo200_fixed_terrain_6144'/'scoring.json'
-    fresh = root/'scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144'/'scoring.json'
+    old = root/'scoring_original_rpo_four_metrics_pcgrad_ppo200_fixed_terrain_6144_all_mirror'/'scoring.json'
+    fresh = root/'scoring_original_rpo_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144_all_mirror'/'scoring.json'
     for path, method in [(old, 'post_finetune_original_rpo_four_metrics'),
                          (fresh, bo.ORIGINAL_RPO_FOUR_METRIC_METHOD)]:
         path.parent.mkdir(parents=True)
@@ -162,4 +177,4 @@ def test_default_scoring_selects_four_price_and_not_archived_torque(tmp_path, mo
     calls = []
     monkeypatch.setattr(bo, 'search', lambda a, work, *rest: calls.append((a.scoring, work)))
     bo.main(['search','--root',str(tmp_path)])
-    assert calls == [(fresh, root/'search_continuous_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144_200hz')]
+    assert calls == [(fresh, root/'search_continuous_four_price_metrics_pcgrad_ppo200_fixed_terrain_6144_all_mirror_200hz')]

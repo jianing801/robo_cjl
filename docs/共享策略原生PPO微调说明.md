@@ -1,6 +1,8 @@
 # 三任务共享策略的 PPO 微调
 
-**当前默认配置为 `fixed_terrain_pcgrad`。** 原机、前 50 个初始结构和后续 BO 候选各自从同一份第五轮 DAgger Actor 开始，微调 200 代。每个结构单独初始化优化器，并继承三个专家各自的 Critic、观测归一化状态和 23 维动作标准差。三套标准差全程固定，训练时仍会采样动作。
+**「修复地形的BO」使用 `fixed_terrain_pcgrad`，统一开启上楼、负重、跑步的镜像增强与镜像损失。** 原机、前 50 个初始结构和第 51～100 号 BO 候选各自从同一份第五轮 DAgger Actor 开始，均取第 200 代策略评分。双卡流程中的原机和三个重复种子还会继续训练至第 1000 代，设置全程一致。
+
+每个结构单独初始化优化器，并继承三个专家各自的 Critic、观测归一化状态和 23 维动作标准差。三套标准差全程固定，训练时仍会采样动作。
 
 ## 单结构启动与续训
 
@@ -11,7 +13,7 @@ conda run --no-capture-output -n robo_cjl python start.py 微调 \
   --migrated --gpu 0 --candidate-task stairs --candidate-design-id "${design_id:?请先指定结构ID}"
 ```
 
-默认输出到实验根目录的 `candidate_finetuning_round5_ppo200_fixed_terrain_6144/<结构键哈希>/`。原命令加 `--resume-paused` 可恢复人工暂停的同协议任务。按最后一个完整检查点恢复学习状态，未形成完整检查点的更新需重做。训练目录下 `mean_reward.csv` 保存总体与各任务原始回报，`training_reward.csv` 保存每步奖励统计。
+默认输出到实验根目录的 `candidate_finetuning_round5_ppo200_fixed_terrain_6144_all_mirror/<结构键哈希>/`。原命令加 `--resume-paused` 可恢复人工暂停的同协议任务。按最后一个完整检查点恢复学习状态，未形成完整检查点的更新需重做。训练目录下 `mean_reward.csv` 保存总体与各任务原始回报，`training_reward.csv` 保存每步奖励统计。
 
 ## 三任务工况
 
@@ -41,15 +43,27 @@ Rough 保留原生混合地形和 5～10 cm 的楼梯高度范围。每类地形
 - 一个仿真进程内三任务各 2048 个环境，共 6144 个。每代每环境采 24 步，共 147456 条样本。每代训练 5 个 epoch，每个 epoch 分 4 个小批次。三个任务通过 PCGrad 更新共享 Actor，Critic 不预热。
 - 第 1 代的 20 次 PPO 参数更新全部固定为 `1e-5`。第 2 代开始从 `1e-5` 接入原生 KL 自适应调度，目标为 `0.01`。续训按已完成代数接续，已进入自适应阶段的任务沿用断点中的学习率。
 - PPO 保持 γ = 0.99、GAE λ = 0.95、裁剪系数 0.2。AMP 判别器在独立副本上同步训练，学习率保持 `1e-4`。
+- 三个任务的镜像损失系数均为 0.2。负重按平地任务的左右关节顺序和方向映射，镜像 Actor 的十帧运动观测、Critic 的十帧特权观测和动作。任务编码、结构参数和填充位保持不变。评估时直接使用冻结的 Actor。
 - 训练种子默认 `20261104`，正式评估使用固定种子 `20261118`。评估每任务 20 秒，200 Hz 采样。新正式搜索先按同一协议完成原机和前 50 个结构的微调与评估，再冻结评分。见[BO 启动与评分](三任务BO评估与结构搜索.md)。
+
+## 单结构微调加速
+
+原机、重复实验和全部 100 个候选默认启用以下两项加速，无需额外传参。
+
+PCGrad 分别计算三个任务的 Actor 梯度并投影。总损失只对其余可训练参数反向传播，避免重复计算随后会被覆盖的 Actor 梯度。日志中的 `ACCEL_PCGRAD_BACKWARD_ENABLED` 表示本次启用了这条路径。
+
+单结构执行器只有一条曲线且索引按顺序覆盖全部环境时，直接对整批速度求限矩。首次调用会对照原方法，只有裁剪后的扭矩和动态限矩均完全一致才启用，记录 `ACCEL_ACTUATOR_VERIFIED`。校验失败记录 `ACCEL_ACTUATOR_FALLBACK` 并继续用原方法。多曲线或索引不完整的执行器使用原方法。此优化只在微调进程内生效。
+
+每个结构的 `tuning/manifest.json` 记录实际使用的源码哈希。旧版训练沿用原提交和原目录恢复。新一轮实验使用独立目录，从原机定标开始，全程使用同一提交。
 
 ## 如何核对实际设置
 
-在单结构输出的 `tuning/` 下查看以下文件。
+启动日志应出现 `NATIVE_MIRROR_TASKS ['stairs', 'backpack', 'run'] coefficient 0.2`。在单结构输出的 `tuning/` 下查看以下文件。
 
 | 文件 | 核对项 |
 |---|---|
-| `manifest.json` | `ppo_algorithm` 为 `shared_native_ppoamp_pcgrad_fixed_terrain`，`envs_per_task` 三项均为 2048，`native_ppo_settings.critic_warmup_updates` 为 0 |
+| `manifest.json` | `ppo_algorithm` 为 `shared_native_ppoamp_pcgrad_fixed_terrain_all_mirror`，`envs_per_task` 三项均为 2048，`native_ppo_settings.critic_warmup_updates` 为 0 |
+| `manifest.json` 中的 `native_ppo_settings` | `symmetry_augmentation` 为 `true`，`symmetry_tasks` 为 `["stairs", "backpack", "run"]`，`mirror_loss_coef` 为 `0.2` |
 | `attempts/<本次运行>/stairs/rough_level_layout.json` | 地形种子、目标比例、实际等级数量。逐代分布见 `terrain_curriculum.csv` |
 | `checkpoints/update_000001.json` | `metrics.first_update_steps` 记录首代每一步实际学习率和首帧 KL。每个任务整批 24 步的更新后 KL 见 `metrics.tasks` |
 
