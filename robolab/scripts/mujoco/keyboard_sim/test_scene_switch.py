@@ -19,11 +19,12 @@ class TestTaskSceneSwitch(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("mujoco") and (os.environ.get("RPO_OFFICIAL_ROOT") or (Path(__file__).resolve().parents[4]/"sim.local.json").is_file()), "Local official MuJoCo assets not configured")
     def test_box_load_adds_exact_mass_and_same_dof(self):
         import mujoco
-        unloaded=load_scene_model(resolve_bundle()[0],'flat',0.);loaded=load_scene_model(resolve_bundle()[0],'flat',10.)
+        modules=resolve_bundle(require_models=False)[0]
+        unloaded=load_scene_model(modules,'flat',0.);loaded=load_scene_model(modules,'flat',10.)
         self.assertEqual((loaded.nq,loaded.nv,loaded.nu),(30,29,23));self.assertAlmostEqual(sum(loaded.body_mass)-sum(unloaded.body_mass),10.,places=6)
         bid=mujoco.mj_name2id(loaded,mujoco.mjtObj.mjOBJ_BODY,'keyboard_backpack_payload');self.assertGreater(bid,0);self.assertAlmostEqual(loaded.body_mass[bid],10.);self.assertEqual(tuple(loaded.body_pos[bid]),(-.17,0.,.11))
     @unittest.skipUnless(importlib.util.find_spec("mujoco") and (os.environ.get("RPO_OFFICIAL_ROOT") or (Path(__file__).resolve().parents[4]/"sim.local.json").is_file()), "Local official MuJoCo assets not configured")
     def test_all_scenes_load(self):
         for scene in ('flat','terrain','stairs'):
-            m=load_scene_model(resolve_bundle()[0],scene,0);self.assertEqual(m.nu,23)
+            m=load_scene_model(resolve_bundle(require_models=False)[0],scene,0);self.assertEqual(m.nu,23)
 if __name__=='__main__':unittest.main()

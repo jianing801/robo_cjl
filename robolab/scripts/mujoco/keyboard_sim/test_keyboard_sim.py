@@ -1,8 +1,23 @@
 import unittest
 import numpy as np
-from keyboard_sim import command_from_keys, History, make_observation, target_from_action, load_config
+from keyboard_sim import command_from_keys, History, make_observation, target_from_action, load_config, parse_args
 
 class KeyboardContract(unittest.TestCase):
+    def test_default_matches_mirror_200_backpack_launch(self):
+        a=parse_args([])
+        self.assertEqual(a,parse_args(['--mirror-200','--task','backpack']))
+        self.assertTrue(a.mirror_200 and a.sw_gp)
+        self.assertEqual((a.task,a.scene,a.payload_kg,a.speed_scale),('backpack','flat',10.,.5))
+        self.assertEqual(parse_args(['--task','stairs']).payload_kg,0.)
+        self.assertEqual(parse_args(['--payload-kg','0']).payload_kg,0.)
+
+    def test_explicit_comparisons(self):
+        for flag,sw in [('--sw-gp',True),('--sw-gp-1000',True),('--official-1000',False)]:
+            a=parse_args([flag])
+            self.assertEqual((a.sw_gp,a.mirror_200,a.task,a.payload_kg),(sw,False,'stairs',0.))
+        with self.assertRaises(SystemExit):
+            parse_args(['--mirror-200','--official-1000'])
+
     def test_directions_and_limits(self):
         limits=[-.4,.6,-.4,.4,-.8,.8]
         np.testing.assert_allclose(command_from_keys({'W','A','Q'},limits,1),[.6,.4,.8])

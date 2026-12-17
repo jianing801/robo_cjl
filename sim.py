@@ -1,4 +1,4 @@
-"""Open the original RPO shared-policy keyboard simulator (simulation only)."""
+"""Open RPO SW-GP with the 200-update all-task mirror policy (simulation only)."""
 from pathlib import Path
 import sys
 

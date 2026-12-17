@@ -1,9 +1,8 @@
-"""Keyboard-controlled official RPO MuJoCo Sim2Sim (local simulation ONLY).
+"""Keyboard-controlled RPO MuJoCo Sim2Sim (local simulation ONLY).
 
-The 1000-update actors are the verified deterministic TorchScript wrappers.
-Physics/PD use the official sim2sim_rpo.py settings: dt=1ms, 20-step
-inference interval, stock MJCF and nominal PD, uniform example 200 Nm cap.
-No ROS/CAN, real-robot motion, training-domain noise or synthetic dynamics.
+Default: SW-GP RPO with the 200-update all-task mirror actor and 10 kg backpack.
+Use --sw-gp-1000 or --official-1000 to compare the older 1000-update actor.
+All modes use 1 ms integration, 50 Hz inference and no hardware connection.
 """
 from __future__ import annotations
 import argparse, time, json
@@ -95,19 +94,35 @@ def target_from_action(action,q0,mapping,scale):
 
 
 class Simulation:
-    def __init__(self,task,scene,modules,models,payload_kg=0.):
+    def __init__(self,task,scene,modules,models,payload_kg=0.,sw_gp=False,*,mirror_200=False):
         import mujoco, torch
         from scipy.spatial.transform import Rotation
         self.mj=mujoco;self.torch=torch;self.Rotation=Rotation;torch.set_num_threads(1)
         self.task=task;self.scene=scene;self.payload_kg=float(payload_kg);self.cfg=load_config(task)
-        self.model=load_scene_model(modules,scene,self.payload_kg);self.model.opt.timestep=PHYSICS_DT
+        self.mirror_200=mirror_200
+        self.sw_gp=sw_gp or mirror_200
+        body='SW-GP' if self.sw_gp else 'Official'
+        self.variant=body+(' | PPO 200 | Mirror x3' if mirror_200 else ' | PPO 1000')
+        self.envelope=None
+        self.pd_substeps=1
+        if self.sw_gp:
+            import swgp_model
+            self.model=swgp_model.compile_scene(modules,scene,self.payload_kg)
+            self.envelope=swgp_model.Envelope(self.model)
+            self.pd_substeps=swgp_model.PD_SUBSTEPS
+        else:
+            self.model=load_scene_model(modules,scene,self.payload_kg)
+        self.model.opt.timestep=PHYSICS_DT
         self.data=mujoco.MjData(self.model);assert (self.model.nq,self.model.nv,self.model.nu)==(30,29,23)
         hw=modules/'roboparty_deploy/src/inference/robots/rpo/robot.yaml'
         robot=yaml.safe_load(hw.read_text(encoding='utf8'))['robot']
         self.kp=np.asarray(robot['kp'],float);self.kd=np.asarray(robot['kd'],float)
         self.q0=np.asarray(self.cfg['joint_default_angle'],float);self.mapping=np.asarray(self.cfg['usd2urdf'],int)
         assert self.kp.shape==self.kd.shape==self.q0.shape==(23,) and sorted(self.mapping.tolist())==list(range(23))
-        self.policy=torch.jit.load(str(model_path(models,task)),map_location='cpu').eval()
+        policy_path=model_path(models,task,mirror_200=mirror_200)
+        if self.sw_gp:
+            swgp_model.check_policy(task,policy_path,self.kp,self.kd,self.q0,mirror_200=mirror_200)
+        self.policy=torch.jit.load(str(policy_path),map_location='cpu').eval()
         self.limits=self.cfg['clip_cmd'];self.history=History();self.reset()
 
     def reset(self):
@@ -131,11 +146,14 @@ class Simulation:
         if a.shape!=(1,23) or not np.isfinite(a).all():raise RuntimeError('Invalid policy output')
         self.last=np.clip(a[0],-self.cfg['clip_actions'],self.cfg['clip_actions']).astype(np.float32)
         self.target=target_from_action(self.last,self.q0,self.mapping,self.cfg['action_scale'][0])
-        # Actual official MuJoCo loop recalculates PD every 1ms, with static target for 20ms.
-        for _ in range(DECIMATION):
-            tau=self.kp*(self.target-self.data.qpos[-23:])-self.kd*self.data.qvel[-23:]
-            self.data.ctrl[:]=np.clip(tau,-TAU_LIMIT,TAU_LIMIT)
-            self.mj.mj_step(self.model,self.data);self.steps+=1
+        # 每个控制周期更新一次 PD 和限矩，保持力矩直至下一周期。
+        for _ in range(DECIMATION//self.pd_substeps):
+            vel=self.data.qvel[-23:]
+            tau=self.kp*(self.target-self.data.qpos[-23:])-self.kd*vel
+            limit=self.envelope.limit(vel) if self.envelope is not None else TAU_LIMIT
+            self.data.ctrl[:]=np.clip(tau,-limit,limit)
+            self.mj.mj_step(self.model,self.data,nstep=self.pd_substeps)
+            self.steps+=self.pd_substeps
         if not np.isfinite(self.data.qpos).all() or not np.isfinite(self.data.qvel).all():raise RuntimeError('Nonfinite simulation state; press R to reset')
 
 
@@ -159,7 +177,7 @@ def make_viewer(sim,scale=.5):
             super().__init__(sim.model,sim.data,title=self.title(),width=1440,height=900)
             self.reset_camera()
         def title(self):
-            s=self.sim;return f'RPO Shared PPO | {s.task} | {s.scene} | {s.payload_kg:g} kg | LOCAL SIMULATION'
+            s=self.sim;return f'RPO Shared PPO | {s.variant} | {s.task} | {s.scene} | {s.payload_kg:g} kg | LOCAL SIMULATION'
         def reset_camera(self):
             self.cam.type=mujoco.mjtCamera.mjCAMERA_FREE
             root=self.sim.data.qpos[:3];self.cam.lookat[:]=[root[0],root[1],root[2]-.10]
@@ -204,6 +222,7 @@ def make_viewer(sim,scale=.5):
             sim=self.sim;_,_,v,omega,g=sim.state();c=sim.command
             left='RPO Shared PPO | '+sim.task+' / '+sim.scene+'\nW/S (Up/Down)\nA/D (Left/Right)\nQ/E\n1 / 2 / 3 / 4\nSPACE | R | P | ESC\nF1 / F2 / F3\nF5 / F6 / F7\nZ / X / B\nMouse L / R / wheel\nC / V / H\nSpeed / payload\nCamera\nSimulation time\nCommand vx / vy / wz\nActual vx / vy / wz\nBase height\n'
             right='Official MuJoCo | NO HARDWARE\nForward / backward\nStrafe left / right\nTurn left / right\n25 / 50 / 75 / 100%\nZero / reset / pause / close\nStairs / backpack / AMP\nFlat / rough / stairs\n-2.5 / +2.5 / 0-10 kg\nOrbit / pan / zoom\nFollow / preset / home\n'+f'{self.level*100:.0f}% / {sim.payload_kg:g} kg'+f'\n{"Follow" if self.follow else "Free"}'+f'\n{sim.data.time:.1f} s'+f'\n{c[0]:+.2f} / {c[1]:+.2f} / {c[2]:+.2f}'+f'\n{v[0]:+.2f} / {v[1]:+.2f} / {omega[2]:+.2f}'+f'\n{sim.data.qpos[2]:.3f} m'
+            right=right.replace('Official MuJoCo',sim.variant+' MuJoCo')
             if self.loading_text:left+='\nStatus';right+='\n'+self.loading_text
             elif self.paused_sim:left+='\nStatus';right+='\nPAUSED'
             if self.last_error:left+='\nError';right+='\n'+self.last_error[:65]
@@ -216,9 +235,9 @@ def make_viewer(sim,scale=.5):
     return Viewer()
 
 
-def gui_smoke(modules,models):
+def gui_smoke(modules,models,sw_gp=False,*,mirror_200=False):
     import glfw,concurrent.futures
-    viewer=make_viewer(Simulation('stairs','flat',modules,models),.5)
+    viewer=make_viewer(Simulation('stairs','flat',modules,models,sw_gp=sw_gp,mirror_200=mirror_200),.5)
     handle=glfw.get_win32_window(viewer.window) if hasattr(glfw,'get_win32_window') else viewer.window
     same=True;advanced=True;done=0
     try:
@@ -228,10 +247,12 @@ def gui_smoke(modules,models):
             task,scene,payload=viewer.switch_requested
             viewer.loading_text=f'Loading {task}/{scene}/{payload:g}kg...'
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as worker:
-                future=worker.submit(Simulation,task,scene,modules,models,payload)
+                future=worker.submit(Simulation,task,scene,modules,models,payload,sw_gp,mirror_200=mirror_200)
                 while not future.done():
                     viewer.render();glfw.poll_events();time.sleep(.01)
                 viewer.replace_sim(future.result())
+            if viewer.sim.mirror_200 != mirror_200 or viewer.sim.task != task:
+                raise RuntimeError('Policy changed unexpectedly during scene switch')
             same=bool(same and handle==(glfw.get_win32_window(viewer.window) if hasattr(glfw,'get_win32_window') else viewer.window))
             before=viewer.sim.data.time
             for _ in range(10):viewer.sim.step([0.,0.,0.]);viewer.follow_update();viewer.render();glfw.poll_events()
@@ -252,7 +273,7 @@ def interactive(sim,modules,models,scale=.5):
             if future is None and viewer.switch_requested is not None:
                 task,scene,payload=viewer.switch_requested;viewer.switch_requested=None;viewer.loading_text=f'Loading {task}/{scene}/{payload:g}kg...';viewer.sim.command=np.zeros(3)
                 print('SWITCH_LOADING',task,scene,payload,flush=True)
-                future=worker.submit(Simulation,task,scene,modules,models,payload)
+                future=worker.submit(Simulation,task,scene,modules,models,payload,sim.sw_gp,mirror_200=sim.mirror_200)
             if future is not None and future.done():
                 try:viewer.replace_sim(future.result())
                 except Exception as e:viewer.loading_text='';viewer.last_error=str(e);print('SWITCH_ERROR',repr(e),flush=True)
@@ -273,45 +294,73 @@ def interactive(sim,modules,models,scale=.5):
         worker.shutdown(wait=True,cancel_futures=True)
         if viewer.is_alive:viewer.close()
 
-def main():
+def parse_args(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--task',choices=TASKS,default='stairs')
+    p.add_argument('--task',choices=TASKS)
+    profiles=p.add_mutually_exclusive_group()
+    profiles.add_argument('--mirror-200',dest='profile',action='store_const',const='mirror200',
+                          help='SW-GP with the 200-update all-task mirror policy (default)')
+    profiles.add_argument('--sw-gp-1000','--sw-gp',dest='profile',action='store_const',const='swgp1000',
+                          help='SW-GP with the previous 1000-update policy')
+    profiles.add_argument('--official-1000',dest='profile',action='store_const',const='official1000',
+                          help='Official body with the previous 1000-update policy')
+    p.set_defaults(profile='mirror200')
     p.add_argument('--scene',choices=SCENES,default='flat')
     p.add_argument('--modules',type=Path,help='Official RPO repo root or modules directory')
     p.add_argument('--models',type=Path,help='Directory containing the 3 exported task JIT models')
     p.add_argument('--speed-scale',type=float,default=.5)
     p.add_argument('--payload-kg',type=float,default=None)
     modes=p.add_mutually_exclusive_group()
+    modes.add_argument('--export-sw-gp',type=Path,metavar='DIRECTORY',help='Export four portable predicted MJCF scenes')
     modes.add_argument('--configure',action='store_true',help='Save validated paths for subsequent launches')
     modes.add_argument('--check',action='store_true',help='Load all three task models and advance one control step without a window')
     modes.add_argument('--smoke',action='store_true',help='Headless control-sequence smoke test')
     modes.add_argument('--gui-smoke',action='store_true',help='Test same-window task, terrain and payload switching')
-    a=p.parse_args()
+    a=p.parse_args(argv)
+    a.mirror_200=a.profile=='mirror200'
+    a.sw_gp=a.profile!='official1000'
+    if a.task is None:
+        a.task='backpack' if a.mirror_200 else 'stairs'
+    if a.payload_kg is None:
+        a.payload_kg=10. if a.task=='backpack' else 0.
+    if a.export_sw_gp and not a.sw_gp:
+        p.error('--export-sw-gp needs a SW-GP profile')
     if not 0<=a.speed_scale<=1:p.error('--speed-scale must be between 0 and 1')
-    if a.payload_kg is not None and not 0<=a.payload_kg<=15:p.error('--payload-kg must be between 0 and 15')
+    if not 0<=a.payload_kg<=15:p.error('--payload-kg must be between 0 and 15')
+    return a
+
+
+def main():
+    a=parse_args()
     try:
-        modules,models=resolve_bundle(a.modules,a.models)
+        modules,models=resolve_bundle(a.modules,a.models,mirror_200=a.mirror_200,require_models=not a.export_sw_gp)
     except (ValueError,FileNotFoundError) as e:
-        p.error(str(e))
-    print('SIMULATION_PATHS',modules,models,flush=True)
+        raise SystemExit(str(e)) from e
+    print('SIMULATION_PATHS',modules,models,'profile=',a.profile,flush=True)
+    if a.export_sw_gp:
+        from swgp_model import export_models
+        for name, record in export_models(modules,a.export_sw_gp,mirror_200=a.mirror_200).items():
+            print('SW_GP_EXPORTED',name,record['robot_mass_kg'],'kg')
+        return
     if a.configure:
-        save_settings(SETTINGS,modules,models)
+        save_settings(SETTINGS,modules,models,mirror_200=a.mirror_200)
         print('SIMULATION_CONFIGURED',SETTINGS,flush=True)
         return
     if a.check:
         for task in TASKS:
-            sim=Simulation(task,'flat',modules,models,10. if task=='backpack' else 0.)
+            sim=Simulation(task,'flat',modules,models,10. if task=='backpack' else 0.,a.sw_gp,mirror_200=a.mirror_200)
             sim.step([0.,0.,0.]); print('SIMULATION_MODEL_OK',task,flush=True)
         return
     if a.gui_smoke:
-        report=gui_smoke(modules,models)
+        report=gui_smoke(modules,models,a.sw_gp,mirror_200=a.mirror_200)
         if not (report['same_window'] and report['switches']==3 and report['advanced_every_switch']):
             raise RuntimeError(f'GUI switching failed: {report}')
         print('PERSISTENT_GUI_TEST_PASSED',report,flush=True)
         return
-    payload=(10. if a.task=='backpack' else 0.) if a.payload_kg is None else a.payload_kg
-    sim=Simulation(a.task,a.scene,modules,models,payload)
-    print('RPO_SHARED',a.task,a.scene,'payload_kg=',payload,'clip_cmd=',sim.limits,'PHYSICS=1000Hz POLICY=50Hz OFFICIAL_MUJOCO',flush=True)
+    payload=a.payload_kg
+    sim=Simulation(a.task,a.scene,modules,models,payload,a.sw_gp,mirror_200=a.mirror_200)
+    print('RPO_SHARED',a.task,a.scene,'payload_kg=',payload,'clip_cmd=',sim.limits,
+          'PHYSICS=1000Hz POLICY=50Hz',sim.variant,'PD_Hz=',1000//sim.pd_substeps,flush=True)
     if a.smoke:
         result=smoke(sim);print('SMOKE_COMPLETE',json.dumps(result),flush=True)
     else:interactive(sim,modules,models,a.speed_scale)

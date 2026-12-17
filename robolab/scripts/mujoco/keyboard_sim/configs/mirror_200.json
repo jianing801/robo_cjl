@@ -1,0 +1,51 @@
+{
+  "actor_sha256": "8ef4b8b36d60bf0644cbb9d3ae74459ae6408a5e328a36bf08c28edd5108e9d1",
+  "manifest_sha256": "7fa83faffa7e28396c63cc864bcbbf614cffb0bffb1ce33afa281455c7a0680f",
+  "checkpoint_sha256": "785cf89e5c0326850f616c581f1a42c5469ca2759c79ac1904fb38f05e3202cf",
+  "init_sha256": "ccc8fae759cf0eff5db8df43b908fd29eb8cc12ce4216c467ed1d2a8759d4c90",
+  "ppo_updates": 200,
+  "candidate": {
+    "structure_key": [
+      0.25,
+      0.3,
+      "DM-J10010L-2EC",
+      "DM-J4340P-2EC"
+    ],
+    "design_ids": {
+      "stairs": "tr_792ca9f47877",
+      "backpack": "tr_792ca9f47877",
+      "run": "tr_792ca9f47877"
+    }
+  },
+  "symmetry_tasks": [
+    "stairs",
+    "backpack",
+    "run"
+  ],
+  "mirror_loss_coef": 0.2,
+  "network": {
+    "type": "mlp",
+    "hidden_dims": [
+      1024,
+      512,
+      256
+    ]
+  },
+  "tasks": {
+    "stairs": {
+      "jit_sha256": "9aa56092e092fb5c31678a810627869ffdcd575f352d5f3659dc6ee5a675167b",
+      "cases": 94,
+      "max_err": 0
+    },
+    "backpack": {
+      "jit_sha256": "70984bfd40415531f65b95fa7f409655279cc6ee546e6037e616b212af7b8069",
+      "cases": 94,
+      "max_err": 0
+    },
+    "run": {
+      "jit_sha256": "24175f467cddd0271ceaad0453873452bde1043780926ad39b0a32de4aefec34",
+      "cases": 94,
+      "max_err": 0
+    }
+  }
+}

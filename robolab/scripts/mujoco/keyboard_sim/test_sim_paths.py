@@ -29,6 +29,26 @@ class TestPortableSimPaths(unittest.TestCase):
         (self.models/'shared_ppo1000_run.pt').unlink()
         with self.assertRaisesRegex(FileNotFoundError,'shared_ppo1000_run.pt'):
             resolve_bundle(self.modules,self.models,settings_path=self.config,environ={})
+    def test_mirror_requires_its_own_three_models(self):
+        with self.assertRaisesRegex(FileNotFoundError,'shared_ppo200_mirror_stairs.pt'):
+            resolve_bundle(self.modules,self.models,mirror_200=True)
+        for task in TASKS:
+            (self.models/f'shared_ppo200_mirror_{task}.pt').write_bytes(b'mirror')
+        self.assertEqual(resolve_bundle(self.modules,self.models,mirror_200=True),(self.modules,self.models))
+    def test_model_settings_remain_separate(self):
+        mirror=self.root/'mirror'
+        mirror.mkdir()
+        for task in TASKS:
+            (mirror/f'shared_ppo200_mirror_{task}.pt').write_bytes(b'mirror')
+        save_settings(self.config,self.modules,self.models)
+        save_settings(self.config,self.modules,mirror,mirror_200=True)
+        self.assertEqual(resolve_bundle(settings_path=self.config,environ={})[1],self.models)
+        self.assertEqual(resolve_bundle(settings_path=self.config,environ={'RPO_SIM_MODELS':'unused'},mirror_200=True)[1],mirror)
+        save_settings(self.config,self.modules,self.models)
+        self.assertEqual(resolve_bundle(settings_path=self.config,environ={},mirror_200=True)[1],mirror)
+
+    def test_scene_export_needs_no_models(self):
+        self.assertEqual(resolve_bundle(self.modules,self.root/'empty',require_models=False)[0],self.modules)
     def test_missing_config_explains_setup(self):
         with self.assertRaisesRegex(FileNotFoundError,'--configure'):
             resolve_bundle(settings_path=self.config,environ={})
